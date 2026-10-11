@@ -9,7 +9,7 @@
   },
   "GeneralSpecs": {
     "ProjectId": {
-      "Name": "Hexapod_Robot_Board",
+      "Name": "tarsus_main_board",
       "GUID": "48657861-706f-4645-9f52-6f626f745f42",
       "Revision": "rev?"
     },
@@ -43,57 +43,57 @@
   ],
   "FilesAttributes": [
     {
-      "Path": "Hexapod_Robot_Board-F_Cu.gtl",
+      "Path": "tarsus_main_board-F_Cu.gtl",
       "FileFunction": "Copper,L1,Top",
       "FilePolarity": "Positive"
     },
     {
-      "Path": "Hexapod_Robot_Board-In1_Cu.g1",
+      "Path": "tarsus_main_board-In1_Cu.g1",
       "FileFunction": "Copper,L2,Inr",
       "FilePolarity": "Positive"
     },
     {
-      "Path": "Hexapod_Robot_Board-In2_Cu.g2",
+      "Path": "tarsus_main_board-In2_Cu.g2",
       "FileFunction": "Copper,L3,Inr",
       "FilePolarity": "Positive"
     },
     {
-      "Path": "Hexapod_Robot_Board-B_Cu.gbl",
+      "Path": "tarsus_main_board-B_Cu.gbl",
       "FileFunction": "Copper,L4,Bot",
       "FilePolarity": "Positive"
     },
     {
-      "Path": "Hexapod_Robot_Board-F_Paste.gtp",
+      "Path": "tarsus_main_board-F_Paste.gtp",
       "FileFunction": "SolderPaste,Top",
       "FilePolarity": "Positive"
     },
     {
-      "Path": "Hexapod_Robot_Board-B_Paste.gbp",
+      "Path": "tarsus_main_board-B_Paste.gbp",
       "FileFunction": "SolderPaste,Bot",
       "FilePolarity": "Positive"
     },
     {
-      "Path": "Hexapod_Robot_Board-F_Silkscreen.gto",
+      "Path": "tarsus_main_board-F_Silkscreen.gto",
       "FileFunction": "Legend,Top",
       "FilePolarity": "Positive"
     },
     {
-      "Path": "Hexapod_Robot_Board-B_Silkscreen.gbo",
+      "Path": "tarsus_main_board-B_Silkscreen.gbo",
       "FileFunction": "Legend,Bot",
       "FilePolarity": "Positive"
     },
     {
-      "Path": "Hexapod_Robot_Board-F_Mask.gts",
+      "Path": "tarsus_main_board-F_Mask.gts",
       "FileFunction": "SolderMask,Top",
       "FilePolarity": "Negative"
     },
     {
-      "Path": "Hexapod_Robot_Board-B_Mask.gbs",
+      "Path": "tarsus_main_board-B_Mask.gbs",
       "FileFunction": "SolderMask,Bot",
       "FilePolarity": "Negative"
     },
     {
-      "Path": "Hexapod_Robot_Board-Edge_Cuts.gm1",
+      "Path": "tarsus_main_board-Edge_Cuts.gm1",
       "FileFunction": "Profile",
       "FilePolarity": "Positive"
     }

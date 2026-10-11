@@ -22,8 +22,8 @@ import csv
 from collections import defaultdict
 
 KICAD_CLI = '/home/peacemaker/.local/bin/kicad-cli'
-BOARD_FILE = 'Hexapod_Robot_Board.kicad_pcb'
-SCH_FILE = 'Hexapod_Robot_Board.kicad_sch'
+BOARD_FILE = 'tarsus_main_board.kicad_pcb'
+SCH_FILE = 'tarsus_main_board.kicad_sch'
 FAB_DIR = 'fabrication'
 REPORTS_DIR = 'reports'
 GERBERS_DIR = os.path.join(FAB_DIR, 'gerbers')
@@ -50,20 +50,20 @@ def main():
     run_cmd([
         KICAD_CLI, 'sch', 'erc',
         '--severity-all',
-        '-o', os.path.join(REPORTS_DIR, 'Hexapod_Robot_Board-erc.rpt'),
+        '-o', os.path.join(REPORTS_DIR, 'tarsus_main_board-erc.rpt'),
         SCH_FILE
     ], "Running Schematic ERC")
-    shutil.copy(os.path.join(REPORTS_DIR, 'Hexapod_Robot_Board-erc.rpt'), 'Hexapod_Robot_Board-erc.rpt')
+    shutil.copy(os.path.join(REPORTS_DIR, 'tarsus_main_board-erc.rpt'), 'tarsus_main_board-erc.rpt')
 
     # 2. Run DRC
     run_cmd([
         KICAD_CLI, 'pcb', 'drc',
         '--severity-all',
         '--units', 'mm',
-        '-o', os.path.join(REPORTS_DIR, 'Hexapod_Robot_Board-drc.rpt'),
+        '-o', os.path.join(REPORTS_DIR, 'tarsus_main_board-drc.rpt'),
         BOARD_FILE
     ], "Running PCB DRC")
-    shutil.copy(os.path.join(REPORTS_DIR, 'Hexapod_Robot_Board-drc.rpt'), 'Hexapod_Robot_Board-drc.rpt')
+    shutil.copy(os.path.join(REPORTS_DIR, 'tarsus_main_board-drc.rpt'), 'tarsus_main_board-drc.rpt')
 
     # 3. Export Gerbers & Drill
     for f in os.listdir(GERBERS_DIR):
@@ -85,7 +85,7 @@ def main():
         BOARD_FILE
     ], "Exporting Excellon Drill Files")
 
-    zip_path = os.path.join(FAB_DIR, 'Hexapod_Robot_Board-gerbers.zip')
+    zip_path = os.path.join(FAB_DIR, 'tarsus_main_board-gerbers.zip')
     if os.path.exists(zip_path):
         os.remove(zip_path)
     shutil.make_archive(os.path.splitext(zip_path)[0], 'zip', GERBERS_DIR)
@@ -97,14 +97,14 @@ def main():
         '--format', 'ascii',
         '--units', 'mm',
         '--side', 'both',
-        '-o', os.path.join(FAB_DIR, 'Hexapod_Robot_Board-pos.csv'),
+        '-o', os.path.join(FAB_DIR, 'tarsus_main_board-pos.csv'),
         BOARD_FILE
     ], "Exporting KiCad Standard POS")
 
     # 5. Export Schematic PDF
     run_cmd([
         KICAD_CLI, 'sch', 'export', 'pdf',
-        '-o', os.path.join(FAB_DIR, 'Hexapod_Robot_Board_Schematic.pdf'),
+        '-o', os.path.join(FAB_DIR, 'tarsus_main_board_Schematic.pdf'),
         SCH_FILE
     ], "Exporting Vector Schematic PDF")
 
@@ -112,18 +112,18 @@ def main():
     run_cmd([
         KICAD_CLI, 'pcb', 'export', 'step',
         '--subst-models',
-        '-o', os.path.join(FAB_DIR, 'Hexapod_Robot_Board.step'),
+        '-o', os.path.join(FAB_DIR, 'tarsus_main_board.step'),
         BOARD_FILE
     ], "Exporting 3D STEP Mechanical Model")
 
     # 7. Export Stats
-    stats_rpt = os.path.join(REPORTS_DIR, 'Hexapod_Robot_Board-stats.txt')
+    stats_rpt = os.path.join(REPORTS_DIR, 'tarsus_main_board-stats.txt')
     run_cmd([
         KICAD_CLI, 'pcb', 'export', 'stats',
         '-o', stats_rpt,
         BOARD_FILE
     ], "Generating Board Statistics")
-    shutil.copy(stats_rpt, os.path.join(FAB_DIR, 'Hexapod_Robot_Board-stats.txt'))
+    shutil.copy(stats_rpt, os.path.join(FAB_DIR, 'tarsus_main_board-stats.txt'))
 
     # 8. Export JLCPCB CPL & Grouped BOM using pcbnew
     try:
@@ -131,7 +131,7 @@ def main():
         board = pcbnew.LoadBoard(BOARD_FILE)
 
         # CPL
-        cpl_file = os.path.join(FAB_DIR, 'Hexapod_Robot_Board-cpl-jlcpcb.csv')
+        cpl_file = os.path.join(FAB_DIR, 'tarsus_main_board-cpl-jlcpcb.csv')
         with open(cpl_file, 'w', newline='') as f:
             w = csv.writer(f)
             w.writerow(["Designator", "Val", "Package", "Mid X", "Mid Y", "Rotation", "Layer"])
@@ -156,7 +156,7 @@ def main():
             fp_type = "SMD" if fp.GetAttributes() & pcbnew.FP_SMD else "THT"
             groups[(val, pkg, fp_type)].append(ref)
 
-        bom_file = os.path.join(FAB_DIR, 'Hexapod_Robot_Board-bom-jlcpcb.csv')
+        bom_file = os.path.join(FAB_DIR, 'tarsus_main_board-bom-jlcpcb.csv')
         with open(bom_file, 'w', newline='') as f:
             w = csv.writer(f)
             w.writerow(["Item", "Designator", "Quantity", "Value", "Package/Footprint", "Type", "LCSC Part #"])
@@ -202,7 +202,7 @@ def main():
         '--side', 'top',
         '--quality', 'high',
         '--width', '2400', '--height', '1800',
-        '-o', os.path.join(FAB_DIR, 'Hexapod_Robot_Board_Top.png'),
+        '-o', os.path.join(FAB_DIR, 'tarsus_main_board_Top.png'),
         BOARD_FILE
     ], "Rendering Top View (PNG)")
 
@@ -211,7 +211,7 @@ def main():
         '--side', 'bottom',
         '--quality', 'high',
         '--width', '2400', '--height', '1800',
-        '-o', os.path.join(FAB_DIR, 'Hexapod_Robot_Board_Bottom.png'),
+        '-o', os.path.join(FAB_DIR, 'tarsus_main_board_Bottom.png'),
         BOARD_FILE
     ], "Rendering Bottom View (PNG)")
 
@@ -222,7 +222,7 @@ def main():
         '--floor',
         '--quality', 'high',
         '--width', '2400', '--height', '1800',
-        '-o', os.path.join(FAB_DIR, 'Hexapod_Robot_Board_3D.png'),
+        '-o', os.path.join(FAB_DIR, 'tarsus_main_board_3D.png'),
         BOARD_FILE
     ], "Rendering 3D Isometric View (PNG)")
 

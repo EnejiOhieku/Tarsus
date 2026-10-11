@@ -142,7 +142,7 @@
 		(property ki_fp_filters "Connector*:*_1x??_*")
 		(path "/2380d17a-c38a-49dc-b5c5-1495c26d03ed")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -384,7 +384,7 @@
 		(property ki_fp_filters "R_*")
 		(path "/4c0471cd-2567-48e5-8c14-c83aaa10343c")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -530,7 +530,7 @@
 		(property ki_fp_filters "C_*")
 		(path "/584ca2c4-8541-4612-ba60-75bb616f6af7")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -682,7 +682,7 @@
 		(property ki_fp_filters "TO-???* *_Diode_* *SingleDiode* D_*")
 		(path "/60f4a778-a54e-4e8e-a744-5e2381cb3005")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -958,7 +958,7 @@
 		(property ki_fp_filters "Connector*:*_1x??_*")
 		(path "/581dbcf4-4e14-4756-b503-5ed1eabb47c1")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -1198,7 +1198,7 @@
 		(property ki_fp_filters "Connector*:*_1x??_*")
 		(path "/b84e2218-e029-49ad-a30d-00ed18edd628")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -1440,7 +1440,7 @@
 		(property ki_fp_filters "C_*")
 		(path "/d9c328f4-4e5b-44e4-a514-2cd4fd79fba6")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -1588,7 +1588,7 @@
 		(property ki_fp_filters "TO?263*")
 		(path "/97b52c1e-76a7-4946-baf6-792606ab3b89")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -2019,7 +2019,7 @@
 		(property ki_fp_filters "R_*")
 		(path "/f25ec6c4-3b7c-4244-a3af-4599b1357692")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -2171,7 +2171,7 @@
 		(property ki_fp_filters "Choke_* *Coil* Inductor_* L_*")
 		(path "/412a920c-c009-4b1e-babb-05d26f68f4a5")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -2999,7 +2999,7 @@
 		(property ki_fp_filters "R_*")
 		(path "/b6591607-f453-45b0-b82f-6c76762195a6")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -3147,7 +3147,7 @@
 		(property ki_fp_filters "C_*")
 		(path "/d8bb05bc-bdfc-4c4e-ac2c-08306f7d3e41")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -3293,7 +3293,7 @@
 		(property ki_fp_filters "Connector*:*_1x??_*")
 		(path "/82a2ae1e-0bdf-491f-865d-224eb8a092bd")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -3535,7 +3535,7 @@
 		(property ki_fp_filters "C_*")
 		(path "/5b3f8fe8-a4d9-4df4-bd65-8682d64dcf3d")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -3683,7 +3683,7 @@
 		(property ki_fp_filters "C_*")
 		(path "/02271aba-3f54-4dbe-8e4b-222ed6fbb701")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -3833,7 +3833,7 @@
 		(property ki_fp_filters "Connector*:*_1x??_*")
 		(path "/04eed8e6-62d8-47ce-8554-440a1edb8283")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -4266,7 +4266,7 @@
 		(property ki_fp_filters "R_*")
 		(path "/7788050f-ba23-45de-9e4c-abf924ee592c")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -4414,7 +4414,7 @@
 		(property ki_fp_filters "R_*")
 		(path "/2ed7d1ed-26ae-4dc6-b7ac-9ccc0aa778c4")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -4562,7 +4562,7 @@
 		(property ki_fp_filters "C_*")
 		(path "/d8d8cd14-dbd7-4dcb-86c9-e405a211e7f4")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -4710,7 +4710,7 @@
 		(property ki_fp_filters "C_*")
 		(path "/369dab6d-d458-4751-8de3-98ba75cd3a85")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -4861,7 +4861,7 @@
 		)
 		(path "/2ddf29ee-3991-4785-89e4-e5fa9876e618")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -5120,7 +5120,7 @@
 		(property ki_fp_filters "LED* LED_SMD:* LED_THT:*")
 		(path "/20cea43a-18fb-4723-9710-f77d2de1591c")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -5319,7 +5319,7 @@
 		(property ki_fp_filters "C_*")
 		(path "/3889c367-f9ca-4066-91fb-7ecc2c775555")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -5465,7 +5465,7 @@
 		(property ki_fp_filters "C_*")
 		(path "/4f2ea3a5-3132-43c5-b73d-ef53144c7130")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -5611,7 +5611,7 @@
 		(property ki_fp_filters "R_*")
 		(path "/d6c9b850-4b32-497a-87d6-5b346ff2f783")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -5757,7 +5757,7 @@
 		(property ki_fp_filters "Connector*:*_1x??_*")
 		(path "/337c7a9e-b3dc-4e3a-93f8-167eb48b3711")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -5999,7 +5999,7 @@
 		(property ki_fp_filters "C_*")
 		(path "/c0b01717-f9b8-4b63-afe5-9abaf4380e07")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -6145,7 +6145,7 @@
 		(property ki_fp_filters "C_*")
 		(path "/4b7d90b2-04dd-43ad-a3f6-8e1db4d3d3bb")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -6293,7 +6293,7 @@
 		(property ki_fp_filters "Connector*:*_1x??_*")
 		(path "/5898d596-222e-4759-94b0-b0c693a46264")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -6544,7 +6544,7 @@
 		(property ki_fp_filters "Connector*:*_1x??_*")
 		(path "/da0e894e-1362-4619-b2f6-51f62b91fe52")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -6799,7 +6799,7 @@
 		(property ki_fp_filters "SOT?223*TabPin2*")
 		(path "/f05ce317-462a-4eed-b02f-5ef9feaca556")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -7067,7 +7067,7 @@
 		(property ki_fp_filters "Connector*:*_1x??_*")
 		(path "/0bbb8c50-f973-4f55-ab69-3452a68350a3")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -7307,7 +7307,7 @@
 		(property ki_fp_filters "R_*")
 		(path "/01efe1da-979a-4ebe-9bdf-c0071c6698be")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -7453,7 +7453,7 @@
 		(property ki_fp_filters "Connector*:*_1x??_*")
 		(path "/87a63d56-a15b-4306-8a86-259448ae420e")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -7695,7 +7695,7 @@
 		(property ki_fp_filters "C_*")
 		(path "/c70291e5-d602-4ec2-b98d-6b0354f22fea")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -7843,7 +7843,7 @@
 		(property ki_fp_filters "C_*")
 		(path "/90f608a9-4b6c-44d0-9c6e-989fa17169a4")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -7995,7 +7995,7 @@
 		(property ki_fp_filters "TO-???* *_Diode_* *SingleDiode* D_*")
 		(path "/3e35eaff-42f5-4f99-980c-916fe6280152")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -8281,7 +8281,7 @@
 		(property ki_fp_filters "C_*")
 		(path "/b473bbaf-5f1e-4331-aa38-a75fe7897f80")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -8429,7 +8429,7 @@
 		(property ki_fp_filters "R_*")
 		(path "/e19d6427-28c0-4528-ac7f-ef1166516637")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -8575,7 +8575,7 @@
 		(property ki_fp_filters "TSSOP*4.4x9.7mm*P0.65mm*")
 		(path "/1a477213-f12d-4378-ab80-99ca13beb29e")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -9147,7 +9147,7 @@
 		(property ki_fp_filters "TSSOP*4.4x9.7mm*P0.65mm*")
 		(path "/101b8e7b-9a8b-4eee-8ca9-103f740e0329")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -9721,7 +9721,7 @@
 		(property ki_fp_filters "C_*")
 		(path "/70c23d27-9c5a-43fe-a5d2-8b514a9983f9")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -11451,7 +11451,7 @@
 		(property ki_fp_filters "R_*")
 		(path "/c47b0c22-7cf7-458c-bd99-dd8c7dd8b7f9")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -11597,7 +11597,7 @@
 		(property ki_fp_filters "C_*")
 		(path "/721a85fc-38f5-4c5b-acfc-156dce676a91")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -11745,7 +11745,7 @@
 		(property ki_fp_filters "Connector*:*_1x??_*")
 		(path "/34885eea-cab5-4020-be92-e08580c7e8bb")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -11976,7 +11976,7 @@
 		(property ki_fp_filters "R_*")
 		(path "/9bfe378f-38cf-4379-ab18-01156a35036f")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -12122,7 +12122,7 @@
 		(property ki_fp_filters "Connector*:*_1x??_*")
 		(path "/91a67dda-c945-4ea3-b040-85c38974aa5d")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -12364,7 +12364,7 @@
 		(property ki_fp_filters "R_*")
 		(path "/c28fd827-34b3-419c-8e68-20b87083fe7d")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -12512,7 +12512,7 @@
 		(property ki_fp_filters "C_*")
 		(path "/847ff681-f2c9-4ce9-8b68-ab8a90157c05")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -12658,7 +12658,7 @@
 		(property ki_fp_filters "LED* LED_SMD:* LED_THT:*")
 		(path "/0ec38166-172e-4a2c-851b-ac75c80ce7fd")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -12855,7 +12855,7 @@
 		(property ki_fp_filters "R_*")
 		(path "/ced25342-a804-4c87-b7cd-2eca110d4f94")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -13001,7 +13001,7 @@
 		(property ki_fp_filters "R_*")
 		(path "/417c72fe-cc59-49ae-9c20-8fb97288ab33")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -13147,7 +13147,7 @@
 		(property ki_fp_filters "R_*")
 		(path "/ebdb89c5-85ae-4ae4-80d3-69440d70af2c")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -13295,7 +13295,7 @@
 		(property ki_fp_filters "R_*")
 		(path "/2c6171d1-d83c-455c-bb08-4cc27629db29")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -13444,7 +13444,7 @@
 		)
 		(path "/94d6bb4e-eea5-41e1-af09-33dad85b9a97")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -13703,7 +13703,7 @@
 		(property ki_fp_filters "C_*")
 		(path "/c02b435e-62f1-4d7b-8d66-06d8675124be")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -13849,7 +13849,7 @@
 		(property ki_fp_filters "LED* LED_SMD:* LED_THT:*")
 		(path "/0ff4c186-9474-44b3-8465-e4a34c316d1a")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -14046,7 +14046,7 @@
 		(property ki_fp_filters "Connector*:*_1x??_*")
 		(path "/3ad87583-8b02-4f20-b974-9f7c1524458a")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -14292,7 +14292,7 @@
 		(property ki_fp_filters "SOT?223*TabPin2*")
 		(path "/4eaf4e0f-dca7-43a5-ba96-02f193fd1263")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -14560,7 +14560,7 @@
 		(property ki_fp_filters "Connector*:*_1x??_*")
 		(path "/6bed8e61-da03-4756-b6c4-fbf35455ab05")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -14802,7 +14802,7 @@
 		(property ki_fp_filters "Connector*:*_1x??_*")
 		(path "/758d2f54-30da-4c82-a5d5-9926d3f6b70e")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -15031,7 +15031,7 @@
 		(property ki_fp_filters "R_*")
 		(path "/5403c700-c0d7-4330-8f8d-41d1ebe9cc80")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -15177,7 +15177,7 @@
 		(property ki_fp_filters "Connector*:*_1x??_*")
 		(path "/3810471e-c4db-4888-b8c7-88fb5fe00951")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -15419,7 +15419,7 @@
 		(property ki_fp_filters "R_*")
 		(path "/05a3a4a2-4a2c-4c25-a220-2d36b18aa158")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -15571,7 +15571,7 @@
 		(property ki_fp_filters "TO-???* *_Diode_* *SingleDiode* D_*")
 		(path "/4f3004d7-61f2-4612-86c4-9cfcc041b123")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -15847,7 +15847,7 @@
 		(property ki_fp_filters "C_*")
 		(path "/2f1d44db-09cd-49d2-92b1-996abedb0126")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -15993,7 +15993,7 @@
 		(property ki_fp_filters "C_*")
 		(path "/7af96a68-829e-49c1-8fd9-ebba6a1225d2")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -16141,7 +16141,7 @@
 		(property ki_fp_filters "R_*")
 		(path "/d54a00e6-b28b-47e4-834a-f38477ba71b7")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -16289,7 +16289,7 @@
 		(property ki_fp_filters "R_*")
 		(path "/7660b792-e60c-4111-bc64-931ade529826")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -16435,7 +16435,7 @@
 		(property ki_fp_filters "C_*")
 		(path "/f6ba21f3-e8d4-4f5e-9e3b-00d657590e9e")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -16583,7 +16583,7 @@
 		(property ki_fp_filters "C_*")
 		(path "/78681c1e-eeba-4b38-9157-35f38448437d")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -18315,7 +18315,7 @@
 		(property ki_fp_filters "C_*")
 		(path "/185e5494-1806-495f-85c1-9966a9e7d8f6")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -20047,7 +20047,7 @@
 		(property ki_fp_filters "C_*")
 		(path "/e6ee41c0-603e-433c-9cef-84244c65c76f")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -20195,7 +20195,7 @@
 		(property ki_fp_filters "R_*")
 		(path "/d9122e26-8b9c-4de9-8dad-dc4e4ac74719")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -20341,7 +20341,7 @@
 		(property ki_fp_filters "Connector*:*_1x??_*")
 		(path "/12318588-5676-4ef5-bdc7-383b4c847691")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -20583,7 +20583,7 @@
 		(property ki_fp_filters "C_*")
 		(path "/9ec87523-d097-4942-a3bf-56cddac952aa")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -20731,7 +20731,7 @@
 		(property ki_fp_filters "R_*")
 		(path "/aa58833d-8d4f-4d8f-afac-bdf6f1b78167")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -20883,7 +20883,7 @@
 		(property ki_fp_filters "SOT?223*TabPin2*")
 		(path "/06011ee7-9abd-4906-93f1-ffbffb483214")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -21157,7 +21157,7 @@
 		(property ki_fp_filters "ESP32?S3?WROOM?1*")
 		(path "/c0acc4be-275c-4bf4-a501-22fc7a937bd9")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -22044,7 +22044,7 @@
 		(property ki_fp_filters "Connector*:*_1x??_*")
 		(path "/a55d075e-0007-47a3-aa13-a7fdc974d2c0")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -22615,7 +22615,7 @@
 		(property ki_fp_filters "TO-???* *_Diode_* *SingleDiode* D_*")
 		(path "/6974c93d-1710-4a63-8264-31a2d1146d68")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -22903,7 +22903,7 @@
 		(property ki_fp_filters "R_*")
 		(path "/175499ad-0247-428f-b1be-742b8d114f42")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -23051,7 +23051,7 @@
 		(property ki_fp_filters "C_*")
 		(path "/9bb11e24-aa83-4608-ac17-e6176894156d")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -23201,7 +23201,7 @@
 		(property ki_fp_filters "Connector*:*_1x??_*")
 		(path "/7ba85a89-bd67-4386-b83e-91cb0790aba4")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -23609,7 +23609,7 @@
 		)
 		(path "/e5eb70cb-78e7-44e5-a7d1-4f4489079bf2")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -23874,7 +23874,7 @@
 		(property ki_fp_filters "ESP32?S3?WROOM?1*")
 		(path "/129223c9-9151-4940-8dec-b08ca58ba5d0")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -24759,7 +24759,7 @@
 		(property ki_fp_filters "Connector*:*_1x??_*")
 		(path "/1d399e7c-c362-4bdc-b8ff-383448a87007")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -24999,7 +24999,7 @@
 		(property ki_fp_filters "Connector*:*_1x??_*")
 		(path "/5dc7eba3-27d0-4a98-ba34-ca3b5dc0450d")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -25241,7 +25241,7 @@
 		(property ki_fp_filters "C_*")
 		(path "/4f56d8df-d76a-4d93-aba3-271aef56e576")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -25387,7 +25387,7 @@
 		(property ki_fp_filters "Connector*:*_1x??_*")
 		(path "/5f454c79-0528-4cc4-8ccd-5fe213af1455")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -25631,7 +25631,7 @@
 		(property ki_fp_filters "Choke_* *Coil* Inductor_* L_*")
 		(path "/4e6f0924-85c7-4fdc-9fa0-24ac30f4875c")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -25917,7 +25917,7 @@
 		(property ki_fp_filters "Connector*:*_1x??_*")
 		(path "/ad4c05c9-5ceb-4818-a641-035555708e8e")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -26163,7 +26163,7 @@
 		(property ki_fp_filters "LED*WS2812*-2020_PLCC4*")
 		(path "/a97e9b24-e757-4365-9b92-6668a0b59b27")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -26449,7 +26449,7 @@
 		(property ki_fp_filters "C_*")
 		(path "/d8687eb1-9cc1-45b0-9210-c0a08aec4586")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -26597,7 +26597,7 @@
 		(property ki_fp_filters "C_*")
 		(path "/33cb205a-b66d-4d1a-aa0d-8aac6adf348d")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -28327,7 +28327,7 @@
 		(property ki_fp_filters "Connector*:*_1x??_*")
 		(path "/97488aca-08c0-40ba-bfff-8c40453fa9f7")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -28569,7 +28569,7 @@
 		(property ki_fp_filters "C_*")
 		(path "/320ff5c5-e169-4e7c-b470-a775fe316390")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -28715,7 +28715,7 @@
 		(property ki_fp_filters "C_*")
 		(path "/7a264339-9e34-472d-b4f8-70142a27f82a")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -28861,7 +28861,7 @@
 		(property ki_fp_filters "Connector*:*_1x??_*")
 		(path "/0b2410ff-688d-40bc-98b5-559883af7a4f")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -29104,7 +29104,7 @@
 		)
 		(path "/102a5b6c-6807-4ea3-a04b-c6caf8045a37")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -29361,7 +29361,7 @@
 		(property ki_fp_filters "*VQFN*4x4mm*P0.5mm*EP2.7x2.7*")
 		(path "/7c250081-8a92-42ba-9fc8-c973d1b3ddef")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -30155,7 +30155,7 @@
 		(property ki_fp_filters "*Buzzer*")
 		(path "/d0a6f410-fdd7-40d1-b0d3-79aff867a353")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -30329,7 +30329,7 @@
 		(property ki_fp_filters "C_*")
 		(path "/8ed95b86-3880-4984-b796-4066efe8d3fd")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -30475,7 +30475,7 @@
 		(property ki_fp_filters "LED* LED_SMD:* LED_THT:*")
 		(path "/cad0db8d-6862-4a0e-91f6-1b81de412374")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -30674,7 +30674,7 @@
 		(property ki_fp_filters "R_*")
 		(path "/2e36355a-c82b-4fc1-8183-982d973212a9")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -30822,7 +30822,7 @@
 		(property ki_fp_filters "R_*")
 		(path "/ffa3d890-6595-4521-8c48-8d57e459ab8c")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -30970,7 +30970,7 @@
 		(property ki_fp_filters "TO?263*")
 		(path "/45724191-9418-42ed-869e-2c28744202f3")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -31401,7 +31401,7 @@
 		(property ki_fp_filters "C_*")
 		(path "/3a321c52-6473-4d3d-836b-b702cf382655")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -31547,7 +31547,7 @@
 		(property ki_fp_filters "Connector*:*_1x??_*")
 		(path "/efebd04a-bd00-4959-a052-c893d77a13f7")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -31789,7 +31789,7 @@
 		(property ki_fp_filters "C_*")
 		(path "/47649c0d-f4ed-4959-8516-3a15f9a21173")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -31937,7 +31937,7 @@
 		(property ki_fp_filters "R_*")
 		(path "/e5853870-57cd-4bcf-aeaa-b42e9f1ff04c")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -32090,7 +32090,7 @@
 		(property ki_fp_filters "USB*C*Receptacle*")
 		(path "/e577b58d-ee0c-4c05-a7b6-a016063c5f92")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -32573,7 +32573,7 @@
 		(property ki_fp_filters "C_*")
 		(path "/3157858d-4678-4f83-9a87-1057bef68e81")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -32719,7 +32719,7 @@
 		(property ki_fp_filters "C_*")
 		(path "/8ca97cd5-a792-4a16-91a3-4059cf2a64f7")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -32865,7 +32865,7 @@
 		(property ki_fp_filters "Connector*:*_1x??_*")
 		(path "/8d375424-6431-4c5b-92af-3d8a3cb396a7")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -33107,7 +33107,7 @@
 		(property ki_fp_filters "R_*")
 		(path "/355ce1f1-0b80-4864-87a2-2cd8ae1e6e6b")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -33255,7 +33255,7 @@
 		(property ki_fp_filters "C_*")
 		(path "/1720cc7c-babc-4fc5-9034-984654b625fd")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -33403,7 +33403,7 @@
 		(property ki_fp_filters "LED* LED_SMD:* LED_THT:*")
 		(path "/dfe0aced-4e5a-4f68-9b2e-d5439eff30e3")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -33600,7 +33600,7 @@
 		(property ki_fp_filters "C_*")
 		(path "/0e07220c-1e9f-424d-92ea-a975903f4698")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -35330,7 +35330,7 @@
 		(property ki_fp_filters "Connector*:*_1x??_*")
 		(path "/d0ca8162-9a65-43b1-91bc-3887a11893d6")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -35581,7 +35581,7 @@
 		(property ki_fp_filters "R_*")
 		(path "/ebeb4f13-3c90-424b-b977-6085b9b9c0ff")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -35733,7 +35733,7 @@
 		(property ki_fp_filters "Choke_* *Coil* Inductor_* L_*")
 		(path "/846ab456-9d32-448c-8cf0-9c19442f65ca")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -36563,7 +36563,7 @@
 		(property ki_fp_filters "C_*")
 		(path "/affb5374-ab2e-490e-b696-825f8110a72f")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -36710,7 +36710,7 @@
 		)
 		(path "/f90ea01b-bf7a-4fb9-8e89-28d49ac911ed")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -37086,7 +37086,7 @@
 		(property ki_fp_filters "*QFN*4x4mm*P0.5mm*")
 		(path "/99851a2f-4381-45d1-810a-b579c9475439")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -37670,7 +37670,7 @@
 		(property ki_fp_filters "Connector*:*_1x??_*")
 		(path "/57318466-b604-4a73-90d8-5c75a724bd6b")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -37912,7 +37912,7 @@
 		(property ki_fp_filters "R_*")
 		(path "/2e2e099d-8d6b-462a-95cf-228d8ec2e04b")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -38060,7 +38060,7 @@
 		(property ki_fp_filters "R_*")
 		(path "/e68c790f-fc8c-4a4f-b4e8-c509a140e49c")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -38206,7 +38206,7 @@
 		(property ki_fp_filters "Connector*:*_1x??_*")
 		(path "/a3380d73-5976-44ea-9cda-13617bfd908f")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -38446,7 +38446,7 @@
 		(property ki_fp_filters "C_*")
 		(path "/1f32216b-84c3-4f60-889a-b658d57c5c1d")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -38594,7 +38594,7 @@
 		(property ki_fp_filters "R_*")
 		(path "/4c6a79ce-993b-46ad-adc7-3d6a233a0799")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -38740,7 +38740,7 @@
 		(property ki_fp_filters "Connector*:*_1x??_*")
 		(path "/618dd630-fb8c-4802-a184-73bc23992bcb")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -38985,7 +38985,7 @@
 		(property ki_fp_filters "USB*C*Receptacle*")
 		(path "/11b6405b-a9c5-40bd-8d59-ef266e8ce9c5")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -39466,7 +39466,7 @@
 		(property ki_fp_filters "LED* LED_SMD:* LED_THT:*")
 		(path "/aec72b15-3078-4a0c-ac8a-fb506827f972")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -39665,7 +39665,7 @@
 		(property ki_fp_filters "C_*")
 		(path "/a752cce8-f924-4b47-85fc-79bd480c2704")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -39818,7 +39818,7 @@
 		(property ki_fp_filters "USB*C*Receptacle*")
 		(path "/f405156e-c369-4030-8dc0-32cb4991591a")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -40299,7 +40299,7 @@
 		(property ki_fp_filters "Connector*:*_1x??_*")
 		(path "/bc190cca-9fad-4419-9b05-c223a3c588c8")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -40539,7 +40539,7 @@
 		(property ki_fp_filters "R_*")
 		(path "/e2544b31-9b48-49a9-80d8-0aaac3b2fb80")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -40687,7 +40687,7 @@
 		(property ki_fp_filters "C_*")
 		(path "/7e9a8098-95be-40a5-8799-4be2a1d5668a")
 		(sheetname "/")
-		(sheetfile "Hexapod_Robot_Board.kicad_sch")
+		(sheetfile "tarsus_main_board.kicad_sch")
 		(units
 			(unit
 				(name "A")

@@ -1,0 +1,17 @@
+manifest:
+  name: tarsus_firmware
+  self:
+    path: software/tarsus_firmware
+
+  projects:
+    - name: zephyr
+      url: https://github.com/zephyrproject-rtos/zephyr
+      revision: v4.1.0
+      import: true
+
+    # Zenoh-Pico — lightweight Zenoh client for embedded targets
+    # Uncomment when ready to enable telemetry transport
+    # - name: zenoh-pico
+    #   url: https://github.com/eclipse-zenoh/zenoh-pico
+    #   revision: 0.11.0
+    #   path: modules/zenoh-pico

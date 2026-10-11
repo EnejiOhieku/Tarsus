@@ -1,20 +1,52 @@
-# KiCad temporary and backup files
-*-backups/
-.history/
-*.kicad_prl
-*.bak
-*.kicad_pcb-bak
-*.kicad_sch-bak
-*-save.kicad_pcb
-*-save.kicad_sch
-*.lck
-*.bck
-*~
-*.tmp
+# ── KiCad ─────────────────────────────────────────────────────────────
+electronics/**/*.kicad_prl
+electronics/**/.history/
+electronics/**/fp-info-cache
+electronics/**/*-backups/
+electronics/**/*.lck
+electronics/**/*.bak
+electronics/**/*.kicad_sch.bak
+electronics/**/*.kicad_pro.bak
 
-# Backup and temp files
-_restore_backup_*/
-*.orig
-*.pre_final_fix_*
-scripts/__pycache__/
-fabrication/Hexapod_Robot_Board_Schematic.svg/
+# ── Zephyr / West ─────────────────────────────────────────────────────
+software/tarsus_firmware/build/
+software/tarsus_firmware/.west/
+software/tarsus_firmware/modules/
+software/tarsus_firmware/zephyr/
+software/tarsus_firmware/bootloader/
+software/tarsus_firmware/tools/
+
+# ── ESP-IDF ────────────────────────────────────────────────────────────
+software/tarsus_vision_firmware/build/
+software/tarsus_vision_firmware/managed_components/
+software/tarsus_vision_firmware/sdkconfig
+software/tarsus_vision_firmware/dependencies.lock
+
+# ── ROS 2 ─────────────────────────────────────────────────────────────
+software/tarsus_ros/build/
+software/tarsus_ros/install/
+software/tarsus_ros/log/
+
+# ── Python / Kivy ─────────────────────────────────────────────────────
+software/tarsus_lair/__pycache__/
+software/tarsus_lair/.buildozer/
+software/tarsus_lair/bin/
+**/__pycache__/
+**/*.pyc
+**/*.pyo
+*.egg-info/
+.venv/
+venv/
+env/
+
+# ── FreeCAD ────────────────────────────────────────────────────────────
+mechanics/freecad/*.FCBak
+mechanics/freecad/backup/
+
+# ── OS / IDE ───────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+.vscode/settings.json
+.idea/
+*.swp
+*.swo
