@@ -1,0 +1,287 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="tarsus">
+
+  <!-- ==================================================================== -->
+  <!-- Materials                                                            -->
+  <!-- ==================================================================== -->
+  <material name="chassis_dark">
+    <color rgba="0.15 0.15 0.18 1.0"/>
+  </material>
+
+  <material name="accent_orange">
+    <color rgba="0.95 0.38 0.08 1.0"/>
+  </material>
+
+  <material name="link_charcoal">
+    <color rgba="0.22 0.22 0.25 1.0"/>
+  </material>
+
+  <material name="fs402_sensor_blue">
+    <color rgba="0.10 0.65 0.95 1.0"/>
+  </material>
+
+  <material name="lens_black">
+    <color rgba="0.05 0.05 0.05 1.0"/>
+  </material>
+
+  <!-- ==================================================================== -->
+  <!-- Kinematic & Actuator Parameters                                      -->
+  <!-- MS90S / MG90S Micro Servos (Metal Gear 9g)                           -->
+  <!-- ==================================================================== -->
+  <xacro:property name="servo_effort" value="0.25"/>    <!-- 2.5 kg.cm @ 6V -->
+  <xacro:property name="servo_velocity" value="10.0"/>  <!-- ~0.10s / 60 deg -->
+
+  <!-- Joint limits in radians -->
+  <xacro:property name="coxa_min" value="-1.047"/>      <!-- -60 deg -->
+  <xacro:property name="coxa_max" value="1.047"/>       <!-- +60 deg -->
+
+  <xacro:property name="femur_min" value="-0.785"/>     <!-- -45 deg -->
+  <xacro:property name="femur_max" value="1.309"/>      <!-- +75 deg -->
+
+  <xacro:property name="tibia_min" value="-2.094"/>     <!-- -120 deg -->
+  <xacro:property name="tibia_max" value="0.262"/>      <!-- +15 deg -->
+
+  <!-- Link dimensions in meters -->
+  <xacro:property name="L1_coxa" value="0.030"/>
+  <xacro:property name="L2_femur" value="0.055"/>
+  <xacro:property name="L3_tibia_x" value="0.035"/>
+  <xacro:property name="L3_tibia_z" value="-0.07193"/>
+
+  <!-- ==================================================================== -->
+  <!-- Base Link (Chassis Body, Motherboard, Battery & Top Cover)           -->
+  <!-- ==================================================================== -->
+  <link name="base_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="package://tarsus_description/meshes/visual/chassis_body.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="chassis_dark"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="package://tarsus_description/meshes/collision/chassis_body.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0 0 -0.005" rpy="0 0 0"/>
+      <mass value="0.350"/> <!-- chassis + 95x34x16mm lipo + PCB -->
+      <inertia ixx="0.00045" ixy="0" ixz="0" iyy="0.00042" iyz="0" izz="0.00078"/>
+    </inertial>
+  </link>
+
+  <!-- Top Cover / Visor Link -->
+  <link name="top_cover_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="package://tarsus_description/meshes/visual/top_cover.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="accent_orange"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="package://tarsus_description/meshes/collision/top_cover.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0 0 0.018" rpy="0 0 0"/>
+      <mass value="0.045"/>
+      <inertia ixx="0.00004" ixy="0" ixz="0" iyy="0.00004" iyz="0" izz="0.00008"/>
+    </inertial>
+  </link>
+
+  <joint name="base_to_top_cover" type="fixed">
+    <parent link="base_link"/>
+    <child link="top_cover_link"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </joint>
+
+  <!-- IMU Sensor Frame (MPU-6050 at Geometric CoM on tarsus_main_board) -->
+  <link name="imu_link"/>
+  <joint name="base_to_imu" type="fixed">
+    <parent link="base_link"/>
+    <child link="imu_link"/>
+    <origin xyz="0 0 0.002" rpy="0 0 0"/>
+  </joint>
+
+  <!-- OV2640 Camera Links (Mounted in Front Visor Aperture) -->
+  <link name="camera_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.00425" length="0.006"/>
+      </geometry>
+      <material name="lens_black"/>
+    </visual>
+  </link>
+
+  <!-- Camera Optical Frame (ROS standard: Z forward, X right, Y down) -->
+  <link name="camera_optical_frame"/>
+
+  <joint name="base_to_camera" type="fixed">
+    <parent link="base_link"/>
+    <child link="camera_link"/>
+    <!-- Positioned at front visor lens center: X=0, Y=+0.063, Z=+0.018, 10 deg pitch down -->
+    <origin xyz="0.0 0.063 0.018" rpy="-0.1745 0 1.5708"/>
+  </joint>
+
+  <joint name="camera_to_optical" type="fixed">
+    <parent link="camera_link"/>
+    <child link="camera_optical_frame"/>
+    <origin xyz="0 0 0" rpy="-1.5708 0 -1.5708"/>
+  </joint>
+
+  <!-- ==================================================================== -->
+  <!-- Leg Macro (3-DOF: Coxa Yaw, Femur Pitch, Tibia Pitch + FS402 Tip)    -->
+  <!-- ==================================================================== -->
+  <xacro:macro name="tarsus_leg" params="prefix parent_link x y z yaw_deg">
+    <!-- Coxa Link -->
+    <link name="coxa_${prefix}">
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="package://tarsus_description/meshes/visual/coxa_link.stl" scale="0.001 0.001 0.001"/>
+        </geometry>
+        <material name="link_charcoal"/>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="package://tarsus_description/meshes/collision/coxa_link.stl" scale="0.001 0.001 0.001"/>
+        </geometry>
+      </collision>
+      <inertial>
+        <origin xyz="0.015 0 0.007" rpy="0 0 0"/>
+        <mass value="0.022"/>
+        <inertia ixx="0.000005" ixy="0" ixz="0" iyy="0.000006" iyz="0" izz="0.000005"/>
+      </inertial>
+    </link>
+
+    <!-- Coxa Joint (Yaw around Z-axis) -->
+    <joint name="joint_coxa_${prefix}" type="revolute">
+      <parent link="${parent_link}"/>
+      <child link="coxa_${prefix}"/>
+      <origin xyz="${x} ${y} ${z}" rpy="0 0 ${radians(yaw_deg)}"/>
+      <axis xyz="0 0 1"/>
+      <limit lower="${coxa_min}" upper="${coxa_max}" effort="${servo_effort}" velocity="${servo_velocity}"/>
+      <dynamics damping="0.05" friction="0.02"/>
+    </joint>
+
+    <!-- Femur Link -->
+    <link name="femur_${prefix}">
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="package://tarsus_description/meshes/visual/femur_link.stl" scale="0.001 0.001 0.001"/>
+        </geometry>
+        <material name="link_charcoal"/>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="package://tarsus_description/meshes/collision/femur_link.stl" scale="0.001 0.001 0.001"/>
+        </geometry>
+      </collision>
+      <inertial>
+        <origin xyz="0.028 0 0" rpy="0 0 0"/>
+        <mass value="0.028"/>
+        <inertia ixx="0.000004" ixy="0" ixz="0" iyy="0.000018" iyz="0" izz="0.000018"/>
+      </inertial>
+    </link>
+
+    <!-- Femur Joint (Pitch around Y-axis) -->
+    <joint name="joint_femur_${prefix}" type="revolute">
+      <parent link="coxa_${prefix}"/>
+      <child link="femur_${prefix}"/>
+      <origin xyz="${L1_coxa} 0 0.014" rpy="0 0 0"/>
+      <axis xyz="0 1 0"/>
+      <limit lower="${femur_min}" upper="${femur_max}" effort="${servo_effort}" velocity="${servo_velocity}"/>
+      <dynamics damping="0.05" friction="0.02"/>
+    </joint>
+
+    <!-- Tibia Link -->
+    <link name="tibia_${prefix}">
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="package://tarsus_description/meshes/visual/tibia_link.stl" scale="0.001 0.001 0.001"/>
+        </geometry>
+        <material name="link_charcoal"/>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="package://tarsus_description/meshes/collision/tibia_link.stl" scale="0.001 0.001 0.001"/>
+        </geometry>
+      </collision>
+      <inertial>
+        <origin xyz="0.018 0 -0.035" rpy="0 0 0"/>
+        <mass value="0.024"/>
+        <inertia ixx="0.000016" ixy="0" ixz="0" iyy="0.000018" iyz="0" izz="0.000005"/>
+      </inertial>
+    </link>
+
+    <!-- Tibia Joint (Pitch around Y-axis) -->
+    <joint name="joint_tibia_${prefix}" type="revolute">
+      <parent link="femur_${prefix}"/>
+      <child link="tibia_${prefix}"/>
+      <origin xyz="${L2_femur} 0 0" rpy="0 0 0"/>
+      <axis xyz="0 1 0"/>
+      <limit lower="${tibia_min}" upper="${tibia_max}" effort="${servo_effort}" velocity="${servo_velocity}"/>
+      <dynamics damping="0.05" friction="0.02"/>
+    </joint>
+
+    <!-- FS402 Force Sensor Pad Link (Contact Point at Foot Tip) -->
+    <link name="fs402_pad_${prefix}">
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <cylinder radius="0.0041" length="0.001"/> <!-- 8.2mm diameter FS402 disc -->
+        </geometry>
+        <material name="fs402_sensor_blue"/>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <cylinder radius="0.0041" length="0.001"/>
+        </geometry>
+      </collision>
+      <inertial>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <mass value="0.001"/>
+        <inertia ixx="1e-7" ixy="0" ixz="0" iyy="1e-7" iyz="0" izz="1e-7"/>
+      </inertial>
+    </link>
+
+    <joint name="joint_fs402_${prefix}" type="fixed">
+      <parent link="tibia_${prefix}"/>
+      <child link="fs402_pad_${prefix}"/>
+      <origin xyz="${L3_tibia_x} 0 ${L3_tibia_z}" rpy="0 0 0"/>
+    </joint>
+  </xacro:macro>
+
+  <!-- ==================================================================== -->
+  <!-- Instantiate 6 Legs with Exact Mount Placements                       -->
+  <!-- ==================================================================== -->
+  <!-- Right Front Leg (RF, Leg 1) -->
+  <xacro:tarsus_leg prefix="rf" parent_link="base_link" x="0.054" y="0.040" z="0.0" yaw_deg="-45.0"/>
+
+  <!-- Right Middle Leg (RM, Leg 2) -->
+  <xacro:tarsus_leg prefix="rm" parent_link="base_link" x="0.062" y="0.0" z="0.0" yaw_deg="0.0"/>
+
+  <!-- Right Rear Leg (RR, Leg 3) -->
+  <xacro:tarsus_leg prefix="rr" parent_link="base_link" x="0.054" y="-0.040" z="0.0" yaw_deg="45.0"/>
+
+  <!-- Left Front Leg (LF, Leg 4) -->
+  <xacro:tarsus_leg prefix="lf" parent_link="base_link" x="-0.054" y="0.040" z="0.0" yaw_deg="135.0"/>
+
+  <!-- Left Middle Leg (LM, Leg 5) -->
+  <xacro:tarsus_leg prefix="lm" parent_link="base_link" x="-0.062" y="0.0" z="0.0" yaw_deg="180.0"/>
+
+  <!-- Left Rear Leg (LR, Leg 6) -->
+  <xacro:tarsus_leg prefix="lr" parent_link="base_link" x="-0.054" y="-0.040" z="0.0" yaw_deg="-135.0"/>
+
+</robot>
