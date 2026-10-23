@@ -264,24 +264,24 @@
   </xacro:macro>
 
   <!-- ==================================================================== -->
-  <!-- Instantiate 6 Legs with Exact Mount Placements                       -->
+  <!-- Instantiate 6 Legs with Exact Symmetrical Mount Placements           -->
   <!-- ==================================================================== -->
   <!-- Right Front Leg (RF, Leg 1) -->
-  <xacro:tarsus_leg prefix="rf" parent_link="base_link" x="0.054" y="0.040" z="0.0" yaw_deg="-45.0"/>
+  <xacro:tarsus_leg prefix="rf" parent_link="base_link" x="0.052" y="0.040" z="0.0" yaw_deg="45.0"/>
 
   <!-- Right Middle Leg (RM, Leg 2) -->
-  <xacro:tarsus_leg prefix="rm" parent_link="base_link" x="0.062" y="0.0" z="0.0" yaw_deg="0.0"/>
+  <xacro:tarsus_leg prefix="rm" parent_link="base_link" x="0.060" y="0.0" z="0.0" yaw_deg="0.0"/>
 
   <!-- Right Rear Leg (RR, Leg 3) -->
-  <xacro:tarsus_leg prefix="rr" parent_link="base_link" x="0.054" y="-0.040" z="0.0" yaw_deg="45.0"/>
+  <xacro:tarsus_leg prefix="rr" parent_link="base_link" x="0.052" y="-0.040" z="0.0" yaw_deg="-45.0"/>
 
   <!-- Left Front Leg (LF, Leg 4) -->
-  <xacro:tarsus_leg prefix="lf" parent_link="base_link" x="-0.054" y="0.040" z="0.0" yaw_deg="135.0"/>
+  <xacro:tarsus_leg prefix="lf" parent_link="base_link" x="-0.052" y="0.040" z="0.0" yaw_deg="135.0"/>
 
   <!-- Left Middle Leg (LM, Leg 5) -->
-  <xacro:tarsus_leg prefix="lm" parent_link="base_link" x="-0.062" y="0.0" z="0.0" yaw_deg="180.0"/>
+  <xacro:tarsus_leg prefix="lm" parent_link="base_link" x="-0.060" y="0.0" z="0.0" yaw_deg="180.0"/>
 
   <!-- Left Rear Leg (LR, Leg 6) -->
-  <xacro:tarsus_leg prefix="lr" parent_link="base_link" x="-0.054" y="-0.040" z="0.0" yaw_deg="-135.0"/>
+  <xacro:tarsus_leg prefix="lr" parent_link="base_link" x="-0.052" y="-0.040" z="0.0" yaw_deg="-135.0"/>
 
 </robot>

@@ -131,7 +131,7 @@
   <joint name="joint_coxa_rf" type="revolute">
     <parent link="base_link"/>
     <child link="coxa_rf"/>
-    <origin rpy="0 0 -0.7853981633974483" xyz="0.054 0.04 0.0"/>
+    <origin rpy="0 0 0.7853981633974483" xyz="0.052 0.04 0.0"/>
     <axis xyz="0 0 1"/>
     <limit effort="0.25" lower="-1.047" upper="1.047" velocity="10.0"/>
     <dynamics damping="0.05" friction="0.02"/>
@@ -248,7 +248,7 @@
   <joint name="joint_coxa_rm" type="revolute">
     <parent link="base_link"/>
     <child link="coxa_rm"/>
-    <origin rpy="0 0 0.0" xyz="0.062 0.0 0.0"/>
+    <origin rpy="0 0 0.0" xyz="0.06 0.0 0.0"/>
     <axis xyz="0 0 1"/>
     <limit effort="0.25" lower="-1.047" upper="1.047" velocity="10.0"/>
     <dynamics damping="0.05" friction="0.02"/>
@@ -365,7 +365,7 @@
   <joint name="joint_coxa_rr" type="revolute">
     <parent link="base_link"/>
     <child link="coxa_rr"/>
-    <origin rpy="0 0 0.7853981633974483" xyz="0.054 -0.04 0.0"/>
+    <origin rpy="0 0 -0.7853981633974483" xyz="0.052 -0.04 0.0"/>
     <axis xyz="0 0 1"/>
     <limit effort="0.25" lower="-1.047" upper="1.047" velocity="10.0"/>
     <dynamics damping="0.05" friction="0.02"/>
@@ -482,7 +482,7 @@
   <joint name="joint_coxa_lf" type="revolute">
     <parent link="base_link"/>
     <child link="coxa_lf"/>
-    <origin rpy="0 0 2.356194490192345" xyz="-0.054 0.04 0.0"/>
+    <origin rpy="0 0 2.356194490192345" xyz="-0.052 0.04 0.0"/>
     <axis xyz="0 0 1"/>
     <limit effort="0.25" lower="-1.047" upper="1.047" velocity="10.0"/>
     <dynamics damping="0.05" friction="0.02"/>
@@ -599,7 +599,7 @@
   <joint name="joint_coxa_lm" type="revolute">
     <parent link="base_link"/>
     <child link="coxa_lm"/>
-    <origin rpy="0 0 3.141592653589793" xyz="-0.062 0.0 0.0"/>
+    <origin rpy="0 0 3.141592653589793" xyz="-0.06 0.0 0.0"/>
     <axis xyz="0 0 1"/>
     <limit effort="0.25" lower="-1.047" upper="1.047" velocity="10.0"/>
     <dynamics damping="0.05" friction="0.02"/>
@@ -716,7 +716,7 @@
   <joint name="joint_coxa_lr" type="revolute">
     <parent link="base_link"/>
     <child link="coxa_lr"/>
-    <origin rpy="0 0 -2.356194490192345" xyz="-0.054 -0.04 0.0"/>
+    <origin rpy="0 0 -2.356194490192345" xyz="-0.052 -0.04 0.0"/>
     <axis xyz="0 0 1"/>
     <limit effort="0.25" lower="-1.047" upper="1.047" velocity="10.0"/>
     <dynamics damping="0.05" friction="0.02"/>
