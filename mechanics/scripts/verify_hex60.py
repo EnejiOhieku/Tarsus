@@ -1,10 +1,14 @@
-"""Verify the 60-degree hexagon rebuild.
+"""Verify the 60-degree hexagon rebuild using joint frames only.
 
-For each leg it reports:
-  * the yaw pivot angle of `joint_coxa_<leg>` (should be 0, +-60, +-120, 180)
-  * the coxa servo's world COM and whether it sits inside its chassis bay
-  * the foot position / ground clearance
-  * the tibia link's world bbox, to confirm the knee frame is no longer offset
+`occurrence.properties` returns an empty response on this file, so every
+placement is read from the joint frames instead:
+
+  joint_coxa_<leg>   -> the yaw pivot (must sit on the solved chassis bay angle)
+  joint_femur_<leg>  -> the hip clevis (femur pitch pivot)
+  joint_tibia_<leg>  -> the knee pivot
+
+Expected bay angles come from exports/analysis/frames_chassis_body.json:
+0, +-59.1, +-120.9, 180 degrees.
 """
 
 import json
@@ -17,10 +21,10 @@ CLI = "/home/peacemaker/.local/bin/solidcraft-cli"
 SC = "/home/peacemaker/Desktop/Tarsus/mechanics/solidcraft"
 TARGET = os.environ.get("TARSUS_CHECK", os.path.join(SC, "tarsus_hex60_rebuild.sc"))
 LEGS = ["rf", "rm", "rr", "lf", "lm", "lr"]
-BAYS = {  # world horizontal bay centre, from frames_chassis_body.json
-    "rf": (20.81, -34.83), "rm": (44.0, 0.0), "rr": (20.81, 34.83),
-    "lf": (-20.81, -34.83), "lm": (-44.0, 0.0), "lr": (-20.81, 34.83),
-}
+BAY_ANGLE = {"rf": -59.1, "rm": 0.0, "rr": 59.1,
+             "lf": -120.9, "lm": 180.0, "lr": 120.9}
+BAY_R = {"rf": 40.57, "rm": 44.0, "rr": 40.57,
+         "lf": 40.57, "lm": 44.0, "lr": 40.57}
 
 
 class C:
@@ -49,9 +53,9 @@ class C:
             raise RuntimeError("closed")
         return json.loads(raw)
 
-    def tool(self, name, args):
+    def tool(self, n, a):
         res = self._send({"jsonrpc": "2.0", "id": self._n(), "method": "tools/call",
-                          "params": {"name": name, "arguments": args}})
+                          "params": {"name": n, "arguments": a}})
         c = res.get("result", {}).get("content", [])
         t = c[0].get("text", "") if c else ""
         try:
@@ -81,40 +85,33 @@ def main():
         js = {j["name"]: j for j in (d.get("joints") or [])}
         print(f"bodies={len(d.get('bodies') or [])} joints={len(js)}", flush=True)
 
-        print(f"\n{'leg':>3} {'coxa yaw':>9} {'expect':>8} {'err':>6} "
-              f"{'servo r':>8} {'bay r':>7} {'dr':>5} {'zmin':>7} {'zmax':>7}")
+        hdr = (f"{'leg':>3} {'yaw':>8} {'bay':>8} {'err':>6} "
+               f"{'hip r':>7} {'pitch r':>8} {'knee r':>8}")
+        print("\n" + hdr)
+        print("-" * len(hdr))
+        worst = 0.0
         for L in LEGS:
-            j = js.get(f"joint_coxa_{L}")
-            if not j:
-                print(f"{L:>3}  joint missing")
-                continue
-            o = j["a"]["frame"]["origin"]
-            yaw = ang(o[0], o[1])
-            b = BAYS[L]
-            expect = ang(b[0], b[1])
-            err = (yaw - expect + 180) % 360 - 180
+            jc = js[f"joint_coxa_{L}"]["a"]["frame"]["origin"]
+            jf = js[f"joint_femur_{L}"]["a"]["frame"]["origin"]
+            jt = js[f"joint_tibia_{L}"]["a"]["frame"]["origin"]
+            yaw = ang(jc[0], jc[1])
+            err = (yaw - BAY_ANGLE[L] + 180) % 360 - 180
+            worst = max(worst, abs(err))
+            print(f"{L:>3} {yaw:8.2f} {BAY_ANGLE[L]:8.2f} {err:6.2f} "
+                  f"{math.hypot(jc[0], jc[1]):7.2f} "
+                  f"{math.hypot(jf[0], jf[1]):8.2f} "
+                  f"{math.hypot(jt[0], jt[1]):8.2f}", flush=True)
+        print(f"\nworst yaw error: {worst:.2f} deg")
 
-            sj = js.get(f"joint_mount_coxa_servo_{L}")
-            occ = sj["b"]["occurrence"]
-            pr = c.tool("occurrence.properties", {"occurrence": occ})
-            body = pr["bodies"][0]
-            com = body["center_of_mass"]
-            sr = math.hypot(com[0], com[1])
-            br = math.hypot(*b)
-            bb = body["bbox"]
-            print(f"{L:>3} {yaw:9.2f} {expect:8.2f} {err:6.2f} "
-                  f"{sr:8.2f} {br:7.2f} {sr-br:5.2f} "
-                  f"{bb['min'][2]:7.2f} {bb['max'][2]:7.2f}", flush=True)
+        # symmetry: mirror pairs should match in radius and |angle|
+        print("\nsymmetry (radius of knee pivot):")
+        for a, b in (("rf", "rr"), ("lf", "lr"), ("rm", "lm")):
+            ra = math.hypot(*js[f"joint_tibia_{a}"]["a"]["frame"]["origin"][:2])
+            rb = math.hypot(*js[f"joint_tibia_{b}"]["a"]["frame"]["origin"][:2])
+            print(f"  {a} {ra:.3f}  vs  {b} {rb:.3f}   d={abs(ra-rb):.3f} mm")
 
-        # feet
-        print("\nfeet (lowest body per leg):")
-        for L in LEGS:
-            occ = js[f"joint_tibia_{L}"]["b"]["occurrence"]
-            pr = c.tool("occurrence.properties", {"occurrence": occ})
-            t = pr["total"]
-            print(f"  {L:>3} bbox Z [{t['bbox']['min'][2]:7.2f}, "
-                  f"{t['bbox']['max'][2]:7.2f}]  com "
-                  f"{[round(v, 2) for v in t['center_of_mass']]}", flush=True)
+        errs = [j for j in js.values() if j.get("errors")]
+        print(f"\njoints with errors: {len(errs)}")
     finally:
         c.close()
 

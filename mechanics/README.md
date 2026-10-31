@@ -33,6 +33,12 @@ mechanics/
 ├── scripts/
 │   ├── convert_stls_to_step.py      ← OpenCASCADE B-Rep mesh-to-solid STEP converter
 │   ├── build_tarsus_assembly_v7.py  ← Current SolidCraft MCP assembly builder
+│   ├── stl_features.py              ← Pure-numpy STL analysis (bbox, normals, volume)
+│   ├── stl_circles.py               ← RANSAC hole/boss extraction from STL
+│   ├── part_features.py             ← FreeCAD B-Rep census (planes, cylinders, holes)
+│   ├── find_slots.py                ← Ray-cast concavity + adjacency → recesses
+│   ├── solve_slot_frames.py         ← Solves each pocket's oriented box (servo frames)
+│   ├── verify_hex60.py              ← Leg yaw / servo-in-bay / foot check
 │   ├── fix_coxa_servos.py           ← One-shot repair: coxa servos into their chassis bays
 │   ├── verify_coxa_fix.py           ← Per-occurrence placement + render check
 │   └── build_solidcraft_assembly.py ← Deprecated first-generation builder

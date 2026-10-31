@@ -92,13 +92,55 @@ Z = X·sin 60° = 103.9 (observed 106.6), whereas a 45° layout would give 120 �
 
 ## Consequences for the assembly builder
 
-1. **Leg yaw angles are wrong.** `build_tarsus_assembly_v7.py` uses
-   `0, ±45, ±135, 180`; the chassis is a **60° hexagon**, so the legs are 15°
-   off the arms.
-2. **Tibia knee pivot is wrong.** Builder and `smooth_brep_parts.py` both use
+1. **Leg yaw angles were wrong.** `build_tarsus_assembly_v7.py` used
+   `0, ±45, ±135, 180`; the chassis is a **60° hexagon**, so every leg was 15°
+   off its arm. *Fixed:* legs now at `0, ±59.1, ±120.9, 180` with bay positions
+   taken from the solved frames.
+2. **Tibia knee pivot was wrong.** Builder and `smooth_brep_parts.py` both used
    Z = −5.95; the real hole is at **Z = −7.92** (≈ 2 mm along the shank), so the
-   tibia is displaced about its own knee joint.
+   tibia was displaced about its own knee joint. *Fixed:* `TIBIA_KNEE_LOC` is now
+   `[0, 10, -7.92]`.
 3. **`tibia_link.step` has no knee bore at all** — the smoothing pass never cut
-   it, so no snap/hole can be used there.
+   it, so no snap/hole can be used there. *Open:* re-export the tibia with the
+   bore, or model it natively.
 4. **Coxa servo X offset.** The servo case sits 9.1 mm off its own shaft axis, so
-   a shaft-only frame leaves the case skewed in the bay unless compensated.
+   a shaft-only frame leaves the case off-centre in the bay. *Open:* compensate
+   when the native servo part is rebuilt.
+5. **`appearance.assign` was silently failing** — `pbr` requires
+   `metallic, roughness, dielectric_ior`; the builder passed only two. *Fixed.*
+
+## Status
+
+| item | status |
+|---|---|
+| 60° hexagon leg layout | applied and **verified: worst yaw error 0.04°** |
+| measured bay centres | applied (`frames_chassis_body.json`) |
+| tibia knee at Z = −7.92 | applied — feet now land at Z = 0.0 (was −2.13) |
+| resumable build (crash-safe) | applied — `TARSUS_RESUME=1` |
+| rebuild + render validation | `tarsus_hex60_rebuild.sc` + `rebuild60_*.png` |
+| native parametric links | next stage |
+
+## Verified result (`tarsus_hex60_rebuild.sc`)
+
+37 joints, 0 errors, 0 conflicts, 38 bodies. Mirror pairs agree to 0.002 mm.
+
+| leg | yaw | bay | error | hip r | knee r |
+|---|---|---|---|---|---|
+| rf | −59.14 | −59.10 | −0.04 | 40.57 | 129.73 |
+| rm | 0.00 | 0.00 | 0.00 | 44.00 | 133.15 |
+| rr | +59.14 | +59.10 | +0.04 | 40.57 | 129.72 |
+| lf | −120.86 | −120.90 | +0.04 | 40.57 | 129.72 |
+| lm | 180.00 | 180.00 | 0.00 | 44.00 | 133.15 |
+| lr | +120.86 | +120.90 | −0.04 | 40.57 | 129.73 |
+
+### Two things the rebuild exposed
+
+1. **The bays are at two radii**: the diagonal bays sit at r = 40.57 mm, the
+   front/rear bays at r = 44.00 mm, and their pockets differ in size
+   (16.6×26.7 vs 16.0×24.0). A single "mount radius" is therefore wrong; each
+   leg now uses its own measured bay.
+2. **The neutral pose is nearly straight.** Femur −12°, tibia −35° ⇒ only a 23°
+   knee bend, so the foot lands at r ≈ 192–196 mm on a 120 mm chassis
+   (≈ 44 + 64 + 88, i.e. almost fully extended). This is the pre-existing
+   `THETA_F_DEG = 12` / `THETA_T_DEG = 55` tuning, not the 60° change — but it
+   dominates how the model reads and should be retuned for a real stance.

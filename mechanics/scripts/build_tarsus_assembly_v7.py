@@ -143,35 +143,59 @@ class Client:
 
 def build():
     sc = Client()
-    sc.tool("new_design", {})
 
-    # --- chassis -------------------------------------------------------
-    r = sc.cmd("component.insert_design", {"path": CHASSIS_SC})
-    chassis, chassis_c = r["occurrence"], r["component"]
-    sc.cmd("component.rename", {"component": chassis_c, "name": "chassis_body"})
-    T_CH = np.array([0.0, 0.0, 33.1])
-    sc.cmd("occurrence.move", {"occurrence": chassis, "matrix": mlist(R_UPRIGHT, T_CH),
-                               "move_grounded": True})
-    sc.cmd("occurrence.ground", {"occurrence": chassis, "grounded": True})
-    sc.cmd("appearance.assign", {"components": [chassis_c], "color": "#263238",
-                                 "pbr": {"metallic": 0.2, "roughness": 0.6}})
+    # The backend intermittently quits on component.insert_design (two crash
+    # reports on this assembly).  TARSUS_RESUME=1 reopens the partial file and
+    # skips the legs already finished, so a crash costs one leg, not the run.
+    resume = os.environ.get("TARSUS_RESUME") == "1" and os.path.exists(MASTER_SC)
+    done = set()
+    chassis = None
+    if resume:
+        sc.tool("open", {"path": MASTER_SC})
+        d = sc.tool("inspect_design", {"sketches": False, "measure": False,
+                                       "joints": True})
+        js = {j["name"]: j for j in (d.get("joints") or [])}
+        done = {L["id"] for L in LEGS if f"joint_tibia_{L['id']}" in js}
+        if "joint_cover_canopy" in js:
+            chassis = js["joint_cover_canopy"]["a"]["occurrence"]
+        print(f"resuming: {len(done)} legs already built {sorted(done)}", flush=True)
 
-    # --- top cover, flipped 180 deg about X -----------------------------
-    r = sc.cmd("component.insert_design", {"path": COVER_SC})
-    cover, cover_c = r["occurrence"], r["component"]
-    sc.cmd("component.rename", {"component": cover_c, "name": "body_cover"})
-    R_cov = R_UPRIGHT @ R_COVER_FLIP
-    sc.cmd("occurrence.move", {"occurrence": cover, "matrix": mlist(R_cov, T_CH + np.array([0.0, 0.0, 17.0])),
-                               "move_grounded": True})
-    sc.cmd("appearance.assign", {"components": [cover_c], "color": "#00B0FF",
-                                 "pbr": {"metallic": 0.8, "roughness": 0.2}})
-    sc.cmd("joint.as_built", {"type": "rigid", "name": "joint_cover_canopy",
-                              "a": chassis, "b": cover})
+    if not resume:
+        sc.tool("new_design", {})
+
+        # --- chassis ---------------------------------------------------
+        r = sc.cmd("component.insert_design", {"path": CHASSIS_SC})
+        chassis, chassis_c = r["occurrence"], r["component"]
+        sc.cmd("component.rename", {"component": chassis_c, "name": "chassis_body"})
+        T_CH = np.array([0.0, 0.0, 33.1])
+        sc.cmd("occurrence.move", {"occurrence": chassis, "matrix": mlist(R_UPRIGHT, T_CH),
+                                   "move_grounded": True})
+        sc.cmd("occurrence.ground", {"occurrence": chassis, "grounded": True})
+        sc.cmd("appearance.assign", {"components": [chassis_c], "color": "#263238",
+                                     "pbr": {"metallic": 0.2, "roughness": 0.6,
+                                             "dielectric_ior": 1.5}})
+
+        # --- top cover, flipped 180 deg about X -------------------------
+        r = sc.cmd("component.insert_design", {"path": COVER_SC})
+        cover, cover_c = r["occurrence"], r["component"]
+        sc.cmd("component.rename", {"component": cover_c, "name": "body_cover"})
+        R_cov = R_UPRIGHT @ R_COVER_FLIP
+        sc.cmd("occurrence.move", {"occurrence": cover, "matrix": mlist(R_cov, T_CH + np.array([0.0, 0.0, 17.0])),
+                                   "move_grounded": True})
+        sc.cmd("appearance.assign", {"components": [cover_c], "color": "#00B0FF",
+                                     "pbr": {"metallic": 0.8, "roughness": 0.2,
+                                             "dielectric_ior": 1.5}})
+        sc.cmd("joint.as_built", {"type": "rigid", "name": "joint_cover_canopy",
+                                  "a": chassis, "b": cover})
+        sc.tool("save", {"path": MASTER_SC})
+        print("checkpoint: chassis + cover saved", flush=True)
 
     th_f, th_t = math.radians(THETA_F_DEG), math.radians(THETA_T_DEG)
 
     for leg in LEGS:
         lid = leg["id"]
+        if lid in done:
+            continue
         yaw = math.radians(leg["yaw_deg"])
         M_bay = R_UPRIGHT @ np.array(leg["mount_stl"]) + T_CH
         # yaw clamp = deck top: servo horn lies flush on the deck, body drops into the bay
@@ -193,7 +217,7 @@ def build():
         sc_occ, sc_c = sc.ins(SERVO_SC)
         sc.cmd("component.rename", {"component": sc_c, "name": f"servo_coxa_{lid}"})
         sc.cmd("occurrence.move", {"occurrence": sc_occ, "matrix": mlist(R_sc, M), "move_grounded": True})
-        sc.cmd("appearance.assign", {"components": [sc_c], "color": "#1E88E5", "pbr": {"metallic": 0.5, "roughness": 0.3}})
+        sc.cmd("appearance.assign", {"components": [sc_c], "color": "#1E88E5", "pbr": {"metallic": 0.5, "roughness": 0.3, "dielectric_ior": 1.5}})
         # `at` is required: a rigid as-built joint defaults to b's origin, which
         # recorded all six mounts at the world origin instead of the bay frame.
         sc.cmd("joint.as_built", {"type": "rigid", "name": f"joint_mount_coxa_servo_{lid}",
@@ -228,7 +252,7 @@ def build():
         sf_occ, sf_c = sc.ins(SERVO_SC)
         sc.cmd("component.rename", {"component": sf_c, "name": f"servo_femur_{lid}"})
         sc.cmd("occurrence.move", {"occurrence": sf_occ, "matrix": mlist(R_sf, P_sf), "move_grounded": True})
-        sc.cmd("appearance.assign", {"components": [sf_c], "color": "#1976D2", "pbr": {"metallic": 0.5, "roughness": 0.3}})
+        sc.cmd("appearance.assign", {"components": [sf_c], "color": "#1976D2", "pbr": {"metallic": 0.5, "roughness": 0.3, "dielectric_ior": 1.5}})
         sc.cmd("joint.as_built", {"type": "rigid", "name": f"joint_mount_femur_servo_{lid}",
                                   "a": hip, "b": sf_occ})
 
@@ -256,7 +280,7 @@ def build():
         side = 1.0  # 180-degree symmetry comes from u_pitch flipping
         R_st = np.column_stack([v_len, v_up, side * u_pitch])
         sc.cmd("occurrence.move", {"occurrence": st_occ, "matrix": mlist(R_st, P_knee), "move_grounded": True})
-        sc.cmd("appearance.assign", {"components": [st_c], "color": "#1565C0", "pbr": {"metallic": 0.5, "roughness": 0.3}})
+        sc.cmd("appearance.assign", {"components": [st_c], "color": "#1565C0", "pbr": {"metallic": 0.5, "roughness": 0.3, "dielectric_ior": 1.5}})
         sc.cmd("joint.as_built", {"type": "rigid", "name": f"joint_mount_tibia_servo_{lid}",
                                   "a": femur, "b": st_occ})
 
@@ -277,6 +301,8 @@ def build():
                                          "z": [float(u_pitch[0]), float(u_pitch[1]), float(u_pitch[2])]},
                                   "limits": [[-90.0, 30.0]]})
         print(f"  leg {lid}: foot at {np.round(P_foot,1)}")
+        sc.tool("save", {"path": MASTER_SC})
+        print(f"checkpoint: leg {lid} saved", flush=True)
 
     jl = sc.cmd("joint.list", {})
     print(f"joints={len(jl.get('joints', []))} conflicts={len(jl.get('conflicts', []))} errors={len(jl.get('errors', []))}")

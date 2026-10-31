@@ -68,6 +68,30 @@ python3 mechanics/scripts/build_tarsus_assembly_v7.py
 
 ## 2. Defects to fix in the rebuild pass
 
+### 2.0 P0 — layout defects found by slot analysis (applied)
+
+Extracted from the original STLs — see [`SLOT_ANALYSIS.md`](SLOT_ANALYSIS.md) for
+the method and the full tables.
+
+- **The legs were on a 45° layout; the chassis is a 60° hexagon.** Solved bay
+  centres give 0°, ±59.1°, ±120.9°, 180°; the chassis footprint is
+  120.0 × 106.6 mm (= X·sin60°), not 120 × 120. Every leg was 15° off its arm.
+  *Applied* to the builder with measured bay positions.
+- **The tibia knee pivot was 2 mm off.** Real bore is `r≈3.5` at local
+  `(0, 10, −7.92)`; the builder used −5.95. *Applied.*
+- **`tibia_link.step` has no knee bore** (0 cylindrical faces vs femur 4,
+  hip 41, cover 78) — the smoothing pass never cut it. *Open.*
+- **`appearance.assign` was silently failing** (`pbr` needs `dielectric_ior`).
+  *Applied.*
+
+### 2.0b P0 — backend crash on `component.insert_design` (mitigated)
+
+The rebuild quit inside `component.insert_design` on `mg90s_servo_frame.sc`.
+The call succeeds in isolation and in every insertion order tested, so the crash
+is **flaky, not deterministic**. Mitigation: the builder now checkpoints after the
+chassis/cover and after every leg, and `TARSUS_RESUME=1` reopens the partial file
+and skips finished legs, so a crash costs one leg rather than the run.
+
 ### 2.1 P1 — `body_cover` penetrates the chassis bay (1819.3 mm³)
 
 Cover bbox Z 39.1 … 50.1 sits inside the chassis band (Z 28.1 … 50.1), so the
