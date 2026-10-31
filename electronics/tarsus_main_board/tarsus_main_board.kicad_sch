@@ -10322,7 +10322,7 @@
 			(do_not_autoplace no)
 			(effects (font (size 1.15 1.15)) (justify right bottom))
 		)
-		(property "Footprint" "Inductor_SMD:L_6.3x6.3_H3"
+		(property "Footprint" "Inductor_SMD:L_Bourns_SRP6060FA"
 			(at 480.06 62.23 0)
 			(hide yes)
 			(show_name no)
@@ -10861,7 +10861,7 @@
 			(do_not_autoplace no)
 			(effects (font (size 1.6 1.6) bold))
 		)
-		(property "Value" "TPS568215_5V5_10A"
+		(property "Value" "TPS56C215_5V5_12A"
 			(at 605.79 47.06 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10881,7 +10881,8 @@
 			(do_not_autoplace no)
 			(effects (font (size 1.27 1.27)))
 		)
-		(property "MPN" "TPS568215RNNR"
+		(property "MPN" "TPS56C215RNNR")
+		(property "LCSC" "C473372"
 			(at 605.79 60.96 0)
 			(hide yes)
 			(show_name no)
@@ -17924,11 +17925,6 @@
 		(uuid "224ae92e-791d-4fdf-931b-e8171b1bd34f")
 	)
 	(wire
-		(pts (xy 53.34 302.26) (xy 49.53 302.26))
-		(stroke (width 0) (type default))
-		(uuid "72e6a628-e007-43ae-b384-d962ade40417")
-	)
-	(wire
 		(pts (xy 83.82 276.86) (xy 87.63 276.86))
 		(stroke (width 0) (type default))
 		(uuid "8f0f93d3-a5ff-48a0-9142-12644c386c37")
@@ -20202,13 +20198,6 @@
 		(fields_autoplaced yes)
 		(effects (font (size 1.27 1.27)) (justify right bottom))
 		(uuid "e080276a-28ca-45e2-be13-49fd7f255bf6")
-	)
-	(global_label "VISION_RESET"
-		(shape bidirectional)
-		(at 49.53 302.26 180)
-		(fields_autoplaced yes)
-		(effects (font (size 1.27 1.27)) (justify right bottom))
-		(uuid "20411f62-071d-4c1a-a673-317cc57fb512")
 	)
 	(global_label "BUZZER"
 		(shape bidirectional)
@@ -27394,6 +27383,10 @@
 	(no_connect
 		(at 515.62 529.59)
 		(uuid "3d318998-a342-40a9-b7ee-634b639ac5a9")
+	)
+	(no_connect
+		(at 53.34 302.26)
+		(uuid "e3d5d54d-6732-42d6-83dc-456f3070b14b")
 	)
 	(sheet_instances
 		(path "/"
