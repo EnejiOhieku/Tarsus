@@ -16184,7 +16184,7 @@
 			(do_not_autoplace no)
 			(effects (font (size 1.15 1.15)))
 		)
-		(property "Footprint" "Connector_JST:JST_GH_BM04B-GHS-TBT_1x04-1MP_P1.25mm_Vertical"
+		(property "Footprint" "Connector_JST:JST_SH_BM04B-SRSS-TB_1x04-1MP_P1.00mm_Vertical"
 			(at 544.83 473.71 0)
 			(hide yes)
 			(show_name no)
@@ -20619,7 +20619,7 @@
 		(effects (font (size 1.27 1.27)) (justify right bottom))
 		(uuid "f6de89e0-568d-4c4e-9a91-10d3b7e5a662")
 	)
-	(global_label "PWM_R_0"
+	(global_label "PWM_R_8"
 		(shape bidirectional)
 		(at 530.86 280.67 180)
 		(fields_autoplaced yes)
@@ -20633,7 +20633,7 @@
 		(effects (font (size 1.27 1.27)) (justify right bottom))
 		(uuid "71fbfc38-d1be-4593-9447-d73ee904ee64")
 	)
-	(global_label "PWM_R_1"
+	(global_label "PWM_R_7"
 		(shape bidirectional)
 		(at 585.47 280.67 180)
 		(fields_autoplaced yes)
@@ -20647,7 +20647,7 @@
 		(effects (font (size 1.27 1.27)) (justify right bottom))
 		(uuid "cc75b38a-3693-405c-a36b-31555cf1922c")
 	)
-	(global_label "PWM_R_2"
+	(global_label "PWM_R_6"
 		(shape bidirectional)
 		(at 640.08 280.67 180)
 		(fields_autoplaced yes)
@@ -20661,7 +20661,7 @@
 		(effects (font (size 1.27 1.27)) (justify right bottom))
 		(uuid "e97e9c90-02b2-4482-8e0e-9bc7f9211ff0")
 	)
-	(global_label "PWM_R_3"
+	(global_label "PWM_R_5"
 		(shape bidirectional)
 		(at 694.69 280.67 180)
 		(fields_autoplaced yes)
@@ -20689,7 +20689,7 @@
 		(effects (font (size 1.27 1.27)) (justify right bottom))
 		(uuid "3c1e4727-2f3a-45be-8f4f-6b656244735c")
 	)
-	(global_label "PWM_R_5"
+	(global_label "PWM_R_3"
 		(shape bidirectional)
 		(at 803.91 280.67 180)
 		(fields_autoplaced yes)
@@ -20703,7 +20703,7 @@
 		(effects (font (size 1.27 1.27)) (justify right bottom))
 		(uuid "4806e583-bb2e-4902-b8fe-0d3810830ea0")
 	)
-	(global_label "PWM_R_6"
+	(global_label "PWM_R_2"
 		(shape bidirectional)
 		(at 530.86 336.55 180)
 		(fields_autoplaced yes)
@@ -20717,7 +20717,7 @@
 		(effects (font (size 1.27 1.27)) (justify right bottom))
 		(uuid "8101c77b-a635-4dc3-9911-dcacc1d2bd9f")
 	)
-	(global_label "PWM_R_7"
+	(global_label "PWM_R_1"
 		(shape bidirectional)
 		(at 585.47 336.55 180)
 		(fields_autoplaced yes)
@@ -20731,7 +20731,7 @@
 		(effects (font (size 1.27 1.27)) (justify right bottom))
 		(uuid "3bf82818-8113-4fc2-87f8-bd03fa550de4")
 	)
-	(global_label "PWM_R_8"
+	(global_label "PWM_R_0"
 		(shape bidirectional)
 		(at 640.08 336.55 180)
 		(fields_autoplaced yes)
@@ -27388,6 +27388,93 @@
 		(at 53.34 302.26)
 		(uuid "e3d5d54d-6732-42d6-83dc-456f3070b14b")
 	)
+	(symbol
+		(lib_id "Switch:SW_Push")
+		(at 104.14 563.88 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "10488546-52d6-4521-abc3-7259c8a87215")
+		(property "Reference" "SW_RST_VIS1"
+			(at 104.14 559.63 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects (font (size 1.4 1.4) bold))
+		)
+		(property "Value" "VIS_RST"
+			(at 104.14 565.08 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects (font (size 1.05 1.05)))
+		)
+		(property "Footprint" "Button_Switch_SMD:SW_Push_SPST_NO_Alps_SKRK"
+			(at 104.14 563.88 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Datasheet" ""
+			(at 104.14 563.88 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "MPN" "SKRK"
+			(at 104.14 563.88 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Description" "Push button switch, generic, two pins"
+			(at 104.14 563.88 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects (font (size 1.27 1.27)))
+		)
+		(pin "1" (uuid "e918128c-f745-4ecb-8db7-3083c8229da7"))
+		(pin "2" (uuid "695f0197-8d12-4ff5-be5b-78065b811c5a"))
+		(instances
+			(project "tarsus_main_board"
+				(path "/44f02a75-3141-486c-ae96-cf48718534a3"
+					(reference "SW_RST_VIS1")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts (xy 99.06 563.88) (xy 95.25 563.88))
+		(stroke (width 0) (type default))
+		(uuid "382cbb39-103b-4ca5-8867-9b3f8ed4ac6d")
+	)
+	(wire
+		(pts (xy 109.22 563.88) (xy 113.03 563.88))
+		(stroke (width 0) (type default))
+		(uuid "f4f9faa1-3f74-47a5-aa60-48206166d53f")
+	)
+	(global_label "VISION_RESET"
+		(shape bidirectional)
+		(at 95.25 563.88 180)
+		(fields_autoplaced yes)
+		(effects (font (size 1.27 1.27)) (justify right bottom))
+		(uuid "45323ccb-b1db-4f6d-99dc-fc9f659180b9")
+	)
+	(global_label "GND"
+		(shape bidirectional)
+		(at 113.03 563.88 0)
+		(fields_autoplaced yes)
+		(effects (font (size 1.27 1.27)) (justify left bottom))
+		(uuid "89d5e55d-023a-48c0-b3c0-16fe50c28840")
+	)
+
 	(sheet_instances
 		(path "/"
 			(page "1")
