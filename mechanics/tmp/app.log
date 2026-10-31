@@ -1,0 +1,3 @@
+SolidCraft graphics: Vulkan, MSAA 4x (requested 4x)
+solidcraft: control server listening on 127.0.0.1:27878 (token in /home/peacemaker/.local/share/solidcraft/control/27878.token)
+SolidCraft graphics: GPU tessellation ready; bodies are evaluated on the GPU from now on

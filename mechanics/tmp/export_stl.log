@@ -1,0 +1,1548 @@
+{
+  "bodies": [
+    {
+      "area_mm2": 25960.287423631107,
+      "bbox": {
+        "max": [
+          60.000000000000405,
+          53.30126953125,
+          50.10000000000002
+        ],
+        "min": [
+          -60.0000000000001,
+          -53.30126953125057,
+          28.099999999999955
+        ]
+      },
+      "center_of_mass": [
+        9.978884573406316e-13,
+        -2.175406822690245e-12,
+        33.29211582459433
+      ],
+      "closed": true,
+      "density_g_cm3": 1.29,
+      "edges": 4106,
+      "face_types": {
+        "plane": 1936
+      },
+      "faces": 1936,
+      "kernel": {
+        "edges": 4538,
+        "faces": 2362,
+        "shells": 1,
+        "vertices": 2168
+      },
+      "mass_g": 54.38089374591425,
+      "material": "Default",
+      "name": "Open CASCADE STEP translator 7.8 1",
+      "vertices": 2168,
+      "volume_mm3": 42155.73158598004
+    },
+    {
+      "area_mm2": 15341.925756674842,
+      "bbox": {
+        "max": [
+          43.35923385620172,
+          50.80126953125016,
+          50.100000000000044
+        ],
+        "min": [
+          -43.359233856200724,
+          -50.80126953125,
+          39.1
+        ]
+      },
+      "center_of_mass": [
+        -0.0002804561797946354,
+        1.9832489285938322e-12,
+        47.32655358983908
+      ],
+      "closed": true,
+      "density_g_cm3": 1.29,
+      "edges": 4350,
+      "face_types": {
+        "plane": 2170
+      },
+      "faces": 2170,
+      "kernel": {
+        "edges": 4822,
+        "faces": 2642,
+        "shells": 1,
+        "vertices": 2188
+      },
+      "mass_g": 39.316067229466874,
+      "material": "Default",
+      "name": "Open CASCADE STEP translator 7.8 2",
+      "vertices": 2188,
+      "volume_mm3": 30477.571495710756
+    },
+    {
+      "area_mm2": 2948.6367862324355,
+      "bbox": {
+        "max": [
+          7.000000000000003,
+          6.075000000000001,
+          0.2886751436537646
+        ],
+        "min": [
+          -25.200000000000003,
+          -6.250100000000004,
+          -31.961324865400016
+        ]
+      },
+      "center_of_mass": [
+        -8.547083128586317,
+        -0.05187912571108718,
+        -18.748646523268324
+      ],
+      "closed": true,
+      "density_g_cm3": 1.29,
+      "edges": 1777,
+      "face_types": {
+        "cone": 45,
+        "cylinder": 200,
+        "other": 68,
+        "plane": 374,
+        "sphere": 16
+      },
+      "faces": 703,
+      "kernel": {
+        "edges": 1942,
+        "faces": 744,
+        "shells": 1,
+        "vertices": 1254
+      },
+      "mass_g": 9.289281766306063,
+      "material": "Default",
+      "name": "Open CASCADE STEP translator 7.8 1 (2)",
+      "vertices": 1136,
+      "volume_mm3": 7200.993617291521
+    },
+    {
+      "area_mm2": 4988.783907341166,
+      "bbox": {
+        "max": [
+          68.50403760572114,
+          -26.813669906666828,
+          75.119
+        ],
+        "min": [
+          17.713669906666823,
+          -77.60403760572115,
+          35.11899999999999
+        ]
+      },
+      "center_of_mass": [
+        37.97666950432965,
+        -46.613096648579045,
+        55.44674115547216
+      ],
+      "closed": true,
+      "density_g_cm3": 1.29,
+      "edges": 5827,
+      "face_types": {
+        "cylinder": 41,
+        "plane": 3288
+      },
+      "faces": 3329,
+      "kernel": {
+        "edges": 6090,
+        "faces": 3584,
+        "shells": 1,
+        "vertices": 2506
+      },
+      "mass_g": 8.443349214636998,
+      "material": "Default",
+      "name": "Open CASCADE STEP translator 7.8 1 (3)",
+      "vertices": 2498,
+      "volume_mm3": 6545.231949331005
+    },
+    {
+      "area_mm2": 2945.8276957329617,
+      "bbox": {
+        "max": [
+          65.33894156711747,
+          -31.142965527090546,
+          61.19400000000001
+        ],
+        "min": [
+          31.39279081699371,
+          -67.1538560552601,
+          48.868899999999954
+        ]
+      },
+      "center_of_mass": [
+        48.50592943366533,
+        -48.765021994639106,
+        55.067066045107666
+      ],
+      "closed": true,
+      "density_g_cm3": 1.29,
+      "edges": 1774,
+      "face_types": {
+        "cone": 45,
+        "cylinder": 207,
+        "other": 60,
+        "plane": 374,
+        "sphere": 16
+      },
+      "faces": 702,
+      "kernel": {
+        "edges": 1942,
+        "faces": 744,
+        "shells": 1,
+        "vertices": 1254
+      },
+      "mass_g": 9.296628292342042,
+      "material": "Default",
+      "name": "Open CASCADE STEP translator 7.8 1 (4)",
+      "vertices": 1134,
+      "volume_mm3": 7206.688598714762
+    },
+    {
+      "area_mm2": 4964.885967900605,
+      "bbox": {
+        "max": [
+          91.92885009993857,
+          -54.16620590188417,
+          66.0411355279364
+        ],
+        "min": [
+          37.9682680323336,
+          -108.12678796948893,
+          32.12987021210902
+        ]
+      },
+      "center_of_mass": [
+        65.40263642375761,
+        -81.60057429330816,
+        47.39262739131178
+      ],
+      "closed": true,
+      "density_g_cm3": 1.29,
+      "edges": 846,
+      "face_types": {
+        "cylinder": 4,
+        "plane": 314
+      },
+      "faces": 318,
+      "kernel": {
+        "edges": 850,
+        "faces": 318,
+        "shells": 1,
+        "vertices": 526
+      },
+      "mass_g": 4.99752680594835,
+      "material": "Default",
+      "name": "Open CASCADE STEP translator 7.8 2 (2)",
+      "vertices": 522,
+      "volume_mm3": 3874.0517875568607
+    },
+    {
+      "area_mm2": 2945.829338302876,
+      "bbox": {
+        "max": [
+          109.2962118186498,
+          -63.15678867526226,
+          54.81854582557054
+        ],
+        "min": [
+          74.10808549094418,
+          -99.7755199353774,
+          36.669977896483914
+        ]
+      },
+      "center_of_mass": [
+        91.76381531252447,
+        -81.44617259463506,
+        45.57810145739415
+      ],
+      "closed": true,
+      "density_g_cm3": 1.29,
+      "edges": 1774,
+      "face_types": {
+        "cone": 45,
+        "cylinder": 209,
+        "other": 58,
+        "plane": 374,
+        "sphere": 16
+      },
+      "faces": 702,
+      "kernel": {
+        "edges": 1942,
+        "faces": 744,
+        "shells": 1,
+        "vertices": 1254
+      },
+      "mass_g": 9.29919537171237,
+      "material": "Default",
+      "name": "Open CASCADE STEP translator 7.8 1 (5)",
+      "vertices": 1134,
+      "volume_mm3": 7208.678582722768
+    },
+    {
+      "area_mm2": 6952.570033860951,
+      "bbox": {
+        "max": [
+          134.44782597748477,
+          -77.75854466530107,
+          54.65367434634289
+        ],
+        "min": [
+          61.560606795750545,
+          -150.6457638470332,
+          -2.1266585999013516
+        ]
+      },
+      "center_of_mass": [
+        101.71803784922064,
+        -117.52994448072054,
+        26.915708462806418
+      ],
+      "closed": true,
+      "density_g_cm3": 1.29,
+      "edges": 1122,
+      "face_types": {
+        "plane": 485,
+        "sphere": 1
+      },
+      "faces": 486,
+      "kernel": {
+        "edges": 1261,
+        "faces": 625,
+        "shells": 1,
+        "vertices": 634
+      },
+      "mass_g": 11.713953295076823,
+      "material": "Default",
+      "name": "Open CASCADE STEP translator 7.8 3",
+      "vertices": 634,
+      "volume_mm3": 9080.583949671956
+    },
+    {
+      "area_mm2": 2948.6367862324355,
+      "bbox": {
+        "max": [
+          7.000000000000003,
+          6.075000000000001,
+          0.2886751436537646
+        ],
+        "min": [
+          -25.200000000000003,
+          -6.250100000000004,
+          -31.961324865400016
+        ]
+      },
+      "center_of_mass": [
+        -8.547083128586317,
+        -0.05187912571108718,
+        -18.748646523268324
+      ],
+      "closed": true,
+      "density_g_cm3": 1.29,
+      "edges": 1777,
+      "face_types": {
+        "cone": 45,
+        "cylinder": 200,
+        "other": 68,
+        "plane": 374,
+        "sphere": 16
+      },
+      "faces": 703,
+      "kernel": {
+        "edges": 1942,
+        "faces": 744,
+        "shells": 1,
+        "vertices": 1254
+      },
+      "mass_g": 9.289281766306063,
+      "material": "Default",
+      "name": "Open CASCADE STEP translator 7.8 1 (6)",
+      "vertices": 1136,
+      "volume_mm3": 7200.993617291521
+    },
+    {
+      "area_mm2": 4988.783907341163,
+      "bbox": {
+        "max": [
+          82.324,
+          20.0,
+          75.119
+        ],
+        "min": [
+          35.324,
+          -20.000000000000245,
+          35.11899999999999
+        ]
+      },
+      "center_of_mass": [
+        58.823986080006854,
+        0.3277954955855097,
+        55.44674056803671
+      ],
+      "closed": true,
+      "density_g_cm3": 1.29,
+      "edges": 5827,
+      "face_types": {
+        "cylinder": 41,
+        "plane": 3288
+      },
+      "faces": 3329,
+      "kernel": {
+        "edges": 6090,
+        "faces": 3584,
+        "shells": 1,
+        "vertices": 2506
+      },
+      "mass_g": 8.44334962958466,
+      "material": "Default",
+      "name": "Open CASCADE STEP translator 7.8 1 (7)",
+      "vertices": 2498,
+      "volume_mm3": 6545.232270995861
+    },
+    {
+      "area_mm2": 2948.724020080083,
+      "bbox": {
+        "max": [
+          83.333,
+          19.46132486540001,
+          61.19400000000001
+        ],
+        "min": [
+          51.13299999999999,
+          -12.78867514365377,
+          48.868899999999954
+        ]
+      },
+      "center_of_mass": [
+        67.78604428098352,
+        6.248103561697007,
+        55.0671127085028
+      ],
+      "closed": true,
+      "density_g_cm3": 1.29,
+      "edges": 1777,
+      "face_types": {
+        "cone": 45,
+        "cylinder": 204,
+        "other": 64,
+        "plane": 374,
+        "sphere": 16
+      },
+      "faces": 703,
+      "kernel": {
+        "edges": 1942,
+        "faces": 744,
+        "shells": 1,
+        "vertices": 1254
+      },
+      "mass_g": 9.289624196277442,
+      "material": "Default",
+      "name": "Open CASCADE STEP translator 7.8 1 (8)",
+      "vertices": 1136,
+      "volume_mm3": 7201.259066881738
+    },
+    {
+      "area_mm2": 4964.885967900604,
+      "bbox": {
+        "max": [
+          133.4725142568553,
+          2.9810000000000034,
+          66.0411355279364
+        ],
+        "min": [
+          69.83150935580292,
+          -13.019000000000004,
+          32.12987021210902
+        ]
+      },
+      "center_of_mass": [
+        102.95695638610718,
+        -5.018999999999996,
+        47.39262739131179
+      ],
+      "closed": true,
+      "density_g_cm3": 1.29,
+      "edges": 846,
+      "face_types": {
+        "cylinder": 4,
+        "plane": 314
+      },
+      "faces": 318,
+      "kernel": {
+        "edges": 850,
+        "faces": 318,
+        "shells": 1,
+        "vertices": 526
+      },
+      "mass_g": 4.997526805948369,
+      "material": "Default",
+      "name": "Open CASCADE STEP translator 7.8 2 (3)",
+      "vertices": 522,
+      "volume_mm3": 3874.051787556875
+    },
+    {
+      "area_mm2": 2948.6376883505045,
+      "bbox": {
+        "max": [
+          137.8448537672785,
+          26.942324865400018,
+          54.81854582557053
+        ],
+        "min": [
+          104.06049686689612,
+          -5.307675143653774,
+          36.669977896483914
+        ]
+      },
+      "center_of_mass": [
+        121.4827746902535,
+        13.729688505780405,
+        45.57884314229504
+      ],
+      "closed": true,
+      "density_g_cm3": 1.29,
+      "edges": 1774,
+      "face_types": {
+        "cone": 45,
+        "cylinder": 201,
+        "other": 64,
+        "plane": 374,
+        "sphere": 18
+      },
+      "faces": 702,
+      "kernel": {
+        "edges": 1942,
+        "faces": 744,
+        "shells": 1,
+        "vertices": 1254
+      },
+      "mass_g": 9.289254418122638,
+      "material": "Default",
+      "name": "Open CASCADE STEP translator 7.8 1 (9)",
+      "vertices": 1134,
+      "volume_mm3": 7200.972417149333
+    },
+    {
+      "area_mm2": 6952.570032756482,
+      "bbox": {
+        "max": [
+          193.88064397842166,
+          14.981000000000147,
+          54.65367434634288
+        ],
+        "min": [
+          117.52350597914035,
+          -25.019000000000016,
+          -2.126658599901349
+        ]
+      },
+      "center_of_mass": [
+        154.04172283113104,
+        -4.746034757016911,
+        26.915709533073272
+      ],
+      "closed": true,
+      "density_g_cm3": 1.29,
+      "edges": 1122,
+      "face_types": {
+        "plane": 485,
+        "sphere": 1
+      },
+      "faces": 486,
+      "kernel": {
+        "edges": 1261,
+        "faces": 625,
+        "shells": 1,
+        "vertices": 634
+      },
+      "mass_g": 11.713952677756525,
+      "material": "Default",
+      "name": "Open CASCADE STEP translator 7.8 3 (2)",
+      "vertices": 634,
+      "volume_mm3": 9080.58347112909
+    },
+    {
+      "area_mm2": 2948.6367862324355,
+      "bbox": {
+        "max": [
+          7.000000000000003,
+          6.075000000000001,
+          0.2886751436537646
+        ],
+        "min": [
+          -25.200000000000003,
+          -6.250100000000004,
+          -31.961324865400016
+        ]
+      },
+      "center_of_mass": [
+        -8.547083128586317,
+        -0.05187912571108718,
+        -18.748646523268324
+      ],
+      "closed": true,
+      "density_g_cm3": 1.29,
+      "edges": 1777,
+      "face_types": {
+        "cone": 45,
+        "cylinder": 200,
+        "other": 68,
+        "plane": 374,
+        "sphere": 16
+      },
+      "faces": 703,
+      "kernel": {
+        "edges": 1942,
+        "faces": 744,
+        "shells": 1,
+        "vertices": 1254
+      },
+      "mass_g": 9.289281766306063,
+      "material": "Default",
+      "name": "Open CASCADE STEP translator 7.8 1 (10)",
+      "vertices": 1136,
+      "volume_mm3": 7200.993617291521
+    },
+    {
+      "area_mm2": 4988.783907341168,
+      "bbox": {
+        "max": [
+          68.50403760572117,
+          77.60403760572119,
+          75.119
+        ],
+        "min": [
+          17.713669906666823,
+          26.813669906666828,
+          35.11899999999999
+        ]
+      },
+      "center_of_mass": [
+        37.51309664857901,
+        47.07666950432962,
+        55.44674115547217
+      ],
+      "closed": true,
+      "density_g_cm3": 1.29,
+      "edges": 5827,
+      "face_types": {
+        "cylinder": 41,
+        "plane": 3288
+      },
+      "faces": 3329,
+      "kernel": {
+        "edges": 6090,
+        "faces": 3584,
+        "shells": 1,
+        "vertices": 2506
+      },
+      "mass_g": 8.443349214636964,
+      "material": "Default",
+      "name": "Open CASCADE STEP translator 7.8 1 (11)",
+      "vertices": 2498,
+      "volume_mm3": 6545.23194933098
+    },
+    {
+      "area_mm2": 2945.8294696861753,
+      "bbox": {
+        "max": [
+          58.05385605526012,
+          74.43894156711748,
+          61.194
+        ],
+        "min": [
+          22.042965527090555,
+          40.492790816993704,
+          48.86889999999996
+        ]
+      },
+      "center_of_mass": [
+        39.66503382556977,
+        57.6059225290939,
+        55.06706532065553
+      ],
+      "closed": true,
+      "density_g_cm3": 1.29,
+      "edges": 1774,
+      "face_types": {
+        "cone": 45,
+        "cylinder": 211,
+        "other": 56,
+        "plane": 374,
+        "sphere": 16
+      },
+      "faces": 702,
+      "kernel": {
+        "edges": 1942,
+        "faces": 744,
+        "shells": 1,
+        "vertices": 1254
+      },
+      "mass_g": 9.296637060484128,
+      "material": "Default",
+      "name": "Open CASCADE STEP translator 7.8 1 (12)",
+      "vertices": 1134,
+      "volume_mm3": 7206.69539572413
+    },
+    {
+      "area_mm2": 4964.885967900605,
+      "bbox": {
+        "max": [
+          99.02678796948894,
+          101.02885009993842,
+          66.0411355279364
+        ],
+        "min": [
+          45.06620590188416,
+          47.0682680323336,
+          32.12987021210902
+        ]
+      },
+      "center_of_mass": [
+        72.50057429330815,
+        74.50263642375758,
+        47.392627391311784
+      ],
+      "closed": true,
+      "density_g_cm3": 1.29,
+      "edges": 846,
+      "face_types": {
+        "cylinder": 4,
+        "plane": 314
+      },
+      "faces": 318,
+      "kernel": {
+        "edges": 850,
+        "faces": 318,
+        "shells": 1,
+        "vertices": 526
+      },
+      "mass_g": 4.997526805948371,
+      "material": "Default",
+      "name": "Open CASCADE STEP translator 7.8 2 (4)",
+      "vertices": 522,
+      "volume_mm3": 3874.051787556876
+    },
+    {
+      "area_mm2": 2948.636920415775,
+      "bbox": {
+        "max": [
+          90.67551993537741,
+          118.39621181864977,
+          54.81854582557054
+        ],
+        "min": [
+          54.05678867526227,
+          83.2080854909442,
+          36.669977896483914
+        ]
+      },
+      "center_of_mass": [
+        72.36958980675819,
+        100.85031574743564,
+        45.57678135746012
+      ],
+      "closed": true,
+      "density_g_cm3": 1.29,
+      "edges": 1774,
+      "face_types": {
+        "cone": 45,
+        "cylinder": 208,
+        "other": 59,
+        "plane": 374,
+        "sphere": 16
+      },
+      "faces": 702,
+      "kernel": {
+        "edges": 1942,
+        "faces": 744,
+        "shells": 1,
+        "vertices": 1254
+      },
+      "mass_g": 9.31654954389514,
+      "material": "Default",
+      "name": "Open CASCADE STEP translator 7.8 1 (13)",
+      "vertices": 1134,
+      "volume_mm3": 7222.131429376078
+    },
+    {
+      "area_mm2": 6952.553798830455,
+      "bbox": {
+        "max": [
+          141.54576384703108,
+          143.54782597748476,
+          54.65367434634288
+        ],
+        "min": [
+          68.65854466530334,
+          70.66060679575278,
+          -2.1266585999010843
+        ]
+      },
+      "center_of_mass": [
+        108.42989891391484,
+        110.81799285552395,
+        26.915753349622218
+      ],
+      "closed": true,
+      "density_g_cm3": 1.29,
+      "edges": 1122,
+      "face_types": {
+        "plane": 485,
+        "sphere": 1
+      },
+      "faces": 486,
+      "kernel": {
+        "edges": 1261,
+        "faces": 625,
+        "shells": 1,
+        "vertices": 634
+      },
+      "mass_g": 11.713933587524142,
+      "material": "Default",
+      "name": "Open CASCADE STEP translator 7.8 3 (3)",
+      "vertices": 634,
+      "volume_mm3": 9080.568672499334
+    },
+    {
+      "area_mm2": 2948.6367862324355,
+      "bbox": {
+        "max": [
+          7.000000000000003,
+          6.075000000000001,
+          0.2886751436537646
+        ],
+        "min": [
+          -25.200000000000003,
+          -6.250100000000004,
+          -31.961324865400016
+        ]
+      },
+      "center_of_mass": [
+        -8.547083128586317,
+        -0.05187912571108718,
+        -18.748646523268324
+      ],
+      "closed": true,
+      "density_g_cm3": 1.29,
+      "edges": 1777,
+      "face_types": {
+        "cone": 45,
+        "cylinder": 200,
+        "other": 68,
+        "plane": 374,
+        "sphere": 16
+      },
+      "faces": 703,
+      "kernel": {
+        "edges": 1942,
+        "faces": 744,
+        "shells": 1,
+        "vertices": 1254
+      },
+      "mass_g": 9.289281766306063,
+      "material": "Default",
+      "name": "Open CASCADE STEP translator 7.8 1 (14)",
+      "vertices": 1136,
+      "volume_mm3": 7200.993617291521
+    },
+    {
+      "area_mm2": 4988.783907341165,
+      "bbox": {
+        "max": [
+          -17.713669906666826,
+          -26.81366990666682,
+          75.119
+        ],
+        "min": [
+          -68.50403760572115,
+          -77.60403760572119,
+          35.11899999999999
+        ]
+      },
+      "center_of_mass": [
+        -37.51309664857903,
+        -47.07666950432963,
+        55.44674115547219
+      ],
+      "closed": true,
+      "density_g_cm3": 1.29,
+      "edges": 5827,
+      "face_types": {
+        "cylinder": 41,
+        "plane": 3288
+      },
+      "faces": 3329,
+      "kernel": {
+        "edges": 6090,
+        "faces": 3584,
+        "shells": 1,
+        "vertices": 2506
+      },
+      "mass_g": 8.443349214636985,
+      "material": "Default",
+      "name": "Open CASCADE STEP translator 7.8 1 (15)",
+      "vertices": 2498,
+      "volume_mm3": 6545.231949330995
+    },
+    {
+      "area_mm2": 2945.8290408317475,
+      "bbox": {
+        "max": [
+          -22.04296552709055,
+          -40.492790816993704,
+          61.194
+        ],
+        "min": [
+          -58.05385605526012,
+          -74.43894156711748,
+          48.86889999999996
+        ]
+      },
+      "center_of_mass": [
+        -39.665030802841876,
+        -57.60592429822445,
+        55.06706549437445
+      ],
+      "closed": true,
+      "density_g_cm3": 1.29,
+      "edges": 1774,
+      "face_types": {
+        "cone": 45,
+        "cylinder": 208,
+        "other": 59,
+        "plane": 374,
+        "sphere": 16
+      },
+      "faces": 702,
+      "kernel": {
+        "edges": 1942,
+        "faces": 744,
+        "shells": 1,
+        "vertices": 1254
+      },
+      "mass_g": 9.296634809621745,
+      "material": "Default",
+      "name": "Open CASCADE STEP translator 7.8 1 (16)",
+      "vertices": 1134,
+      "volume_mm3": 7206.693650869569
+    },
+    {
+      "area_mm2": 4964.885967900605,
+      "bbox": {
+        "max": [
+          -45.066205901884146,
+          -47.06826803233359,
+          66.0411355279364
+        ],
+        "min": [
+          -99.02678796948898,
+          -101.02885009993837,
+          32.12987021210902
+        ]
+      },
+      "center_of_mass": [
+        -72.50057429330816,
+        -74.50263642375761,
+        47.39262739131178
+      ],
+      "closed": true,
+      "density_g_cm3": 1.29,
+      "edges": 846,
+      "face_types": {
+        "cylinder": 4,
+        "plane": 314
+      },
+      "faces": 318,
+      "kernel": {
+        "edges": 850,
+        "faces": 318,
+        "shells": 1,
+        "vertices": 526
+      },
+      "mass_g": 4.997526805948384,
+      "material": "Default",
+      "name": "Open CASCADE STEP translator 7.8 2 (5)",
+      "vertices": 522,
+      "volume_mm3": 3874.051787556887
+    },
+    {
+      "area_mm2": 2945.8298733720594,
+      "bbox": {
+        "max": [
+          -54.056788675262254,
+          -83.20808549094423,
+          54.81854582557054
+        ],
+        "min": [
+          -90.6755199353774,
+          -118.39621181864977,
+          36.66997789648391
+        ]
+      },
+      "center_of_mass": [
+        -72.34617632610131,
+        -100.86381303408014,
+        45.578101022553746
+      ],
+      "closed": true,
+      "density_g_cm3": 1.29,
+      "edges": 1774,
+      "face_types": {
+        "cone": 45,
+        "cylinder": 208,
+        "other": 59,
+        "plane": 374,
+        "sphere": 16
+      },
+      "faces": 702,
+      "kernel": {
+        "edges": 1942,
+        "faces": 744,
+        "shells": 1,
+        "vertices": 1254
+      },
+      "mass_g": 9.299198206642282,
+      "material": "Default",
+      "name": "Open CASCADE STEP translator 7.8 1 (17)",
+      "vertices": 1134,
+      "volume_mm3": 7208.680780342854
+    },
+    {
+      "area_mm2": 6952.5700299168975,
+      "bbox": {
+        "max": [
+          -68.6585446653011,
+          -70.66060679575052,
+          54.65367434634289
+        ],
+        "min": [
+          -141.5457638470332,
+          -143.5478259774848,
+          -2.1266585999013548
+        ]
+      },
+      "center_of_mass": [
+        -108.42994511679294,
+        -110.81803853049959,
+        26.915707776500838
+      ],
+      "closed": true,
+      "density_g_cm3": 1.29,
+      "edges": 1122,
+      "face_types": {
+        "plane": 485,
+        "sphere": 1
+      },
+      "faces": 486,
+      "kernel": {
+        "edges": 1261,
+        "faces": 625,
+        "shells": 1,
+        "vertices": 634
+      },
+      "mass_g": 11.713953685341838,
+      "material": "Default",
+      "name": "Open CASCADE STEP translator 7.8 3 (4)",
+      "vertices": 634,
+      "volume_mm3": 9080.584252202974
+    },
+    {
+      "area_mm2": 2948.6367862324355,
+      "bbox": {
+        "max": [
+          7.000000000000003,
+          6.075000000000001,
+          0.2886751436537646
+        ],
+        "min": [
+          -25.200000000000003,
+          -6.250100000000004,
+          -31.961324865400016
+        ]
+      },
+      "center_of_mass": [
+        -8.547083128586317,
+        -0.05187912571108718,
+        -18.748646523268324
+      ],
+      "closed": true,
+      "density_g_cm3": 1.29,
+      "edges": 1777,
+      "face_types": {
+        "cone": 45,
+        "cylinder": 200,
+        "other": 68,
+        "plane": 374,
+        "sphere": 16
+      },
+      "faces": 703,
+      "kernel": {
+        "edges": 1942,
+        "faces": 744,
+        "shells": 1,
+        "vertices": 1254
+      },
+      "mass_g": 9.289281766306063,
+      "material": "Default",
+      "name": "Open CASCADE STEP translator 7.8 1 (18)",
+      "vertices": 1136,
+      "volume_mm3": 7200.993617291521
+    },
+    {
+      "area_mm2": 4988.783907341164,
+      "bbox": {
+        "max": [
+          -35.324,
+          20.00000000000024,
+          75.119
+        ],
+        "min": [
+          -82.324,
+          -20.00000000000004,
+          35.11899999999999
+        ]
+      },
+      "center_of_mass": [
+        -58.82398608000684,
+        -0.327795495585512,
+        55.446740568036695
+      ],
+      "closed": true,
+      "density_g_cm3": 1.29,
+      "edges": 5827,
+      "face_types": {
+        "cylinder": 41,
+        "plane": 3288
+      },
+      "faces": 3329,
+      "kernel": {
+        "edges": 6090,
+        "faces": 3584,
+        "shells": 1,
+        "vertices": 2506
+      },
+      "mass_g": 8.443349629584656,
+      "material": "Default",
+      "name": "Open CASCADE STEP translator 7.8 1 (19)",
+      "vertices": 2498,
+      "volume_mm3": 6545.232270995857
+    },
+    {
+      "area_mm2": 2945.8352459313787,
+      "bbox": {
+        "max": [
+          -51.13299999999999,
+          12.788675143653768,
+          61.19400000000001
+        ],
+        "min": [
+          -83.33300000000001,
+          -19.461324865400016,
+          48.868899999999954
+        ]
+      },
+      "center_of_mass": [
+        -67.77997326422762,
+        -6.272264457047197,
+        55.06705434950129
+      ],
+      "closed": true,
+      "density_g_cm3": 1.29,
+      "edges": 1777,
+      "face_types": {
+        "cone": 45,
+        "cylinder": 202,
+        "other": 66,
+        "plane": 374,
+        "sphere": 16
+      },
+      "faces": 703,
+      "kernel": {
+        "edges": 1942,
+        "faces": 744,
+        "shells": 1,
+        "vertices": 1254
+      },
+      "mass_g": 9.274408335589719,
+      "material": "Default",
+      "name": "Open CASCADE STEP translator 7.8 1 (20)",
+      "vertices": 1136,
+      "volume_mm3": 7189.463826038541
+    },
+    {
+      "area_mm2": 4964.885967900605,
+      "bbox": {
+        "max": [
+          -69.83150935580292,
+          13.018999999999998,
+          66.0411355279364
+        ],
+        "min": [
+          -133.4725142568553,
+          -2.981000000000013,
+          32.12987021210902
+        ]
+      },
+      "center_of_mass": [
+        -102.95695638610718,
+        5.018999999999997,
+        47.39262739131179
+      ],
+      "closed": true,
+      "density_g_cm3": 1.29,
+      "edges": 846,
+      "face_types": {
+        "cylinder": 4,
+        "plane": 314
+      },
+      "faces": 318,
+      "kernel": {
+        "edges": 850,
+        "faces": 318,
+        "shells": 1,
+        "vertices": 526
+      },
+      "mass_g": 4.997526805948369,
+      "material": "Default",
+      "name": "Open CASCADE STEP translator 7.8 2 (6)",
+      "vertices": 522,
+      "volume_mm3": 3874.051787556875
+    },
+    {
+      "area_mm2": 2948.637688350518,
+      "bbox": {
+        "max": [
+          -104.06049686689612,
+          5.307675143653766,
+          54.81854582557053
+        ],
+        "min": [
+          -137.8448537672785,
+          -26.94232486540002,
+          36.669977896483914
+        ]
+      },
+      "center_of_mass": [
+        -121.48277469025366,
+        -13.729688505780459,
+        45.57884314229471
+      ],
+      "closed": true,
+      "density_g_cm3": 1.29,
+      "edges": 1774,
+      "face_types": {
+        "cone": 45,
+        "cylinder": 201,
+        "other": 65,
+        "plane": 374,
+        "sphere": 17
+      },
+      "faces": 702,
+      "kernel": {
+        "edges": 1942,
+        "faces": 744,
+        "shells": 1,
+        "vertices": 1254
+      },
+      "mass_g": 9.289254418122692,
+      "material": "Default",
+      "name": "Open CASCADE STEP translator 7.8 1 (21)",
+      "vertices": 1134,
+      "volume_mm3": 7200.972417149373
+    },
+    {
+      "area_mm2": 6952.570031615282,
+      "bbox": {
+        "max": [
+          -117.52350597914035,
+          25.01900000000001,
+          54.65367434634288
+        ],
+        "min": [
+          -193.88064397842166,
+          -14.98100000000016,
+          -2.126658599901349
+        ]
+      },
+      "center_of_mass": [
+        -154.04172287170312,
+        4.746034754752345,
+        26.91570950489566
+      ],
+      "closed": true,
+      "density_g_cm3": 1.29,
+      "edges": 1122,
+      "face_types": {
+        "plane": 485,
+        "sphere": 1
+      },
+      "faces": 486,
+      "kernel": {
+        "edges": 1261,
+        "faces": 625,
+        "shells": 1,
+        "vertices": 634
+      },
+      "mass_g": 11.713952695403448,
+      "material": "Default",
+      "name": "Open CASCADE STEP translator 7.8 3 (5)",
+      "vertices": 634,
+      "volume_mm3": 9080.583484808874
+    },
+    {
+      "area_mm2": 2948.6367862324355,
+      "bbox": {
+        "max": [
+          7.000000000000003,
+          6.075000000000001,
+          0.2886751436537646
+        ],
+        "min": [
+          -25.200000000000003,
+          -6.250100000000004,
+          -31.961324865400016
+        ]
+      },
+      "center_of_mass": [
+        -8.547083128586317,
+        -0.05187912571108718,
+        -18.748646523268324
+      ],
+      "closed": true,
+      "density_g_cm3": 1.29,
+      "edges": 1777,
+      "face_types": {
+        "cone": 45,
+        "cylinder": 200,
+        "other": 68,
+        "plane": 374,
+        "sphere": 16
+      },
+      "faces": 703,
+      "kernel": {
+        "edges": 1942,
+        "faces": 744,
+        "shells": 1,
+        "vertices": 1254
+      },
+      "mass_g": 9.289281766306063,
+      "material": "Default",
+      "name": "Open CASCADE STEP translator 7.8 1 (22)",
+      "vertices": 1136,
+      "volume_mm3": 7200.993617291521
+    },
+    {
+      "area_mm2": 4988.783907341165,
+      "bbox": {
+        "max": [
+          -17.713669906666823,
+          77.60403760572117,
+          75.119
+        ],
+        "min": [
+          -68.50403760572115,
+          26.813669906666824,
+          35.11899999999999
+        ]
+      },
+      "center_of_mass": [
+        -37.97666950432963,
+        46.61309664857901,
+        55.446741155472154
+      ],
+      "closed": true,
+      "density_g_cm3": 1.29,
+      "edges": 5827,
+      "face_types": {
+        "cylinder": 41,
+        "plane": 3288
+      },
+      "faces": 3329,
+      "kernel": {
+        "edges": 6090,
+        "faces": 3584,
+        "shells": 1,
+        "vertices": 2506
+      },
+      "mass_g": 8.443349214636978,
+      "material": "Default",
+      "name": "Open CASCADE STEP translator 7.8 1 (23)",
+      "vertices": 2498,
+      "volume_mm3": 6545.231949330991
+    },
+    {
+      "area_mm2": 2945.8276957306803,
+      "bbox": {
+        "max": [
+          -31.392790816993713,
+          67.1538560552601,
+          61.19400000000001
+        ],
+        "min": [
+          -65.33894156711747,
+          31.142965527090553,
+          48.86889999999996
+        ]
+      },
+      "center_of_mass": [
+        -48.50592943365388,
+        48.76502199466124,
+        55.06706604510725
+      ],
+      "closed": true,
+      "density_g_cm3": 1.29,
+      "edges": 1774,
+      "face_types": {
+        "cone": 45,
+        "cylinder": 211,
+        "other": 56,
+        "plane": 374,
+        "sphere": 16
+      },
+      "faces": 702,
+      "kernel": {
+        "edges": 1942,
+        "faces": 744,
+        "shells": 1,
+        "vertices": 1254
+      },
+      "mass_g": 9.29662829235261,
+      "material": "Default",
+      "name": "Open CASCADE STEP translator 7.8 1 (24)",
+      "vertices": 1134,
+      "volume_mm3": 7206.688598722954
+    },
+    {
+      "area_mm2": 4964.8859679006055,
+      "bbox": {
+        "max": [
+          -37.9682680323336,
+          108.12678796948897,
+          66.0411355279364
+        ],
+        "min": [
+          -91.92885009993843,
+          54.166205901884155,
+          32.12987021210902
+        ]
+      },
+      "center_of_mass": [
+        -65.4026364237576,
+        81.60057429330816,
+        47.39262739131177
+      ],
+      "closed": true,
+      "density_g_cm3": 1.29,
+      "edges": 846,
+      "face_types": {
+        "cylinder": 4,
+        "plane": 314
+      },
+      "faces": 318,
+      "kernel": {
+        "edges": 850,
+        "faces": 318,
+        "shells": 1,
+        "vertices": 526
+      },
+      "mass_g": 4.997526805948365,
+      "material": "Default",
+      "name": "Open CASCADE STEP translator 7.8 2 (7)",
+      "vertices": 522,
+      "volume_mm3": 3874.051787556871
+    },
+    {
+      "area_mm2": 2948.7242540884117,
+      "bbox": {
+        "max": [
+          -74.10808549094422,
+          99.7755199353774,
+          54.81854582557054
+        ],
+        "min": [
+          -109.29621181864982,
+          63.15678867526227,
+          36.66997789648391
+        ]
+      },
+      "center_of_mass": [
+        -91.74999217236943,
+        81.47012550057389,
+        45.57674172237652
+      ],
+      "closed": true,
+      "density_g_cm3": 1.29,
+      "edges": 1774,
+      "face_types": {
+        "cone": 45,
+        "cylinder": 210,
+        "other": 57,
+        "plane": 374,
+        "sphere": 16
+      },
+      "faces": 702,
+      "kernel": {
+        "edges": 1942,
+        "faces": 744,
+        "shells": 1,
+        "vertices": 1254
+      },
+      "mass_g": 9.316954175416448,
+      "material": "Default",
+      "name": "Open CASCADE STEP translator 7.8 1 (25)",
+      "vertices": 1134,
+      "volume_mm3": 7222.445097222054
+    },
+    {
+      "area_mm2": 6952.570036211712,
+      "bbox": {
+        "max": [
+          -61.560606795750545,
+          150.64576384703318,
+          54.65367434634289
+        ],
+        "min": [
+          -134.4478259774847,
+          77.75854466530109,
+          -2.126658599901355
+        ]
+      },
+      "center_of_mass": [
+        -101.71803867354181,
+        117.52994523821128,
+        26.915707639001223
+      ],
+      "closed": true,
+      "density_g_cm3": 1.29,
+      "edges": 1122,
+      "face_types": {
+        "plane": 485,
+        "sphere": 1
+      },
+      "faces": 486,
+      "kernel": {
+        "edges": 1261,
+        "faces": 625,
+        "shells": 1,
+        "vertices": 634
+      },
+      "mass_g": 11.713953764547822,
+      "material": "Default",
+      "name": "Open CASCADE STEP translator 7.8 3 (6)",
+      "vertices": 634,
+      "volume_mm3": 9080.584313602963
+    }
+  ],
+  "body_count": 38,
+  "total": {
+    "area_mm2": 195795.62604321615,
+    "edges": 87182,
+    "faces": 41548,
+    "mass_g": 411.922575352855,
+    "open_bodies_skipped": 0,
+    "vertices": 46708,
+    "volume_mm3": 319319.8258549262
+  }
+}

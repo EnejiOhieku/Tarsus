@@ -1,0 +1,10 @@
+SolidCraft graphics: Vulkan, MSAA 4x (requested 4x)
+solidcraft: control server listening on 127.0.0.1:27878 (token in /home/peacemaker/.local/share/solidcraft/control/27878.token)
+SolidCraft graphics: GPU tessellation ready; bodies are evaluated on the GPU from now on
+Batch offset=0x0 len=0x8 on queue 0 (aperture: 4.0Mb, 0.0Mb VRAM only)
+   BO: addr=0xffffeffeffe00000-0xffffeffeffffffff map=           (nil) size=   2048KB handle=00007 capture=1 vram_only=0 name=slab_parent
+   BO: addr=0xffffeffeffc00000-0xffffeffeffdfffff map=           (nil) size=   2048KB handle=00008 capture=1 vram_only=0 name=slab_parent
+SolidCraft graphics: the device was lost (Unknown: Device is lost); starting again
+SolidCraft graphics: Vulkan, MSAA 4x (requested 4x)
+solidcraft: control server listening on 127.0.0.1:27878 (token in /home/peacemaker/.local/share/solidcraft/control/27878.token)
+SolidCraft graphics: GPU tessellation ready; bodies are evaluated on the GPU from now on

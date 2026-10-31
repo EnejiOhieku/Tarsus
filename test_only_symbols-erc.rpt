@@ -1,0 +1,740 @@
+ERC report (2026-10-28T15:32:15, Encoding UTF8)
+Report includes: Errors, Warnings
+
+***** Sheet /
+[pin_not_connected]: Pin not connected
+    ; error
+    @(25.40 mm, 20.32 mm): Symbol #FLG101 Pin 1 [Power output, Line]
+[power_pin_not_driven]: Input Power pin not driven by any Output Power pins
+    ; error
+    @(25.40 mm, 80.01 mm): Symbol #PWR01 Pin 1 [Power input, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(35.56 mm, 20.32 mm): Symbol #FLG102 Pin 1 [Power output, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(35.56 mm, 55.88 mm): Symbol R_OE_PD Pin 1 [Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(35.56 mm, 63.50 mm): Symbol R_OE_PD Pin 2 [Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(41.91 mm, 60.96 mm): Symbol R_SEL_PD Pin 1 [Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(41.91 mm, 68.58 mm): Symbol R_SEL_PD Pin 2 [Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(44.45 mm, 20.32 mm): Symbol #FLG103 Pin 1 [Power output, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(45.72 mm, 49.53 mm): Symbol U_USB_SW Pin 3 [D+, Bidirectional, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(45.72 mm, 52.07 mm): Symbol U_USB_SW Pin 4 [D-, Bidirectional, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(45.72 mm, 57.15 mm): Symbol U_USB_SW Pin 10 [~{OE}, Input, Line]
+[pin_not_driven]: Input pin not driven by any Output pins
+    ; error
+    @(45.72 mm, 57.15 mm): Symbol U_USB_SW Pin 10 [~{OE}, Input, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(45.72 mm, 59.69 mm): Symbol U_USB_SW Pin 2 [SEL, Input, Line]
+[pin_not_driven]: Input pin not driven by any Output pins
+    ; error
+    @(45.72 mm, 59.69 mm): Symbol U_USB_SW Pin 2 [SEL, Input, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(50.80 mm, 69.85 mm): Symbol SW_USB_MODE Pin 3 [3, Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(54.61 mm, 20.32 mm): Symbol #FLG104 Pin 1 [Power output, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(55.88 mm, 44.45 mm): Symbol U_USB_SW Pin 1 [VCC, Power input, Line]
+[power_pin_not_driven]: Input Power pin not driven by any Output Power pins
+    ; error
+    @(55.88 mm, 44.45 mm): Symbol U_USB_SW Pin 1 [VCC, Power input, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(55.88 mm, 64.77 mm): Symbol U_USB_SW Pin 5 [GND, Power input, Line]
+[power_pin_not_driven]: Input Power pin not driven by any Output Power pins
+    ; error
+    @(55.88 mm, 64.77 mm): Symbol U_USB_SW Pin 5 [GND, Power input, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(60.96 mm, 67.31 mm): Symbol SW_USB_MODE Pin 1 [1, Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(60.96 mm, 69.85 mm): Symbol SW_USB_MODE Pin 2 [2, Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(60.96 mm, 72.39 mm): Symbol SW_USB_MODE Pin 4 [4, Passive, Line]
+[wire_dangling]: Wires not connected to anything
+    ; error
+    @(60.96 mm, 510.54 mm): Horizontal Wire, length 12.70 mm
+[wire_dangling]: Wires not connected to anything
+    ; error
+    @(60.96 mm, 513.08 mm): Horizontal Wire, length 6.35 mm
+    @(67.31 mm, 515.62 mm): Horizontal Wire, length 6.35 mm
+[pin_not_connected]: Pin not connected
+    ; error
+    @(64.77 mm, 20.32 mm): Symbol #FLG105 Pin 1 [Power output, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(64.77 mm, 40.64 mm): Symbol C_USB_SW Pin 1 [Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(64.77 mm, 48.26 mm): Symbol C_USB_SW Pin 2 [Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(66.04 mm, 49.53 mm): Symbol U_USB_SW Pin 9 [HSD2+, Bidirectional, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(66.04 mm, 52.07 mm): Symbol U_USB_SW Pin 8 [HSD2-, Bidirectional, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(66.04 mm, 57.15 mm): Symbol U_USB_SW Pin 7 [HSD1+, Bidirectional, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(66.04 mm, 59.69 mm): Symbol U_USB_SW Pin 6 [HSD1-, Bidirectional, Line]
+[power_pin_not_driven]: Input Power pin not driven by any Output Power pins
+    ; error
+    @(76.20 mm, 106.68 mm): Symbol U2 Pin 23 [VBUS, Power input, Line]
+[wire_dangling]: Wires not connected to anything
+    ; error
+    @(118.11 mm, 210.82 mm): Vertical Wire, length 10.16 mm
+    @(114.30 mm, 220.98 mm): Horizontal Wire, length 3.81 mm
+[wire_dangling]: Wires not connected to anything
+    ; error
+    @(129.54 mm, 510.54 mm): Horizontal Wire, length 12.70 mm
+[wire_dangling]: Wires not connected to anything
+    ; error
+    @(135.89 mm, 515.62 mm): Horizontal Wire, length 6.35 mm
+    @(135.89 mm, 513.08 mm): Vertical Wire, length 2.54 mm
+[power_pin_not_driven]: Input Power pin not driven by any Output Power pins
+    ; error
+    @(137.16 mm, 313.69 mm): Symbol LED_RGB_MAIN1 Pin 4 [VDD, Power input, Line]
+[power_pin_not_driven]: Input Power pin not driven by any Output Power pins
+    ; error
+    @(241.30 mm, 467.36 mm): Symbol U8 Pin 2 [3V3, Power input, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(307.34 mm, 48.26 mm): Symbol C_IN_10A_2 Pin 1 [Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(307.34 mm, 55.88 mm): Symbol C_IN_10A_2 Pin 2 [Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(312.42 mm, 64.77 mm): Symbol C_VREG5_10A Pin 1 [Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(312.42 mm, 72.39 mm): Symbol C_VREG5_10A Pin 2 [Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(314.96 mm, 48.26 mm): Symbol C_IN_10A_1 Pin 1 [Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(314.96 mm, 55.88 mm): Symbol C_IN_10A_1 Pin 2 [Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(320.04 mm, 67.31 mm): Symbol C_SS_10A Pin 1 [Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(320.04 mm, 74.93 mm): Symbol C_SS_10A Pin 2 [Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(325.12 mm, 52.07 mm): Symbol U_BUCK_10A Pin 2 [VIN, Power input, Line]
+[power_pin_not_driven]: Input Power pin not driven by any Output Power pins
+    ; error
+    @(325.12 mm, 52.07 mm): Symbol U_BUCK_10A Pin 2 [VIN, Power input, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(325.12 mm, 57.15 mm): Symbol U_BUCK_10A Pin 15 [EN, Input, Line]
+[pin_not_driven]: Input pin not driven by any Output pins
+    ; error
+    @(325.12 mm, 57.15 mm): Symbol U_BUCK_10A Pin 15 [EN, Input, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(325.12 mm, 62.23 mm): Symbol U_BUCK_10A Pin 18 [MODE, Input, Line]
+[pin_not_driven]: Input pin not driven by any Output pins
+    ; error
+    @(325.12 mm, 62.23 mm): Symbol U_BUCK_10A Pin 18 [MODE, Input, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(325.12 mm, 67.31 mm): Symbol U_BUCK_10A Pin 14 [SS, Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(332.74 mm, 77.47 mm): Symbol U_BUCK_10A Pin 12 [AGND, Power input, Line]
+[power_pin_not_driven]: Input Power pin not driven by any Output Power pins
+    ; error
+    @(332.74 mm, 77.47 mm): Symbol U_BUCK_10A Pin 12 [AGND, Power input, Line]
+[wire_dangling]: Wires not connected to anything
+    ; error
+    @(332.74 mm, 144.78 mm): Vertical Wire, length 8.89 mm
+    @(321.31 mm, 153.67 mm): Horizontal Wire, length 11.43 mm
+[pin_not_connected]: Pin not connected
+    ; error
+    @(337.82 mm, 77.47 mm): Symbol U_BUCK_10A Pin 3 [PGND, Power input, Line]
+[power_pin_not_driven]: Input Power pin not driven by any Output Power pins
+    ; error
+    @(337.82 mm, 77.47 mm): Symbol U_BUCK_10A Pin 3 [PGND, Power input, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(345.44 mm, 52.07 mm): Symbol U_BUCK_10A Pin 6 [SW, Power output, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(345.44 mm, 57.15 mm): Symbol U_BUCK_10A Pin 1 [BOOT, Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(345.44 mm, 62.23 mm): Symbol U_BUCK_10A Pin 13 [FB, Input, Line]
+[pin_not_driven]: Input pin not driven by any Output pins
+    ; error
+    @(345.44 mm, 62.23 mm): Symbol U_BUCK_10A Pin 13 [FB, Input, Line]
+[wire_dangling]: Wires not connected to anything
+    ; error
+    @(345.44 mm, 64.77 mm): Horizontal Wire, length 5.08 mm
+    @(350.52 mm, 64.77 mm): Vertical Wire, length 2.54 mm
+[pin_not_connected]: Pin not connected
+    ; error
+    @(345.44 mm, 67.31 mm): Symbol U_BUCK_10A Pin 16 [PGOOD, Open collector, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(346.71 mm, 57.15 mm): Symbol C_BOOT_10A Pin 1 [Passive, Line]
+[wire_dangling]: Wires not connected to anything
+    ; error
+    @(347.98 mm, 148.59 mm): Vertical Wire, length 5.08 mm
+[wire_dangling]: Wires not connected to anything
+    ; error
+    @(350.52 mm, 74.93 mm): Vertical Wire, length 3.81 mm
+[pin_not_connected]: Pin not connected
+    ; error
+    @(354.33 mm, 57.15 mm): Symbol C_BOOT_10A Pin 2 [Passive, Line]
+[wire_dangling]: Wires not connected to anything
+    ; error
+    @(354.33 mm, 144.78 mm): Vertical Wire, length 8.89 mm
+[pin_not_connected]: Pin not connected
+    ; error
+    @(355.60 mm, 52.07 mm): Symbol L_SERVO_10A Pin 1 [1, Passive, Line]
+[wire_dangling]: Wires not connected to anything
+    ; error
+    @(356.87 mm, 59.69 mm): Horizontal Wire, length 3.81 mm
+    @(356.87 mm, 59.69 mm): Vertical Wire, length 5.08 mm
+[wire_dangling]: Wires not connected to anything
+    ; error
+    @(356.87 mm, 72.39 mm): Vertical Wire, length 6.35 mm
+[pin_not_connected]: Pin not connected
+    ; error
+    @(363.22 mm, 52.07 mm): Symbol L_SERVO_10A Pin 2 [2, Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(364.49 mm, 60.96 mm): Symbol R_FB1_10A Pin 1 [Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(364.49 mm, 68.58 mm): Symbol R_FB1_10A Pin 2 [Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(364.49 mm, 72.39 mm): Symbol R_FB2_10A Pin 1 [Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(364.49 mm, 80.01 mm): Symbol R_FB2_10A Pin 2 [Passive, Line]
+[wire_dangling]: Wires not connected to anything
+    ; error
+    @(369.57 mm, 137.16 mm): Vertical Wire, length 2.54 mm
+[wire_dangling]: Wires not connected to anything
+    ; error
+    @(369.57 mm, 144.78 mm): Vertical Wire, length 8.89 mm
+    @(369.57 mm, 153.67 mm): Horizontal Wire, length 11.43 mm
+[wire_dangling]: Wires not connected to anything
+    ; error
+    @(370.84 mm, 71.12 mm): Vertical Wire, length 7.62 mm
+[pin_not_connected]: Pin not connected
+    ; error
+    @(374.65 mm, 60.96 mm): Symbol C_OUT_10A_1 Pin 1 [Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(374.65 mm, 68.58 mm): Symbol C_OUT_10A_1 Pin 2 [Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(382.27 mm, 60.96 mm): Symbol C_OUT_10A_2 Pin 1 [Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(382.27 mm, 68.58 mm): Symbol C_OUT_10A_2 Pin 2 [Passive, Line]
+[wire_dangling]: Wires not connected to anything
+    ; error
+    @(383.54 mm, 78.74 mm): Horizontal Wire, length 12.70 mm
+    @(396.24 mm, 71.12 mm): Vertical Wire, length 7.62 mm
+[pin_not_connected]: Pin not connected
+    ; error
+    @(389.89 mm, 60.96 mm): Symbol C_OUT_10A_3 Pin 1 [Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(389.89 mm, 68.58 mm): Symbol C_OUT_10A_3 Pin 2 [Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(392.43 mm, 71.12 mm): Symbol LED_5V5 Pin 1 [K, Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(396.24 mm, 57.15 mm): Symbol R_LED_5V5 Pin 1 [Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(396.24 mm, 64.77 mm): Symbol R_LED_5V5 Pin 2 [Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(400.05 mm, 71.12 mm): Symbol LED_5V5 Pin 2 [A, Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(438.15 mm, 30.48 mm): Symbol C_IN_3V3 Pin 1 [Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(438.15 mm, 38.10 mm): Symbol C_IN_3V3 Pin 2 [Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(445.77 mm, 34.29 mm): Symbol U_REG_3V3 Pin 3 [VIN, Power input, Line]
+[power_pin_not_driven]: Input Power pin not driven by any Output Power pins
+    ; error
+    @(445.77 mm, 34.29 mm): Symbol U_REG_3V3 Pin 3 [VIN, Power input, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(445.77 mm, 39.37 mm): Symbol U_REG_3V3 Pin 5 [EN, Input, Line]
+[pin_not_driven]: Input pin not driven by any Output pins
+    ; error
+    @(445.77 mm, 39.37 mm): Symbol U_REG_3V3 Pin 5 [EN, Input, Line]
+[wire_dangling]: Wires not connected to anything
+    ; error
+    @(459.74 mm, 313.69 mm): Horizontal Wire, length 3.81 mm
+[wire_dangling]: Wires not connected to anything
+    ; error
+    @(459.74 mm, 339.09 mm): Horizontal Wire, length 3.81 mm
+[wire_dangling]: Wires not connected to anything
+    ; error
+    @(459.74 mm, 364.49 mm): Horizontal Wire, length 3.81 mm
+[pin_not_connected]: Pin not connected
+    ; error
+    @(466.09 mm, 34.29 mm): Symbol U_REG_3V3 Pin 2 [SW, Output, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(466.09 mm, 36.83 mm): Symbol U_REG_3V3 Pin 6 [VBST, Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(466.09 mm, 39.37 mm): Symbol U_REG_3V3 Pin 4 [VFB, Input, Line]
+[pin_not_driven]: Input pin not driven by any Output pins
+    ; error
+    @(466.09 mm, 39.37 mm): Symbol U_REG_3V3 Pin 4 [VFB, Input, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(466.09 mm, 41.91 mm): Symbol C_BST_3V3 Pin 1 [Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(468.63 mm, 38.10 mm): Symbol C_3V3_1 Pin 1 [Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(468.63 mm, 45.72 mm): Symbol C_3V3_1 Pin 2 [Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(473.71 mm, 34.29 mm): Symbol L_3V3 Pin 1 [1, Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(473.71 mm, 41.91 mm): Symbol C_BST_3V3 Pin 2 [Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(477.52 mm, 38.10 mm): Symbol C_3V3_2 Pin 1 [Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(477.52 mm, 45.72 mm): Symbol C_3V3_2 Pin 2 [Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(481.33 mm, 34.29 mm): Symbol L_3V3 Pin 2 [2, Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(486.41 mm, 38.10 mm): Symbol LED_3V3 Pin 1 [K, Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(486.41 mm, 41.91 mm): Symbol R_FB1_3V3 Pin 1 [Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(486.41 mm, 45.72 mm): Symbol LED_3V3 Pin 2 [A, Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(486.41 mm, 46.99 mm): Symbol R_3V3_LED1 Pin 1 [Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(486.41 mm, 49.53 mm): Symbol R_FB1_3V3 Pin 2 [Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(486.41 mm, 53.34 mm): Symbol R_FB2_3V3 Pin 1 [Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(486.41 mm, 54.61 mm): Symbol R_3V3_LED1 Pin 2 [Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(486.41 mm, 60.96 mm): Symbol R_FB2_3V3 Pin 2 [Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(495.30 mm, 41.91 mm): Symbol C_OUT_3V3_1 Pin 1 [Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(495.30 mm, 49.53 mm): Symbol C_OUT_3V3_1 Pin 2 [Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(502.92 mm, 41.91 mm): Symbol C_OUT_3V3_2 Pin 1 [Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(502.92 mm, 49.53 mm): Symbol C_OUT_3V3_2 Pin 2 [Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(505.46 mm, 52.07 mm): Symbol LED_3V3 Pin 1 [K, Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(509.27 mm, 38.10 mm): Symbol R_LED_3V3 Pin 1 [Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(509.27 mm, 45.72 mm): Symbol R_LED_3V3 Pin 2 [Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(513.08 mm, 52.07 mm): Symbol LED_3V3 Pin 2 [A, Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(514.35 mm, 34.29 mm): Symbol FB_VIS Pin 1 [1, Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(521.97 mm, 34.29 mm): Symbol FB_VIS Pin 2 [2, Passive, Line]
+[wire_dangling]: Wires not connected to anything
+    ; error
+    @(556.26 mm, 313.69 mm): Horizontal Wire, length 3.81 mm
+[wire_dangling]: Wires not connected to anything
+    ; error
+    @(556.26 mm, 339.09 mm): Horizontal Wire, length 3.81 mm
+[wire_dangling]: Wires not connected to anything
+    ; error
+    @(556.26 mm, 364.49 mm): Horizontal Wire, length 3.81 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(38.10 mm, 543.56 mm): Horizontal Wire, length 7.62 mm
+[footprint_link_issues]: Footprint 'SW_Slide_1P3T_CK_OS103011MS8QP1' not found in library 'Button_Switch_SMD'
+    ; warning
+    @(55.88 mm, 69.85 mm): Symbol SW_USB_MODE [SW_SP3T]
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(60.96 mm, 505.46 mm): Horizontal Wire, length 19.05 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(60.96 mm, 510.54 mm): Horizontal Wire, length 12.70 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(60.96 mm, 513.08 mm): Horizontal Wire, length 6.35 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(60.96 mm, 518.16 mm): Horizontal Wire, length 25.40 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(60.96 mm, 520.70 mm): Horizontal Wire, length 6.35 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(60.96 mm, 523.24 mm): Horizontal Wire, length 25.40 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(60.96 mm, 525.78 mm): Horizontal Wire, length 6.35 mm
+[no_connect_dangling]: Unconnected "no connection" flag
+    ; warning
+    @(60.96 mm, 533.40 mm): No Connect
+[no_connect_dangling]: Unconnected "no connection" flag
+    ; warning
+    @(60.96 mm, 535.94 mm): No Connect
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(60.96 mm, 510.54 mm): Horizontal Wire, length 12.70 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(67.31 mm, 515.62 mm): Horizontal Wire, length 6.35 mm
+[isolated_pin_label]: Label connected to only one pin
+    ; warning
+    @(80.01 mm, 505.46 mm): Global Label 'VBUS_MAIN'
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(81.28 mm, 510.54 mm): Horizontal Wire, length 5.08 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(81.28 mm, 515.62 mm): Horizontal Wire, length 5.08 mm
+[isolated_pin_label]: Label connected to only one pin
+    ; warning
+    @(86.36 mm, 518.16 mm): Global Label 'USB_D-'
+[isolated_pin_label]: Label connected to only one pin
+    ; warning
+    @(86.36 mm, 523.24 mm): Global Label 'USB_D+'
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(93.98 mm, 444.50 mm): Horizontal Wire, length 10.16 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(101.60 mm, 452.12 mm): Vertical Wire, length 11.43 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(106.68 mm, 543.56 mm): Horizontal Wire, length 7.62 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(109.22 mm, 444.50 mm): Horizontal Wire, length 10.16 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(110.49 mm, 223.52 mm): Vertical Wire, length 2.54 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(114.30 mm, 223.52 mm): Vertical Wire, length 2.54 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(118.11 mm, 210.82 mm): Vertical Wire, length 10.16 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(118.11 mm, 220.98 mm): Vertical Wire, length 2.54 mm
+[isolated_pin_label]: Label connected to only one pin
+    ; warning
+    @(119.38 mm, 285.75 mm): Global Label 'USB_D-'
+[isolated_pin_label]: Label connected to only one pin
+    ; warning
+    @(119.38 mm, 288.29 mm): Global Label 'USB_D+'
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(129.54 mm, 505.46 mm): Horizontal Wire, length 19.05 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(129.54 mm, 510.54 mm): Horizontal Wire, length 12.70 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(129.54 mm, 513.08 mm): Horizontal Wire, length 6.35 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(129.54 mm, 518.16 mm): Horizontal Wire, length 25.40 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(129.54 mm, 520.70 mm): Horizontal Wire, length 6.35 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(129.54 mm, 523.24 mm): Horizontal Wire, length 25.40 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(129.54 mm, 525.78 mm): Horizontal Wire, length 6.35 mm
+[no_connect_dangling]: Unconnected "no connection" flag
+    ; warning
+    @(129.54 mm, 533.40 mm): No Connect
+[no_connect_dangling]: Unconnected "no connection" flag
+    ; warning
+    @(129.54 mm, 535.94 mm): No Connect
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(129.54 mm, 510.54 mm): Horizontal Wire, length 12.70 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(135.89 mm, 515.62 mm): Horizontal Wire, length 6.35 mm
+[isolated_pin_label]: Label connected to only one pin
+    ; warning
+    @(148.59 mm, 505.46 mm): Global Label 'VBUS_VIS'
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(149.86 mm, 510.54 mm): Horizontal Wire, length 5.08 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(149.86 mm, 515.62 mm): Horizontal Wire, length 5.08 mm
+[isolated_pin_label]: Label connected to only one pin
+    ; warning
+    @(154.94 mm, 518.16 mm): Global Label 'VIS_USB_D-'
+[isolated_pin_label]: Label connected to only one pin
+    ; warning
+    @(154.94 mm, 523.24 mm): Global Label 'VIS_USB_D+'
+[isolated_pin_label]: Label connected to only one pin
+    ; warning
+    @(266.70 mm, 482.60 mm): Global Label 'VIS_USB_D-'
+[isolated_pin_label]: Label connected to only one pin
+    ; warning
+    @(266.70 mm, 485.14 mm): Global Label 'VIS_USB_D+'
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(297.18 mm, 354.33 mm): Horizontal Wire, length 3.81 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(297.18 mm, 356.87 mm): Horizontal Wire, length 3.81 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(297.18 mm, 359.41 mm): Horizontal Wire, length 3.81 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(297.18 mm, 265.43 mm): Horizontal Wire, length 5.08 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(297.18 mm, 267.97 mm): Horizontal Wire, length 5.08 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(297.18 mm, 270.51 mm): Horizontal Wire, length 5.08 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(303.53 mm, 59.69 mm): Vertical Wire, length 2.54 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(303.53 mm, 69.85 mm): Vertical Wire, length 8.89 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(313.69 mm, 143.51 mm): Vertical Wire, length 10.16 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(314.96 mm, 59.69 mm): Vertical Wire, length 2.54 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(314.96 mm, 69.85 mm): Vertical Wire, length 8.89 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(314.96 mm, 59.69 mm): Horizontal Wire, length 10.16 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(332.74 mm, 144.78 mm): Vertical Wire, length 8.89 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(332.74 mm, 153.67 mm): Vertical Wire, length 3.81 mm
+[footprint_link_issues]: Footprint 'Texas_RNN0018A_VQFN-HR-18-1EP_3.5x3.5mm_P0.5mm' not found in library 'Package_DFN_QFN'
+    ; warning
+    @(335.28 mm, 62.23 mm): Symbol U_BUCK_10A [TPS568215RNN]
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(345.44 mm, 59.69 mm): Horizontal Wire, length 11.43 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(345.44 mm, 64.77 mm): Horizontal Wire, length 5.08 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(347.98 mm, 148.59 mm): Vertical Wire, length 5.08 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(350.52 mm, 64.77 mm): Vertical Wire, length 2.54 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(350.52 mm, 74.93 mm): Vertical Wire, length 3.81 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(354.33 mm, 144.78 mm): Vertical Wire, length 8.89 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(356.87 mm, 59.69 mm): Vertical Wire, length 5.08 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(356.87 mm, 72.39 mm): Vertical Wire, length 6.35 mm
+[footprint_link_issues]: Footprint 'L_Bourns_SRP1265A' not found in library 'Inductor_SMD'
+    ; warning
+    @(359.41 mm, 52.07 mm): Symbol L_SERVO_10A [L]
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(356.87 mm, 59.69 mm): Horizontal Wire, length 3.81 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(369.57 mm, 137.16 mm): Vertical Wire, length 2.54 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(369.57 mm, 144.78 mm): Vertical Wire, length 8.89 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(370.84 mm, 63.50 mm): Vertical Wire, length 3.81 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(370.84 mm, 71.12 mm): Vertical Wire, length 7.62 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(381.00 mm, 144.78 mm): Vertical Wire, length 8.89 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(383.54 mm, 59.69 mm): Vertical Wire, length 3.81 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(383.54 mm, 71.12 mm): Vertical Wire, length 7.62 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(396.24 mm, 63.50 mm): Vertical Wire, length 3.81 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(396.24 mm, 71.12 mm): Vertical Wire, length 7.62 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(448.31 mm, 36.83 mm): Horizontal Wire, length 5.08 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(459.74 mm, 313.69 mm): Horizontal Wire, length 3.81 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(459.74 mm, 339.09 mm): Horizontal Wire, length 3.81 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(459.74 mm, 364.49 mm): Horizontal Wire, length 3.81 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(459.74 mm, 308.61 mm): Horizontal Wire, length 3.81 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(459.74 mm, 311.15 mm): Horizontal Wire, length 3.81 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(459.74 mm, 313.69 mm): Horizontal Wire, length 3.81 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(459.74 mm, 334.01 mm): Horizontal Wire, length 3.81 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(459.74 mm, 336.55 mm): Horizontal Wire, length 3.81 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(459.74 mm, 339.09 mm): Horizontal Wire, length 3.81 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(459.74 mm, 359.41 mm): Horizontal Wire, length 3.81 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(459.74 mm, 361.95 mm): Horizontal Wire, length 3.81 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(459.74 mm, 364.49 mm): Horizontal Wire, length 3.81 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(463.55 mm, 36.83 mm): Horizontal Wire, length 5.08 mm
+[footprint_link_issues]: Footprint 'L_Bourns_SRP4020TA' not found in library 'Inductor_SMD'
+    ; warning
+    @(477.52 mm, 34.29 mm): Symbol L_3V3 [L]
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(556.26 mm, 313.69 mm): Horizontal Wire, length 3.81 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(556.26 mm, 339.09 mm): Horizontal Wire, length 3.81 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(556.26 mm, 364.49 mm): Horizontal Wire, length 3.81 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(556.26 mm, 308.61 mm): Horizontal Wire, length 3.81 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(556.26 mm, 311.15 mm): Horizontal Wire, length 3.81 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(556.26 mm, 313.69 mm): Horizontal Wire, length 3.81 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(556.26 mm, 334.01 mm): Horizontal Wire, length 3.81 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(556.26 mm, 336.55 mm): Horizontal Wire, length 3.81 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(556.26 mm, 339.09 mm): Horizontal Wire, length 3.81 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(556.26 mm, 359.41 mm): Horizontal Wire, length 3.81 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(556.26 mm, 361.95 mm): Horizontal Wire, length 3.81 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(556.26 mm, 364.49 mm): Horizontal Wire, length 3.81 mm
+
+ ** ERC messages: 240  Errors 133  Warnings 107
+
+ ** Ignored checks:
+    - Global label only appears once in the schematic
+    - Four connection points are joined together
+    - SPICE model issue
+    - Assigned footprint doesn't match footprint filters

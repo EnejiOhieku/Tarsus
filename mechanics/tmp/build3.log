@@ -1,0 +1,145 @@
+    . component.insert_design
+    . component.rename
+    . occurrence.move
+    . occurrence.ground
+    . appearance.assign
+    . component.insert_design
+    . component.rename
+    . occurrence.move
+    . appearance.assign
+    . joint.as_built
+    . component.insert_design
+    . component.rename
+    . occurrence.move
+    . appearance.assign
+    . joint.as_built
+    . component.insert_design
+    . component.rename
+    . occurrence.move
+    . appearance.assign
+    . joint.as_built
+    . component.insert_design
+    . component.rename
+    . occurrence.move
+    . appearance.assign
+    . joint.as_built
+    . component.insert_design
+    . component.rename
+    . occurrence.move
+    . appearance.assign
+    . joint.as_built
+    . component.insert_design
+    . component.rename
+    . occurrence.move
+    . appearance.assign
+    . joint.as_built
+    . component.insert_design
+    . component.rename
+    . occurrence.move
+    . appearance.assign
+    . joint.as_built
+  leg rf: foot at [ 127.6 -143.8    1.1]
+    . component.insert_design
+    . component.rename
+    . occurrence.move
+    . appearance.assign
+    . joint.as_built
+    . component.insert_design
+    . component.rename
+    . occurrence.move
+    . appearance.assign
+    . joint.as_built
+    . component.insert_design
+    . component.rename
+    . occurrence.move
+    . appearance.assign
+    . joint.as_built
+    . component.insert_design
+    . component.rename
+    . occurrence.move
+    . appearance.assign
+    . joint.as_built
+    . component.insert_design
+    . component.rename
+    . occurrence.move
+    . appearance.assign
+    . joint.as_built
+    . component.insert_design
+    . component.rename
+    . occurrence.move
+    . appearance.assign
+    . joint.as_built
+  leg rm: foot at [190.9  -5.    1.1]
+    . component.insert_design
+    . component.rename
+    . occurrence.move
+    . appearance.assign
+    . joint.as_built
+    . component.insert_design
+    . component.rename
+    . occurrence.move
+    . appearance.assign
+    . joint.as_built
+    . component.insert_design
+    . component.rename
+    . occurrence.move
+    . appearance.assign
+    . joint.as_built
+    . component.insert_design
+    . component.rename
+    . occurrence.move
+    . appearance.assign
+    . joint.as_built
+    . component.insert_design
+    . component.rename
+    . occurrence.move
+    . appearance.assign
+    . joint.as_built
+    . component.insert_design
+    . component.rename
+    . occurrence.move
+    . appearance.assign
+    . joint.as_built
+  leg rr: foot at [134.7 136.7   1.1]
+    . component.insert_design
+    . component.rename
+    . occurrence.move
+    . appearance.assign
+    . joint.as_built
+    . component.insert_design
+    . component.rename
+    . occurrence.move
+    . appearance.assign
+    . joint.as_built
+    . component.insert_design
+    . component.rename
+    . occurrence.move
+    . appearance.assign
+    . joint.as_built
+    . component.insert_design
+    . component.rename
+    . occurrence.move
+    . appearance.assign
+    . joint.as_built
+    . component.insert_design
+    . component.rename
+    . occurrence.move
+    . appearance.assign
+    . joint.as_built
+    . component.insert_design
+    . component.rename
+    . occurrence.move
+    . appearance.assign
+    . joint.as_built
+  leg lf: foot at [-134.7 -136.7    1.1]
+    . component.insert_design
+Traceback (most recent call last):
+  File "/home/peacemaker/Desktop/Tarsus/mechanics/scripts/build_tarsus_assembly_v7.py", line 273, in <module>
+    build()
+    ~~~~~^^
+  File "/home/peacemaker/Desktop/Tarsus/mechanics/scripts/build_tarsus_assembly_v7.py", line 175, in build
+    sc_occ, sc_c = sc.ins(SERVO_SC)
+                   ~~~~~~^^^^^^^^^^
+  File "/home/peacemaker/Desktop/Tarsus/mechanics/scripts/build_tarsus_assembly_v7.py", line 118, in ins
+    raise RuntimeError(f"insert_design({path}) -> {r!r}")
+RuntimeError: insert_design(/home/peacemaker/Desktop/Tarsus/mechanics/solidcraft/mg90s_servo_frame.sc) -> 'the SolidCraft app at 127.0.0.1:27878 did not answer (connection closed): it may have quit or crashed during this call, after                  running it or not. Inspect the design before sending a change again; if the app quit, start it with                  `solidcraft --control 27878`'

@@ -1,6 +1,6 @@
 # Tarsus Mechanics
 
-Parametric 3D CAD design files, FreeCAD source assemblies, and manufacturing exports (STEP, STL) for the **Tarsus** 18-DOF hexapod robot chassis.
+Parametric 3D CAD design files, native **SolidCraft** source models, kinematic assemblies, and manufacturing exports (STEP, STL) for the **Tarsus** 18-DOF hexapod robot chassis.
 
 ---
 
@@ -8,67 +8,115 @@ Parametric 3D CAD design files, FreeCAD source assemblies, and manufacturing exp
 
 ```
 mechanics/
-├── freecad/                         ← FreeCAD 1.0+ source files (.FCStd)
-│   ├── body/
-│   │   ├── tarsus_chassis_body.FCStd ← Encloses 110x106.5mm PCB, battery bay, 6 servo bays
-│   │   └── tarsus_top_cover.FCStd    ← Upper hood + OV2640 camera mount visor
-│   ├── legs/
-│   │   ├── coxa_link.FCStd           ← Coxa link (L1 = 30mm, MS90S horn to femur clevis)
-│   │   ├── femur_link.FCStd          ← Femur link (L2 = 55mm, MS90S servo cradle)
-│   │   └── tibia_link.FCStd          ← Tibia link (L3 = 80mm, ~8mm FS402 sensor foot pad)
-│   ├── mounts/
-│   │   ├── ms90s_servo.FCStd         ← Micro servo reference model (MG90S/MS90S)
-│   │   └── lipo_battery.FCStd        ← 2S LiPo battery reference (95 x 34 x 16 mm)
-│   └── tarsus_assembly.FCStd         ← Complete assembly with App::Part containers for URDF export
+├── solidcraft/                      ← Primary CAD source files (.sc)
+│   ├── chassis_body.sc              ← Encloses motherboard, battery bay, 6 coxa servo bays
+│   ├── body_cover.sc                ← Upper protective canopy + visor
+│   ├── hip_link.sc                  ← Coxa link (L1 = 30mm, MS90S horn to femur clevis)
+│   ├── femur_link.sc                ← Femur link (L2 = 55mm, MS90S servo cradle)
+│   ├── tibia_link.sc                ← Tibia link (L3 = 80mm, ground shank)
+│   └── tarsus_master_assembly.sc    ← Complete 18-DOF kinematic assembly, 37 joints (19 rigid + 18 revolute)
 ├── exports/
-│   ├── step/                         ← STEP AP214 models for CAD & assembly
+│   ├── step/                        ← Production STEP AP214 B-Rep solids
 │   │   ├── chassis_body.step
-│   │   ├── top_cover.step
-│   │   ├── coxa_link.step
+│   │   ├── body_cover.step
+│   │   ├── hip_link.step
 │   │   ├── femur_link.step
-│   │   ├── tibia_link.step
-│   │   ├── ms90s_servo.step
-│   │   ├── lipo_battery.step
-│   │   └── tarsus_full_assembly.step
-│   └── stl/                          ← High-res STLs for 3D printing & ROS 2 meshes
-│       ├── chassis_body.stl
-│       ├── top_cover.stl
-│       ├── coxa_link.stl
-│       ├── femur_link.stl
-│       └── tibia_link.stl
-└── scripts/
-    └── generate_tarsus_cad.py        ← Parametric FreeCAD Python CAD generation suite
+│   │   └── tibia_link.step
+│   ├── stl/                         ← Canonical high-res STLs for 3D printing & ROS 2
+│   │   ├── chassis_body.stl
+│   │   ├── body_cover.stl
+│   │   ├── hip_link.stl
+│   │   ├── femur_link.stl
+│   │   └── tibia_link.stl
+│   ├── tarsus_assembly_iso.png      ← Shaded isometric render of master assembly
+│   └── tarsus_assembly_top.png      ← Shaded top-down render of master assembly
+├── scripts/
+│   ├── convert_stls_to_step.py      ← OpenCASCADE B-Rep mesh-to-solid STEP converter
+│   ├── build_tarsus_assembly_v7.py  ← Current SolidCraft MCP assembly builder
+│   ├── fix_coxa_servos.py           ← One-shot repair: coxa servos into their chassis bays
+│   ├── verify_coxa_fix.py           ← Per-occurrence placement + render check
+│   └── build_solidcraft_assembly.py ← Deprecated first-generation builder
+└── freecad/                         ← Legacy FreeCAD 1.0+ reference models
 ```
 
 ---
 
-## 🤖 Assemblies & Components
+## 🤖 Assemblies & Kinematics (SolidCraft)
 
-| Component | Status | Description |
-|:---|:---|:---|
-| **Chassis Body** | ✅ Completed | Lower hull enclosing `tarsus_main_board` (110×106.5mm PCB) with 4 standoffs, rear USB-C & power switch ports, lateral wire routing slots, and 6 coxa servo bays |
-| **Top Cover & Visor** | ✅ Completed | Protective hood with integrated OV2640 camera mount (8.5mm round aperture + module pocket), ventilation louvers, and NeoPixel LED window |
-| **LiPo Battery Bay** | ✅ Completed | Lower belly cavity ($98 \times 36 \times 18$ mm) for $95 \times 34 \times 16$ mm 2S LiPo with dual velcro retention slots and wire pass-through |
-| **Coxa Link** | ✅ Completed | $L_1 = 30\text{ mm}$ bracket connecting vertical Yaw servo horn to horizontal Pitch clevis |
-| **Femur Link** | ✅ Completed | $L_2 = 55\text{ mm}$ rigid beam housing the Tibia MS90S pitch servo |
-| **Tibia Link** | ✅ Completed | $L_3 = 80\text{ mm}$ arced shank terminating in an 8.0mm flat circular pad with recessed seat and wire routing groove for the **FS402 force sensor** |
-| **Master Assembly** | ✅ Completed | Organizes `base_link` and 6 leg assemblies (`RF`, `RM`, `RR`, `LF`, `LM`, `LR`) using FreeCAD `App::Part` containers ready for URDF export plugins |
+The primary master assembly is located at [`mechanics/solidcraft/tarsus_master_assembly.sc`](solidcraft/tarsus_master_assembly.sc).
+
+### Kinematic Joint Hierarchy
+
+| Joint Name | Parent Component | Child Component | Joint Type | Axis | Angular Limits | Description |
+|:---|:---|:---|:---|:---|:---|:---|
+| `joint_cover_canopy` | `chassis_body` | `body_cover` | `rigid` | — | Fixed | Top canopy hood flush fastening |
+| `joint_mount_coxa_servo_<leg>` | `chassis_body` | `servo_coxa_<leg>` (x6) | `rigid` | — | Fixed | 6x MG90S coxa yaw servos inside chassis pods |
+| `joint_mount_femur_servo_<leg>` | `hip_<leg>` | `servo_femur_<leg>` (x6) | `rigid` | — | Fixed | 6x MG90S femur pitch servos inside coxa link pockets |
+| `joint_mount_tibia_servo_<leg>` | `femur_<leg>` | `servo_tibia_<leg>` (x6) | `rigid` | — | Fixed | 6x MG90S tibia knee servos in the femur distal cheek |
+| `joint_coxa_rf` | `chassis_body` | `hip_rf` | `revolute` | $[0, 0, 1]$ (Yaw) | $[-45^\circ, +45^\circ]$ | Right Front Coxa horizontal sweep |
+| `joint_femur_rf` | `hip_rf` | `femur_rf` | `revolute` | Pitch | $[-60^\circ, +60^\circ]$ | Right Front Thigh elevation |
+| `joint_tibia_rf` | `femur_rf` | `tibia_rf` | `revolute` | Pitch | $[-90^\circ, +30^\circ]$ | Right Front Knee flexion |
+| `joint_coxa_rm` | `chassis_body` | `hip_rm` | `revolute` | $[0, 0, 1]$ (Yaw) | $[-45^\circ, +45^\circ]$ | Right Middle Coxa horizontal sweep |
+| `joint_femur_rm` | `hip_rm` | `femur_rm` | `revolute` | Pitch | $[-60^\circ, +60^\circ]$ | Right Middle Thigh elevation |
+| `joint_tibia_rm` | `femur_rm` | `tibia_rm` | `revolute` | Pitch | $[-90^\circ, +30^\circ]$ | Right Middle Knee flexion |
+| `joint_coxa_rr` | `chassis_body` | `hip_rr` | `revolute` | $[0, 0, 1]$ (Yaw) | $[-45^\circ, +45^\circ]$ | Right Rear Coxa horizontal sweep |
+| `joint_femur_rr` | `hip_rr` | `femur_rr` | `revolute` | Pitch | $[-60^\circ, +60^\circ]$ | Right Rear Thigh elevation |
+| `joint_tibia_rr` | `femur_rr` | `tibia_rr` | `revolute` | Pitch | $[-90^\circ, +30^\circ]$ | Right Rear Knee flexion |
+| `joint_coxa_lf` | `chassis_body` | `hip_lf` | `revolute` | $[0, 0, 1]$ (Yaw) | $[-45^\circ, +45^\circ]$ | Left Front Coxa horizontal sweep |
+| `joint_femur_lf` | `hip_lf` | `femur_lf` | `revolute` | Pitch | $[-60^\circ, +60^\circ]$ | Left Front Thigh elevation |
+| `joint_tibia_lf` | `femur_lf` | `tibia_lf` | `revolute` | Pitch | $[-90^\circ, +30^\circ]$ | Left Front Knee flexion |
+| `joint_coxa_lm` | `chassis_body` | `hip_lm` | `revolute` | $[0, 0, 1]$ (Yaw) | $[-45^\circ, +45^\circ]$ | Left Middle Coxa horizontal sweep |
+| `joint_femur_lm` | `hip_lm` | `femur_lm` | `revolute` | Pitch | $[-60^\circ, +60^\circ]$ | Left Middle Thigh elevation |
+| `joint_tibia_lm` | `femur_lm` | `tibia_lm` | `revolute` | Pitch | $[-90^\circ, +30^\circ]$ | Left Middle Knee flexion |
+| `joint_coxa_lr` | `chassis_body` | `hip_lr` | `revolute` | $[0, 0, 1]$ (Yaw) | $[-45^\circ, +45^\circ]$ | Left Rear Coxa horizontal sweep |
+| `joint_femur_lr` | `hip_lr` | `femur_lr` | `revolute` | Pitch | $[-60^\circ, +60^\circ]$ | Left Rear Thigh elevation |
+| `joint_tibia_lr` | `femur_lr` | `tibia_lr` | `revolute` | Pitch | $[-90^\circ, +30^\circ]$ | Left Rear Knee flexion |
 
 ---
 
-## 🛠️ Regeneration & Automation
+## 🛠️ Automation & Regeneration
 
-To regenerate all CAD source documents, STEP models, and STLs:
-
+### 1. Ingest STLs & Reconstruct B-Rep STEP Solids
 ```bash
-freecad.cmd mechanics/scripts/generate_tarsus_cad.py
+freecad.cmd -c "exec(open('mechanics/scripts/convert_stls_to_step.py').read())"
+```
+
+### 2. Build SolidCraft Master Assembly & Render
+```bash
+python3 mechanics/scripts/build_tarsus_assembly_v7.py
+```
+
+The output path and render prefix are overridable, so a trial rebuild cannot
+clobber the working master:
+```bash
+TARSUS_MASTER_OUT=mechanics/solidcraft/tarsus_rebuild.sc \
+TARSUS_RENDER_PREFIX=rebuild \
+python3 mechanics/scripts/build_tarsus_assembly_v7.py
+```
+
+> See [`CONSOLIDATED_REBUILD_PLAN.md`](CONSOLIDATED_REBUILD_PLAN.md) for the
+> outstanding assembly defects (cover/chassis overlap, hip interferences,
+> ground datum, body naming) before running a full rebuild.
+
+### 3. Open in SolidCraft GUI
+```bash
+solidcraft mechanics/solidcraft/tarsus_master_assembly.sc
+```
+
+### 4. Interactive Simulation & Evaluation via CLI
+```bash
+# Evaluate assembly joints and constraints
+solidcraft-cli eval mechanics/solidcraft/tarsus_master_assembly.sc
+
+# Take a headless snapshot render
+solidcraft-cli snapshot mechanics/solidcraft/tarsus_master_assembly.sc --out render.png --view iso
 ```
 
 ---
 
 ## 🌐 URDF & Simulation Export
 
-The master assembly `tarsus_assembly.FCStd` uses native `App::Part` containers for each link and joint frame. It directly maps to the ROS 2 description package at [`software/tarsus_ros/src/tarsus_description/`](../software/tarsus_ros/src/tarsus_description/).
+The SolidCraft master assembly maintains identical kinematic frames, joint limits, and link lengths ($L_1 = 30\text{ mm}, L_2 = 55\text{ mm}, L_3 = 80\text{ mm}$) to the ROS 2 description package at [`software/tarsus_ros/src/tarsus_description/`](../software/tarsus_ros/src/tarsus_description/).
 
 To view the robot model in ROS 2 / RViz:
 
