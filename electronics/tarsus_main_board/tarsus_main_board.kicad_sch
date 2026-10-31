@@ -8330,7 +8330,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "50d12482-de91-4cd6-824f-706f5237c254")
-		(property "Reference" "U_USB_SW"
+		(property "Reference" "U_USB_SW_1"
 			(at 107.62 56.09 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8376,7 +8376,7 @@
 		(instances
 			(project "tarsus_main_board"
 				(path "/44f02a75-3141-486c-ae96-cf48718534a3"
-					(reference "U_USB_SW")
+					(reference "U_USB_SW_1")
 					(unit 1)
 				)
 			)
@@ -8471,7 +8471,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "656e7ac9-69df-4c95-ba91-09150dd80b1d")
-		(property "Reference" "SW_USB_MODE"
+		(property "Reference" "SW_USB_MODE_1"
 			(at 269.24 66.11 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8511,7 +8511,7 @@
 		(instances
 			(project "tarsus_main_board"
 				(path "/44f02a75-3141-486c-ae96-cf48718534a3"
-					(reference "SW_USB_MODE")
+					(reference "SW_USB_MODE_1")
 					(unit 1)
 				)
 			)
@@ -8803,7 +8803,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "c5309b78-8f2f-4d16-9329-cf700a91e837")
-		(property "Reference" "C_USB_SW"
+		(property "Reference" "C_USB_SW_1"
 			(at 273.99 109.938 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8841,7 +8841,7 @@
 		(instances
 			(project "tarsus_main_board"
 				(path "/44f02a75-3141-486c-ae96-cf48718534a3"
-					(reference "C_USB_SW")
+					(reference "C_USB_SW_1")
 					(unit 1)
 				)
 			)
@@ -8858,7 +8858,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "58446ac4-0e0a-4dcf-84bd-1eb23472ef2e")
-		(property "Reference" "R_OE_PD"
+		(property "Reference" "R_OE_PD_1"
 			(at 32.69 137.624 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8896,7 +8896,7 @@
 		(instances
 			(project "tarsus_main_board"
 				(path "/44f02a75-3141-486c-ae96-cf48718534a3"
-					(reference "R_OE_PD")
+					(reference "R_OE_PD_1")
 					(unit 1)
 				)
 			)
@@ -8913,7 +8913,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "37993cab-9913-45e4-8e2a-eff04d423a80")
-		(property "Reference" "R_SEL_PD"
+		(property "Reference" "R_SEL_PD_1"
 			(at 83.49 137.624 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8951,7 +8951,7 @@
 		(instances
 			(project "tarsus_main_board"
 				(path "/44f02a75-3141-486c-ae96-cf48718534a3"
-					(reference "R_SEL_PD")
+					(reference "R_SEL_PD_1")
 					(unit 1)
 				)
 			)
@@ -10400,7 +10400,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "d0cfc114-6448-4b57-a8e8-667fbf5c78cc")
-		(property "Reference" "U_BUCK_10A"
+		(property "Reference" "U_BUCK_10A_1"
 			(at 605.79 44.76 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10454,7 +10454,7 @@
 		(instances
 			(project "tarsus_main_board"
 				(path "/44f02a75-3141-486c-ae96-cf48718534a3"
-					(reference "U_BUCK_10A")
+					(reference "U_BUCK_10A_1")
 					(unit 1)
 				)
 			)
@@ -10640,7 +10640,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "148129d3-07fa-427e-9e36-a828be520d45")
-		(property "Reference" "C_BOOT_10A"
+		(property "Reference" "C_BOOT_10A_1"
 			(at 587.68 93.428 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10678,7 +10678,7 @@
 		(instances
 			(project "tarsus_main_board"
 				(path "/44f02a75-3141-486c-ae96-cf48718534a3"
-					(reference "C_BOOT_10A")
+					(reference "C_BOOT_10A_1")
 					(unit 1)
 				)
 			)
@@ -10695,7 +10695,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "5c5658f8-b32d-4396-91ff-e6102ad4f802")
-		(property "Reference" "C_VREG5_10A"
+		(property "Reference" "C_VREG5_10A_1"
 			(at 658.8 92.158 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10733,7 +10733,7 @@
 		(instances
 			(project "tarsus_main_board"
 				(path "/44f02a75-3141-486c-ae96-cf48718534a3"
-					(reference "C_VREG5_10A")
+					(reference "C_VREG5_10A_1")
 					(unit 1)
 				)
 			)
@@ -10750,7 +10750,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "9b84574e-c96d-42c4-9193-1a2cb240df0b")
-		(property "Reference" "C_SS_10A"
+		(property "Reference" "C_SS_10A_1"
 			(at 724.84 92.158 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10788,7 +10788,7 @@
 		(instances
 			(project "tarsus_main_board"
 				(path "/44f02a75-3141-486c-ae96-cf48718534a3"
-					(reference "C_SS_10A")
+					(reference "C_SS_10A_1")
 					(unit 1)
 				)
 			)
@@ -10805,7 +10805,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "3cea5a23-b299-448d-85d4-581120675d7c")
-		(property "Reference" "L_SERVO_10A"
+		(property "Reference" "L_SERVO_10A_1"
 			(at 790.88 95.46 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10843,7 +10843,7 @@
 		(instances
 			(project "tarsus_main_board"
 				(path "/44f02a75-3141-486c-ae96-cf48718534a3"
-					(reference "L_SERVO_10A")
+					(reference "L_SERVO_10A_1")
 					(unit 1)
 				)
 			)
@@ -10860,7 +10860,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "8b5ad989-93d8-4c1a-9ec1-07b908703fad")
-		(property "Reference" "R_FB1_10A"
+		(property "Reference" "R_FB1_10A_1"
 			(at 585.14 118.574 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10898,7 +10898,7 @@
 		(instances
 			(project "tarsus_main_board"
 				(path "/44f02a75-3141-486c-ae96-cf48718534a3"
-					(reference "R_FB1_10A")
+					(reference "R_FB1_10A_1")
 					(unit 1)
 				)
 			)
@@ -10915,7 +10915,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "76354588-8cbc-48e6-ad52-a9051604b253")
-		(property "Reference" "R_FB2_10A"
+		(property "Reference" "R_FB2_10A_1"
 			(at 654.99 118.574 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10953,7 +10953,7 @@
 		(instances
 			(project "tarsus_main_board"
 				(path "/44f02a75-3141-486c-ae96-cf48718534a3"
-					(reference "R_FB2_10A")
+					(reference "R_FB2_10A_1")
 					(unit 1)
 				)
 			)
@@ -11740,7 +11740,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "7867daa3-815a-42fc-8d8e-dff39c736d6d")
-		(property "Reference" "FB_VIS"
+		(property "Reference" "FB1"
 			(at 765.48 194.52 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -11778,7 +11778,7 @@
 		(instances
 			(project "tarsus_main_board"
 				(path "/44f02a75-3141-486c-ae96-cf48718534a3"
-					(reference "FB_VIS")
+					(reference "FB1")
 					(unit 1)
 				)
 			)

@@ -37,13 +37,23 @@ MASTER_SC = os.environ.get(
     "TARSUS_MASTER_OUT", os.path.join(SC_DIR, "tarsus_master_assembly.sc"))
 RENDER_PREFIX = os.environ.get("TARSUS_RENDER_PREFIX", "tarsus_v7")
 
+# The chassis is a 60 deg hexagon, not 45.  Verified two ways on
+# chassis_body.stl: the outer-rim angular histogram peaks at
+# 0, +-62, +-118, 180 deg, and the footprint is 120.0 x 106.6 mm
+# (a 60 deg six-arm layout gives Z = X * sin60 = 103.9; 45 deg would
+# give 120 x 120).
+#
+# mount_stl reproduces a solved bay centre in chassis part coordinates:
+# the assembly maps part (x,y,z) -> world (x, -z, y), so a bay at world
+# horizontal (bx, by) is mount_stl = [bx, 5.1, -by].  World angle = -yaw.
+# Bay centres come from exports/analysis/frames_chassis_body.json.
 LEGS = [
-    {"id": "rf", "yaw_deg": 45.0, "mount_stl": [25.0, 5.1, 34.1]},
-    {"id": "rm", "yaw_deg": 0.0, "mount_stl": [40.8, 5.1, 0.0]},
-    {"id": "rr", "yaw_deg": -45.0, "mount_stl": [25.0, 5.1, -34.1]},
-    {"id": "lf", "yaw_deg": 135.0, "mount_stl": [-25.0, 5.1, 34.1]},
-    {"id": "lm", "yaw_deg": 180.0, "mount_stl": [-40.8, 5.1, 0.0]},
-    {"id": "lr", "yaw_deg": -135.0, "mount_stl": [-25.0, 5.1, -34.1]},
+    {"id": "rf", "yaw_deg": 59.1, "mount_stl": [20.81, 5.1, 34.83]},
+    {"id": "rm", "yaw_deg": 0.0, "mount_stl": [44.0, 5.1, 0.0]},
+    {"id": "rr", "yaw_deg": -59.1, "mount_stl": [20.81, 5.1, -34.83]},
+    {"id": "lf", "yaw_deg": 120.9, "mount_stl": [-20.81, 5.1, 34.83]},
+    {"id": "lm", "yaw_deg": 180.0, "mount_stl": [-44.0, 5.1, 0.0]},
+    {"id": "lr", "yaw_deg": -120.9, "mount_stl": [-20.81, 5.1, -34.83]},
 ]
 
 R_UPRIGHT = np.array([[1.0, 0.0, 0.0], [0.0, 0.0, -1.0], [0.0, 1.0, 0.0]])
@@ -54,7 +64,10 @@ HIP_FEMUR_LOC = np.array([5.019, 18.024, 0.0])
 FEMUR_PROX_LOC = np.array([-27.15, 5.93, 0.0])
 DECK_TOP_DZ = 11.9
 FEMUR_DIST_LOC = np.array([27.04, 5.93, 0.0])
-TIBIA_KNEE_LOC = np.array([0.0, 10.0, -5.95])
+# Measured on tibia_link.stl: the knee pin is a through bore r=3.5 about X
+# at local (0, 10, -7.92).  Both the old builder and smooth_brep_parts.py
+# used -5.95, which left the tibia ~2 mm displaced about its own knee joint.
+TIBIA_KNEE_LOC = np.array([0.0, 10.0, -7.92])
 TIBIA_FOOT_LOC = np.array([0.0, 10.0, 68.55])
 
 # Femur (pitch) servo spline sits on the coxa's clevis pin axis.
