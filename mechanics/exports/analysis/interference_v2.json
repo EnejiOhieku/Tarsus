@@ -1,0 +1,414 @@
+{
+ "target": "/home/peacemaker/Desktop/Tarsus/mechanics/solidcraft/tarsus_hex60_v2.sc",
+ "interferences": [
+  {
+   "a": "chassis_body",
+   "b": "hip_rf",
+   "volume_mm3": 0.0,
+   "centre": []
+  },
+  {
+   "a": "chassis_body",
+   "b": "servo_femur_rf",
+   "volume_mm3": 0.0,
+   "centre": []
+  },
+  {
+   "a": "chassis_body",
+   "b": "hip_rm",
+   "volume_mm3": 0.0,
+   "centre": []
+  },
+  {
+   "a": "chassis_body",
+   "b": "hip_rr",
+   "volume_mm3": 0.0,
+   "centre": []
+  },
+  {
+   "a": "chassis_body",
+   "b": "hip_lf",
+   "volume_mm3": 0.0,
+   "centre": []
+  },
+  {
+   "a": "chassis_body",
+   "b": "hip_lm",
+   "volume_mm3": 0.0,
+   "centre": []
+  },
+  {
+   "a": "chassis_body",
+   "b": "hip_lr",
+   "volume_mm3": 0.0,
+   "centre": []
+  }
+ ],
+ "unchecked": [
+  {
+   "a": "Open CASCADE STEP translator 7.8 1",
+   "b": "Open CASCADE STEP translator 7.8 1 (2)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 1",
+   "b": "Open CASCADE STEP translator 7.8 1 (6)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 1",
+   "b": "Open CASCADE STEP translator 7.8 1 (8)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 1",
+   "b": "Open CASCADE STEP translator 7.8 1 (10)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 1",
+   "b": "Open CASCADE STEP translator 7.8 1 (12)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 1",
+   "b": "Open CASCADE STEP translator 7.8 1 (14)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 1",
+   "b": "Open CASCADE STEP translator 7.8 1 (16)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 1",
+   "b": "Open CASCADE STEP translator 7.8 1 (18)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 1",
+   "b": "Open CASCADE STEP translator 7.8 1 (20)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 1",
+   "b": "Open CASCADE STEP translator 7.8 1 (22)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 1",
+   "b": "Open CASCADE STEP translator 7.8 1 (24)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 1 (2)",
+   "b": "mg90s_horn",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 1 (3)",
+   "b": "mg90s_horn",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 1 (3)",
+   "b": "Open CASCADE STEP translator 7.8 1 (4)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 1 (4)",
+   "b": "Open CASCADE STEP translator 7.8 2 (2)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 1 (4)",
+   "b": "mg90s_horn (2)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 2 (2)",
+   "b": "Open CASCADE STEP translator 7.8 1 (5)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 2 (2)",
+   "b": "mg90s_horn (3)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 1 (5)",
+   "b": "Open CASCADE STEP translator 7.8 3",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 1 (5)",
+   "b": "mg90s_horn (3)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 3",
+   "b": "mg90s_horn (3)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 1 (6)",
+   "b": "mg90s_horn (4)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 1 (7)",
+   "b": "mg90s_horn (4)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 1 (7)",
+   "b": "Open CASCADE STEP translator 7.8 1 (8)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 1 (8)",
+   "b": "Open CASCADE STEP translator 7.8 2 (3)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 1 (8)",
+   "b": "mg90s_horn (5)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 2 (3)",
+   "b": "Open CASCADE STEP translator 7.8 1 (9)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 2 (3)",
+   "b": "mg90s_horn (6)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 1 (9)",
+   "b": "Open CASCADE STEP translator 7.8 3 (2)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 1 (9)",
+   "b": "mg90s_horn (6)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 3 (2)",
+   "b": "mg90s_horn (6)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 1 (10)",
+   "b": "mg90s_horn (7)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 1 (11)",
+   "b": "mg90s_horn (7)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 1 (11)",
+   "b": "Open CASCADE STEP translator 7.8 1 (12)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 1 (11)",
+   "b": "mg90s_horn (8)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 1 (12)",
+   "b": "Open CASCADE STEP translator 7.8 2 (4)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 1 (12)",
+   "b": "mg90s_horn (8)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 2 (4)",
+   "b": "Open CASCADE STEP translator 7.8 1 (13)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 2 (4)",
+   "b": "mg90s_horn (9)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 1 (13)",
+   "b": "Open CASCADE STEP translator 7.8 3 (3)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 1 (13)",
+   "b": "mg90s_horn (9)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 3 (3)",
+   "b": "mg90s_horn (9)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 1 (14)",
+   "b": "mg90s_horn (10)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 1 (15)",
+   "b": "mg90s_horn (10)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 1 (15)",
+   "b": "Open CASCADE STEP translator 7.8 1 (16)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 1 (15)",
+   "b": "mg90s_horn (11)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 1 (16)",
+   "b": "Open CASCADE STEP translator 7.8 2 (5)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 1 (16)",
+   "b": "mg90s_horn (11)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 2 (5)",
+   "b": "Open CASCADE STEP translator 7.8 1 (17)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 2 (5)",
+   "b": "mg90s_horn (12)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 1 (17)",
+   "b": "Open CASCADE STEP translator 7.8 3 (4)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 1 (17)",
+   "b": "mg90s_horn (12)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 3 (4)",
+   "b": "mg90s_horn (12)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 1 (18)",
+   "b": "mg90s_horn (13)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 1 (19)",
+   "b": "mg90s_horn (13)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 1 (19)",
+   "b": "Open CASCADE STEP translator 7.8 1 (20)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 1 (20)",
+   "b": "Open CASCADE STEP translator 7.8 2 (6)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 1 (20)",
+   "b": "mg90s_horn (14)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 2 (6)",
+   "b": "Open CASCADE STEP translator 7.8 1 (21)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 2 (6)",
+   "b": "mg90s_horn (15)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 1 (21)",
+   "b": "Open CASCADE STEP translator 7.8 3 (5)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 1 (21)",
+   "b": "mg90s_horn (15)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 3 (5)",
+   "b": "mg90s_horn (15)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 1 (22)",
+   "b": "mg90s_horn (16)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 1 (23)",
+   "b": "mg90s_horn (16)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 1 (23)",
+   "b": "Open CASCADE STEP translator 7.8 1 (24)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 1 (24)",
+   "b": "Open CASCADE STEP translator 7.8 2 (7)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 1 (24)",
+   "b": "mg90s_horn (17)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 2 (7)",
+   "b": "Open CASCADE STEP translator 7.8 1 (25)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 2 (7)",
+   "b": "mg90s_horn (18)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 1 (25)",
+   "b": "Open CASCADE STEP translator 7.8 3 (6)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 1 (25)",
+   "b": "mg90s_horn (18)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  },
+  {
+   "a": "Open CASCADE STEP translator 7.8 3 (6)",
+   "b": "mg90s_horn (18)",
+   "reason": "not checked: the time budget of 1500 s ran out (budget_s)"
+  }
+ ]
+}
