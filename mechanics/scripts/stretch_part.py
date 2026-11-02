@@ -4,6 +4,8 @@ The part is split at AXIS = CUT; the side below the cut moves -STRETCH along
 AXIS and the gap is filled by extruding the cut section.  Pick a cut whose
 section crosses only a web, so no bore or fork tab is distorted.
 
+STRETCH_SIDE=above moves the side above the cut by +STRETCH instead.
+
 Optional BORE = "x,y,z,dx,dy,dz,r" cuts a through bore (the tibia knee bore
 the smoothing pass never cut).
 
@@ -20,6 +22,7 @@ AXIS = os.environ.get("STRETCH_AXIS", "x").lower()
 CUT = float(os.environ["STRETCH_CUT"])
 S = float(os.environ["STRETCH_MM"])
 BORE = os.environ.get("STRETCH_BORE")
+SIDE = os.environ.get("STRETCH_SIDE", "below")
 
 i = "xyz".index(AXIS)
 n = [0.0, 0.0, 0.0]
@@ -39,11 +42,14 @@ above = Part.makeBox(big, big, big, FreeCAD.Vector(*lo2))
 
 low = solid.common(below)
 high = solid.common(above)
-low.translate(N * -S)
-
 section = solid.slice(N, CUT)
 face = Part.makeFace(section, "Part::FaceMakerBullseye")
-filler = face.extrude(N * -S)
+if SIDE == "above":
+    high.translate(N * S)
+    filler = face.extrude(N * S)
+else:
+    low.translate(N * -S)
+    filler = face.extrude(N * -S)
 
 out = high.fuse([filler, low]).removeSplitter()
 out = out.Solids[0] if out.Solids else Part.Solid(out.Shells[0])
