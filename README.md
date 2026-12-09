@@ -15,7 +15,7 @@
 ```mermaid
 flowchart TD
     subgraph Electronics["🔌 Electronics"]
-        PCB["tarsus_main_board\n(dual ESP32-S3, 18 servo channels,\nBQ25886 2S charger, 4-layer PCB)"]
+        PCB["tarsus_main_board\n(dual ESP32-S3, 18 servo channels,\nBQ25887 2S charger, 4-layer PCB)"]
     end
 
     subgraph Software["💻 Software"]
@@ -76,9 +76,12 @@ Tarsus/
 | Main MCU | ESP32-S3-WROOM-1U | Locomotion, IK, servo PWM |
 | Vision MCU | ESP32-S3-WROOM-1U-N8R8 | Camera, ToF, video stream |
 | Servo driver × 2 | PCA9685 (0x40 / 0x41) | 18 × PWM servo channels |
-| IMU | MPU-6050 | 6-axis orientation |
-| Charger | BQ25886 | 2S LiPo fast charge, PowerPath |
-| Buck × 2 | XL4015 5A | Split V_SERVO_L / V_SERVO_R rails |
+| IMU | LSM6DSO (I2C 0x6B) | 6-axis orientation |
+| Foot contact × 6 | FSR402 | ADC1 on main ESP32-S3 (2×3 headers beside servo columns) |
+| Charger | BQ25887 | 2S LiPo charge from USB-C (no PowerPath: charge with the power switch open) |
+| Servo buck | TPS56C215 (12 A) | Single 5.5 V V_SERVO plane |
+| ToF 5 V | TPS563200 | +5V_TOF buck (replaces AMS1117) |
+| Power switch | JST-VH 2-pin (J_SW_EXT1) | External switch or wire-loop plug = ON |
 | Camera | OV3660 / OV2640 | DVP 24-pin FPC |
 | ToF | Sipeed MaixSense A010 | 3D depth sensing |
 

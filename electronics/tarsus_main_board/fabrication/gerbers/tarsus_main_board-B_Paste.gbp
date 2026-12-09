@@ -1,12 +1,12 @@
-%TF.GenerationSoftware,KiCad,Pcbnew,10.0.6*%
-%TF.CreationDate,2026-10-07T06:19:42+01:00*%
-%TF.ProjectId,Hexapod_Robot_Board,48657861-706f-4645-9f52-6f626f745f42,rev?*%
-%TF.SameCoordinates,Original*%
-%TF.FileFunction,Paste,Bot*%
-%TF.FilePolarity,Positive*%
+G04 #@! TF.GenerationSoftware,KiCad,Pcbnew,10.0.6*
+G04 #@! TF.CreationDate,2026-12-09T13:07:29+01:00*
+G04 #@! TF.ProjectId,tarsus_main_board,74617273-7573-45f6-9d61-696e5f626f61,rev?*
+G04 #@! TF.SameCoordinates,Original*
+G04 #@! TF.FileFunction,Paste,Bot*
+G04 #@! TF.FilePolarity,Positive*
 %FSLAX46Y46*%
 G04 Gerber Fmt 4.6, Leading zero omitted, Abs format (unit mm)*
-G04 Created by KiCad (PCBNEW 10.0.6) date 2026-10-07 06:19:42*
+G04 Created by KiCad (PCBNEW 10.0.6) date 2026-12-09 13:07:29*
 %MOMM*%
 %LPD*%
 G01*

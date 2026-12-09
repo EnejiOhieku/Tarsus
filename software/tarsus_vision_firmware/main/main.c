@@ -4,7 +4,7 @@
  *
  * Target MCU : ESP32-S3-WROOM-1U-N8R8 (Vision Coprocessor, U8)
  * Hardware   : DVP camera (OV3660 / OV2640) + MaixSense A010 3D ToF
- * Comms      : Inter-MCU full-duplex UART (GPIO43/44) + Frame Sync IRQ (GPIO21)
+ * Comms      : Inter-MCU full-duplex UART (GPIO43/44) + Frame Sync IRQ (GPIO4)
  *
  * Build:
  *   idf.py set-target esp32s3
@@ -35,7 +35,7 @@ void app_main(void)
     ESP_LOGI(TAG, "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
 
     /* Peripheral initialisation */
-    camera_init();        /* DVP OV3660/OV2640  — GPIO 4-18          */
+    camera_init();        /* DVP OV3660/OV2640: XIAO Sense pin map  */
     tof_uart_init();      /* MaixSense A010 ToF — UART1 GPIO1/2      */
     inter_mcu_uart_init();/* Inter-MCU link      — UART2 GPIO43/44   */
 
@@ -47,12 +47,11 @@ void app_main(void)
 static void camera_init(void)
 {
     /* TODO: Initialise esp32-camera component
-     *   - DVP 8-bit bus: GPIO6-13, 15-18
-     *   - SCCB I2C1:     SDA GPIO4, SCL GPIO5
-     *   - XCLK output:   GPIO15 @ 20 MHz
-     *   - VSYNC:         GPIO6
-     *   - HREF:          GPIO7
-     *   - PWDN:          GPIO38 (active low, 10 kΩ pull-down on board)
+     *   Pin map = Seeed XIAO ESP32S3 Sense (use CAMERA_MODEL_XIAO_ESP32S3):
+     *   - XCLK GPIO10 @ 20 MHz, PCLK GPIO13, VSYNC GPIO38, HREF GPIO47
+     *   - D0..D7 (Y2..Y9): GPIO15, 17, 18, 16, 14, 12, 11, 48
+     *   - SCCB: SDA GPIO40, SCL GPIO39
+     *   - PWDN/RESET: not driven (PWDN pulled low on board)
      */
     ESP_LOGI(TAG, "[camera] DVP init — TODO");
 }
@@ -76,7 +75,7 @@ static void inter_mcu_uart_init(void)
      *   - TX: GPIO43  → Main MCU GPIO44
      *   - RX: GPIO44  ← Main MCU GPIO43
      *   - Baud: 921600
-     *   - Frame Sync IRQ output: GPIO21 → Main MCU GPIO4
+     *   - Frame Sync IRQ output: GPIO4 → Main MCU GPIO4
      */
     ESP_LOGI(TAG, "[uart]   Inter-MCU UART2 init — TODO");
 }
@@ -90,7 +89,7 @@ static void vision_task(void *arg)
          *   1. Capture camera frame
          *   2. Read ToF depth map (UART1)
          *   3. Package frame + depth → send over inter-MCU UART
-         *   4. Assert Frame Sync IRQ (GPIO21) to notify main MCU
+         *   4. Assert Frame Sync IRQ (GPIO4) to notify main MCU
          */
         vTaskDelay(pdMS_TO_TICKS(33)); /* ~30 fps */
     }
