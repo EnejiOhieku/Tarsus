@@ -5,17 +5,17 @@
       "Application": "Pcbnew",
       "Version": "10.0.6"
     },
-    "CreationDate": "2026-10-07T06:19:42+01:00"
+    "CreationDate": "2026-12-09T13:07:29+01:00"
   },
   "GeneralSpecs": {
     "ProjectId": {
       "Name": "tarsus_main_board",
-      "GUID": "48657861-706f-4645-9f52-6f626f745f42",
+      "GUID": "74617273-7573-45f6-9d61-696e5f626f61",
       "Revision": "rev?"
     },
     "Size": {
-      "X": 110.1,
-      "Y": 106.6
+      "X": 86.1,
+      "Y": 68.1
     },
     "LayerNumber": 4,
     "BoardThickness": 1.6,
@@ -27,18 +27,18 @@
       "PadToPad": 0.15,
       "PadToTrack": 0.15,
       "TrackToTrack": 0.15,
-      "MinLineWidth": 0.2,
-      "TrackToRegion": 0.5,
-      "RegionToRegion": 0.5
+      "MinLineWidth": 0.15,
+      "TrackToRegion": 0.2,
+      "RegionToRegion": 0.2
     },
     {
       "Layers": "Inner",
       "PadToPad": 0.0,
       "PadToTrack": 0.0,
       "TrackToTrack": 0.15,
-      "MinLineWidth": 0.2,
-      "TrackToRegion": 0.5,
-      "RegionToRegion": 0.5
+      "MinLineWidth": 0.15,
+      "TrackToRegion": 0.3,
+      "RegionToRegion": 0.3
     }
   ],
   "FilesAttributes": [

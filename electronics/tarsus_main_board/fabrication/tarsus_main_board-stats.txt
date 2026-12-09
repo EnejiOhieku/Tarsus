@@ -1,37 +1,37 @@
 PCB statistics report
 =====================
-- Date: Wed 07 Oct 2026 06:20:22 AM WAT
-- Project: Hexapod_Robot_Board
-- Board name: Hexapod_Robot_Board
+- Date: Wed 09 Dec 2026 01:07:33 PM WAT
+- Project: tarsus_main_board
+- Board name: tarsus_main_board
 
 Board
 -----
-- Width: 110.0000 mm
-- Height: 106.5000 mm
-- Area: 11707.271 mm²
-- Front copper area: 2113.64 mm²
-- Back copper area: 10390.817 mm²
-- Min track clearance: 0.1516 mm
-- Min track width: 0.2000 mm
-- Min drill diameter: 0.2000 mm
+- Width: 86.0000 mm
+- Height: 68.0000 mm
+- Area: 5848.00 mm²
+- Front copper area: 3780.837 mm²
+- Back copper area: 4117.655 mm²
+- Min track clearance: 0.1499 mm
+- Min track width: 0.1500 mm
+- Min drill diameter: 0.3000 mm
 - Board stackup thickness: 1.6000 mm
 
-- Front footprint area: 4507.074 mm²
-- Back footprint area: 464.976 mm²
-- Front component density: 38.50 %
-- Back component density: 3.97 %
+- Front footprint area: 3532.94 mm²
+- Back footprint area: 375.327 mm²
+- Front component density: 60.41 %
+- Back component density: 6.42 %
 Pads
 ----
-- Through hole: 154
-- SMD: 493
+- Through hole: 122
+- SMD: 559
 - Connector: 0
-- NPTH: 6
+- NPTH: 8
 - Castellated: 0
 - Press-fit: 0
 
 Vias
 ----
-- Through vias: 195
+- Through vias: 321
 - Blind vias: 0
 - Buried vias: 0
 - Micro vias: 0
@@ -41,23 +41,25 @@ Components
 
 |              | Front Side | Back Side | Total |
 |--------------|------------|-----------|-------|
-|THT:          |         37 |         0 |    37 |
-|SMD:          |        102 |         0 |   102 |
-|Unspecified:  |          0 |         0 |     0 |
-|Total:        |        139 |         0 |   139 |
+|THT:          |         26 |         0 |    26 |
+|SMD:          |        133 |         0 |   133 |
+|Unspecified:  |          4 |         0 |     4 |
+|Total:        |        163 |         0 |   163 |
 
 Drill holes
 -----------
 
 | Count | Shape |    X Size |    Y Size | Plated | Via/Pad | Start Layer | Stop Layer |
 |-------|-------|-----------|-----------|--------|---------|-------------|------------|
-|   172 | Round | 0.3000 mm | 0.3000 mm |    PTH |     Via |        F.Cu |       B.Cu |
-|    92 | Round | 1.0000 mm | 1.0000 mm |    PTH |     Pad |        F.Cu |       B.Cu |
-|    33 | Round | 0.2000 mm | 0.2000 mm |    PTH |     Pad |        F.Cu |       B.Cu |
-|    23 | Round | 0.4000 mm | 0.4000 mm |    PTH |     Via |        F.Cu |       B.Cu |
-|    13 | Round | 0.8000 mm | 0.8000 mm |    PTH |     Pad |        F.Cu |       B.Cu |
-|     6 | Round | 0.6500 mm | 0.6500 mm |   NPTH |     Pad |         N/A |        N/A |
-|     6 |  Slot | 0.6000 mm | 1.7000 mm |    PTH |     Pad |        F.Cu |       B.Cu |
-|     6 |  Slot | 0.6000 mm | 1.2000 mm |    PTH |     Pad |        F.Cu |       B.Cu |
+|   295 | Round | 0.3000 mm | 0.3000 mm |    PTH |     Via |        F.Cu |       B.Cu |
+|    78 | Round | 1.0000 mm | 1.0000 mm |    PTH |     Pad |        F.Cu |       B.Cu |
+|    33 | Round | 0.3000 mm | 0.3000 mm |    PTH |     Pad |        F.Cu |       B.Cu |
+|    26 | Round | 0.4000 mm | 0.4000 mm |    PTH |     Via |        F.Cu |       B.Cu |
+|     4 | Round | 3.2000 mm | 3.2000 mm |   NPTH |     Pad |        F.Cu |       B.Cu |
+|     3 | Round | 0.9500 mm | 0.9500 mm |    PTH |     Pad |        F.Cu |       B.Cu |
 |     2 | Round | 1.9000 mm | 1.9000 mm |    PTH |     Pad |        F.Cu |       B.Cu |
-|     2 | Round | 1.5000 mm | 1.5000 mm |    PTH |     Pad |        F.Cu |       B.Cu |
+|     2 | Round | 0.9000 mm | 0.9000 mm |   NPTH |     Pad |        F.Cu |       B.Cu |
+|     2 | Round | 0.6500 mm | 0.6500 mm |   NPTH |     Pad |         N/A |        N/A |
+|     2 |  Slot | 0.6000 mm | 1.7000 mm |    PTH |     Pad |        F.Cu |       B.Cu |
+|     2 |  Slot | 0.6000 mm | 1.2000 mm |    PTH |     Pad |        F.Cu |       B.Cu |
+|     2 | Round | 1.7000 mm | 1.7000 mm |    PTH |     Pad |        F.Cu |       B.Cu |

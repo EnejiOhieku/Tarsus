@@ -1,0 +1,8 @@
+(version 1)
+
+# C_BAT3 (BQ25887 REGN cap) sits in the 1.9 mm gap between U3 and U_USB_SW_1.
+# Courtyards overlap by about 0.6 mm, but the component bodies keep 0.4 mm or more
+# apart, and copper clearance is checked normally. This is a deliberate waiver.
+(rule "C_BAT3 tight placement"
+  (constraint courtyard_clearance (min -0.7mm))
+  (condition "A.Reference == 'C_BAT3' || B.Reference == 'C_BAT3'"))
