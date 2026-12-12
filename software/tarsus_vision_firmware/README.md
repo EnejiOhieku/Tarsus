@@ -6,11 +6,11 @@ ESP-IDF firmware for the **Tarsus Vision Coprocessor** (`U8` — ESP32-S3-WROOM-
 
 | Peripheral | Interface | GPIOs |
 |:---|:---|:---|
-| OV3660/OV2640 DVP Camera | 8-bit DVP + SCCB I²C1 | Data: GPIO6-13,15-18 · SCCB: GPIO4/5 |
+| OV3660/OV2640 DVP Camera | 8-bit DVP + SCCB (XIAO ESP32S3 Sense map) | XCLK 10 · PCLK 13 · VSYNC 38 · HREF 47 · D0–D7 15/17/18/16/14/12/11/48 · SDA 40 · SCL 39 · PWDN tied low |
 | Sipeed MaixSense A010 ToF | UART1 | RX GPIO1, TX GPIO2 |
 | Inter-MCU link (Main ESP32-S3) | UART2 | TX GPIO43, RX GPIO44 |
-| Frame Sync IRQ → Main MCU | GPIO output | GPIO21 |
-| Camera illumination LED | PWM output | GPIO3 |
+| Frame Sync IRQ → Main MCU | GPIO output | GPIO4 (XIAO D3) |
+| Reserved (XIAO user LED / mic / SD) | none | GPIO21, 41/42, 7/8/9 left unconnected |
 
 ## Prerequisites
 
