@@ -1,6 +1,7 @@
 # ── KiCad ─────────────────────────────────────────────────────────────
 electronics/**/*.kicad_prl
 electronics/**/.history/
+/.history/
 electronics/**/fp-info-cache
 electronics/**/*-backups/
 electronics/**/*.lck
@@ -50,3 +51,11 @@ Thumbs.db
 .idea/
 *.swp
 *.swo
+
+# ── KiCad reports ─────────────────────────────────────────────────────
+# Only the DRC/ERC reports written by scripts/export_fab.sh are kept, in
+# electronics/<board>/reports/. Ad-hoc kicad-cli runs elsewhere stay local.
+/*.rpt
+electronics/**/reports/*.rpt
+!electronics/**/reports/*-drc.rpt
+!electronics/**/reports/*-erc.rpt
