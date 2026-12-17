@@ -8,6 +8,13 @@
 
 **Tarsus** is an 18-DOF hexapod robot — a fully custom-designed system spanning electronics, embedded firmware, ROS 2 software, and a cross-platform control app.
 
+<p align="center">
+  <img src="mechanics/exports/renders/tarsus_home_iso.png" alt="Tarsus in its home stance" width="49%" />
+  <img src="mechanics/exports/renders/tarsus_tripod_gait.png" alt="Tarsus in a tripod gait step" width="49%" />
+</p>
+
+More configurations are in the [mechanics README](mechanics/README.md).
+
 ---
 
 ## System Architecture

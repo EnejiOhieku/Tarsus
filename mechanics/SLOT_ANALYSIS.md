@@ -117,7 +117,7 @@ Z = X·sin 60° = 103.9 (observed 106.6), whereas a 45° layout would give 120 �
 | measured bay centres | applied (`frames_chassis_body.json`) |
 | tibia knee at Z = −7.92 | applied — feet now land at Z = 0.0 (was −2.13) |
 | resumable build (crash-safe) | applied — `TARSUS_RESUME=1` |
-| rebuild + render validation | `tarsus_hex60_rebuild.sc` + `rebuild60_*.png` |
+| rebuild + render validation | `tarsus_hex60_rebuild.sc` (its `rebuild60_*.png` renders were replaced by `exports/renders/`) |
 | native parametric links | next stage |
 
 ## Verified result (`tarsus_hex60_rebuild.sc`)
