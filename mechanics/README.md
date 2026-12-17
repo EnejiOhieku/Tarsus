@@ -28,11 +28,11 @@ mechanics/
 │   │   ├── hip_link.stl
 │   │   ├── femur_link.stl
 │   │   └── tibia_link.stl
-│   ├── tarsus_assembly_iso.png      ← Shaded isometric render of master assembly
-│   └── tarsus_assembly_top.png      ← Shaded top-down render of master assembly
+│   └── renders/                     ← Shaded renders of tarsus_hex60_v2.sc in 10 configurations
 ├── scripts/
 │   ├── convert_stls_to_step.py      ← OpenCASCADE B-Rep mesh-to-solid STEP converter
 │   ├── build_tarsus_assembly_v7.py  ← Current SolidCraft MCP assembly builder
+│   ├── render_configs.py            ← Poses tarsus_hex60_v2.sc and writes exports/renders/
 │   ├── stl_features.py              ← Pure-numpy STL analysis (bbox, normals, volume)
 │   ├── stl_circles.py               ← RANSAC hole/boss extraction from STL
 │   ├── part_features.py             ← FreeCAD B-Rep census (planes, cylinders, holes)
@@ -43,6 +43,40 @@ mechanics/
 │   ├── verify_coxa_fix.py           ← Per-occurrence placement + render check
 │   └── build_solidcraft_assembly.py ← Deprecated first-generation builder
 └── freecad/                         ← Legacy FreeCAD 1.0+ reference models
+```
+
+---
+
+## 🖼️ Renders
+
+The latest assembly, [`tarsus_hex60_v2.sc`](solidcraft/tarsus_hex60_v2.sc), posed through its own joints. Colours are for the renders only and mark part types: orange for cover and femurs, light grey for hips and tibias, blue for MG90S servos, black for foot caps. The poses are illustrative and have not been fully checked for part collisions.
+
+<table>
+  <tr>
+    <td align="center"><img src="exports/renders/tarsus_home_iso.png" alt="Home stance" width="100%" /><br/>Home stance</td>
+    <td align="center"><img src="exports/renders/tarsus_home_side.png" alt="Home, side" width="100%" /><br/>Home, side</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="exports/renders/tarsus_home_top.png" alt="Home, top" width="100%" /><br/>Home, top</td>
+    <td align="center"><img src="exports/renders/tarsus_tall.png" alt="Tall stance" width="100%" /><br/>Tall stance</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="exports/renders/tarsus_crouch.png" alt="Crouch" width="100%" /><br/>Crouch</td>
+    <td align="center"><img src="exports/renders/tarsus_stowed.png" alt="Stowed" width="100%" /><br/>Stowed</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="exports/renders/tarsus_tripod_gait.png" alt="Tripod gait, mid-step" width="100%" /><br/>Tripod gait, mid-step</td>
+    <td align="center"><img src="exports/renders/tarsus_reach.png" alt="Front legs raised" width="100%" /><br/>Front legs raised</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="exports/renders/tarsus_cover_off.png" alt="Cover removed" width="100%" /><br/>Cover removed</td>
+    <td align="center"><img src="exports/renders/tarsus_leg_closeup.png" alt="Leg close-up" width="100%" /><br/>Leg close-up</td>
+  </tr>
+</table>
+
+Regenerate them all (or name the shots you want):
+```bash
+python3 mechanics/scripts/render_configs.py
 ```
 
 ---

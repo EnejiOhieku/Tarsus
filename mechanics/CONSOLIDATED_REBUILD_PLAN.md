@@ -56,7 +56,7 @@ Deck top is Z 50.1, so `zmax = 50.39` is the servo flush in the bay.
 
 `build_tarsus_assembly_v7.py` honours `TARSUS_MASTER_OUT` and
 `TARSUS_RENDER_PREFIX`, so a rebuild can never clobber the working master or the
-existing `tarsus_v7_*.png` renders:
+existing renders:
 
 ```sh
 TARSUS_MASTER_OUT=mechanics/solidcraft/tarsus_rebuild.sc \
