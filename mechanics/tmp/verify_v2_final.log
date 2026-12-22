@@ -1,0 +1,29 @@
+open {'errors': 0, 'features': 62, 'name': 'tarsus_hex60_v2', 'path': '/home/peacemaker/Desktop/Tarsus/mechanics/solidcraft/tarsus_hex60_v2.sc'}
+bodies=62 joints=61 joint_errors=[]
+features with warnings: 18 Counter({'mg90s_servo_frame': 18})
+
+interferences: 22  unchecked: 8  budget_exceeded: False
+       4.87 mm3      servo_femur_rr <> servo_tibia_rr     at [50.4, 87.1, 61.0]
+       4.87 mm3      servo_femur_lf <> servo_tibia_lf     at [-50.4, -87.1, 61.0]
+       4.87 mm3      servo_femur_lm <> servo_tibia_lm     at [-100.6, -0.6, 61.0]
+       4.86 mm3      servo_femur_rm <> servo_tibia_rm     at [100.6, 0.6, 61.0]
+       0.02 mm3       servo_coxa_rf <> horn_coxa_rf       at [25.0, -40.7, 63.9]
+       0.02 mm3      servo_femur_rf <> horn_femur_rf      at [53.7, -68.1, 48.3]
+       0.02 mm3      servo_tibia_rf <> horn_tibia_rf      at [68.6, -93.5, 73.7]
+       0.02 mm3       servo_coxa_rm <> horn_coxa_rm       at [47.5, 0.0, 63.9]
+       0.02 mm3      servo_femur_rm <> horn_femur_rm      at [85.8, 11.8, 48.3]
+       0.02 mm3      servo_tibia_rm <> horn_tibia_rm      at [115.3, 11.8, 73.7]
+       0.02 mm3       servo_coxa_rr <> horn_coxa_rr       at [25.0, 40.7, 63.9]
+       0.02 mm3      servo_femur_rr <> horn_femur_rr      at [33.2, 80.1, 48.2]
+       0.02 mm3      servo_tibia_rr <> horn_tibia_rr      at [48.1, 105.5, 73.7]
+       0.02 mm3       servo_coxa_lf <> horn_coxa_lf       at [-25.0, -40.7, 63.9]
+       0.02 mm3      servo_femur_lf <> horn_femur_lf      at [-33.2, -80.1, 48.2]
+       0.02 mm3      servo_tibia_lf <> horn_tibia_lf      at [-48.1, -105.5, 73.7]
+       0.02 mm3       servo_coxa_lm <> horn_coxa_lm       at [-47.5, 0.0, 63.9]
+       0.02 mm3      servo_femur_lm <> horn_femur_lm      at [-85.9, -11.8, 48.2]
+       0.02 mm3      servo_tibia_lm <> horn_tibia_lm      at [-115.3, -11.8, 73.6]
+       0.02 mm3       servo_coxa_lr <> horn_coxa_lr       at [-25.0, 40.7, 63.9]
+       0.02 mm3      servo_femur_lr <> horn_femur_lr      at [-53.7, 68.1, 48.2]
+       0.02 mm3      servo_tibia_lr <> horn_tibia_lr      at [-68.6, 93.5, 73.6]
+wrote /home/peacemaker/Desktop/Tarsus/mechanics/exports/analysis/interference_v2.json
+exit 0

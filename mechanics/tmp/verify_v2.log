@@ -1,0 +1,14 @@
+open {'errors': 0, 'features': 56, 'name': 'tarsus_hex60_v2', 'path': '/home/peacemaker/Desktop/Tarsus/mechanics/solidcraft/tarsus_hex60_v2.sc'}
+bodies=56 joints=55 joint_errors=[]
+features with warnings: 18 Counter({'mg90s_servo_frame': 18})
+
+interferences: 7  unchecked: 73  budget_exceeded: True
+       0.00 mm3        chassis_body <> hip_rf             at []
+       0.00 mm3        chassis_body <> servo_femur_rf     at []
+       0.00 mm3        chassis_body <> hip_rm             at []
+       0.00 mm3        chassis_body <> hip_rr             at []
+       0.00 mm3        chassis_body <> hip_lf             at []
+       0.00 mm3        chassis_body <> hip_lm             at []
+       0.00 mm3        chassis_body <> hip_lr             at []
+wrote /home/peacemaker/Desktop/Tarsus/mechanics/exports/analysis/interference_v2.json
+exit 0
