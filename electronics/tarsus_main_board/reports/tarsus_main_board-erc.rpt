@@ -1,18 +1,18 @@
-ERC report (2026-12-09T13:07:28, Encoding UTF8)
+ERC report (2026-12-23T22:01:58, Encoding UTF8)
 Report includes: Errors, Warnings, Exclusions
 
 ***** Sheet /
 [pin_to_pin]: Pins of type Bidirectional and Power output are connected
     ; warning
-    @(487.68 mm, 509.27 mm): Symbol U7 Pin 1 [SDO/SA0, Bidirectional, Line]
-    @(788.67 mm, 469.90 mm): Symbol #FLG04 Pin 1 [Power output, Line]
+    @(240.03 mm, 266.70 mm): Symbol U7 Pin 1 [SDO/SA0, Bidirectional, Line]
+    @(532.13 mm, 190.50 mm): Symbol #FLG04 Pin 1 [Power output, Line]
 [pin_to_pin]: Pins of type Bidirectional and Power output are connected
     ; warning
-    @(487.68 mm, 511.81 mm): Symbol U7 Pin 2 [SDX, Bidirectional, Line]
-    @(788.67 mm, 487.68 mm): Symbol #FLG06 Pin 1 [Power output, Line]
+    @(240.03 mm, 269.24 mm): Symbol U7 Pin 2 [SDX, Bidirectional, Line]
+    @(599.44 mm, 190.50 mm): Symbol #FLG06 Pin 1 [Power output, Line]
 [lib_symbol_issues]: Symbol 'LSM6DSO' not found in symbol library 'Sensor_Motion'
     ; warning
-    @(502.92 mm, 516.89 mm): Symbol U7 [LSM6DSO]
+    @(255.27 mm, 274.32 mm): Symbol U7 [LSM6DSO]
 
  ** ERC messages: 3  Errors 0  Warnings 3
 

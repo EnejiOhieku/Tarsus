@@ -29,7 +29,7 @@ import sys
 import pcbnew
 
 # nets fed by pours/planes and hand-placed vias; never given to the autorouter
-EXCL = {"GND", "V_SERVO", "VBAT_SW_RAW", "BUCK_10A_SW", "CHG_SW", "CHG_SNS"}
+EXCL = {"GND", "V_SERVO", "BUCK_10A_SW", "CHG_SW", "CHG_SNS"}
 CLR = 0.2  # mm keepout margin around power copper
 
 
