@@ -10,7 +10,7 @@ ROS 2 workspace containing all packages for the **Tarsus** hexapod robot.
 | `tarsus_ik_bridge` | 🔲 Planned | Zenoh ↔ ROS 2 bridge for locomotion |
 | `tarsus_vision` | 🔲 Planned | Camera + ToF depth → PointCloud2 pipeline |
 | `tarsus_telemetry` | 🔲 Planned | Battery, IMU, servo state publisher |
-| `tarsus_description` | 🔲 Planned | URDF robot model |
+| `tarsus_description` | ✅ Spider v3 | URDF generated from the CAD; see [`tarsus_sim`](../tarsus_sim/README.md) for how to regenerate it |
 
 ## Prerequisites
 
