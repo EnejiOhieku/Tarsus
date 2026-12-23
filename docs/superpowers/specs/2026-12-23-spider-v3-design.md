@@ -23,7 +23,7 @@ battery slung underneath (loses ground clearance).
 
 ## Changed while building
 - **Head:** the hip brackets sweep the full height of the lower layer, so a nose between the front legs limits their inward
-  swing to about 15°. The head must stand on the upper deck instead (task 4, position to be agreed).
+  swing to about 15°. The head stands upright on the upper deck instead (agreed), top 30 mm above the lid.
 - **Antennas:** upright on the lid's rear corners; the tail is taken by the battery plug, switch and USB plug.
 - **Hips:** corners moved to (±32, ±53) mm, middles to ±55.5 mm. Body height is 54.2 mm.
 

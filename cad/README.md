@@ -14,21 +14,36 @@ everything in `exports/` is generated. Do not open and save these files with ano
 | `upper_body.sc` | board bay on the servo deck, rocker switch, USB opening | PETG, deck down |
 | `lid.sc` | removable lid, two antenna holes, hood over the USB port | PETG, top face down |
 | `battery_door.sc` | rear battery door, two M2 screws | PETG |
+| `head.sc` | A010 upright, camera cable groove up the back | PETG, on its base, light supports |
+| `camera_plate.sc` | replaceable OV2640 plate, 8.5 mm module and Ø7.6 lens **assumed** | PETG, front face down |
+| `a010_ref.sc` | A010 envelope, ears scaled from photos | not printed |
 | `mg90s_ref.sc`, `horn_ref.sc` | servo and horn envelopes for fit checks | not printed |
 | `body_assembly.sc` | body with hip servos, hip brackets and a 104 × 35 × 18 battery envelope | – |
+| `spider_assembly.sc` | whole robot, 18 revolute joints | – |
 | `leg_assembly.sc` | one leg, 3 revolute joints | – |
 
 **Joint range** (0 = femur level, shin vertical; + raises the femur / swings the foot outward), single leg only:
 coxa ±45°, femur ±90°, knee −60° to +90°, **and femur + knee ≥ −60°**, or the foot can hit the coxa.
-The body and neighbouring legs will reduce this.
+**On the robot, limit the coxa to ±30°.** Neighbouring legs then stay at least 12 mm apart in every checked femur and knee pose;
+at 45° toward each other they collide.
+
+**Sensor view:** the front legs enter the A010's view when they swing inward past 0° (about 6 % covered at 5°, 16 % at 15°).
+The camera always sees the front legs in the lower part of its image, below about 12° under the horizon.
+
+**Load (estimate, robot 820–855 g):** in a tripod gait the middle leg carries about half the weight. With the shin vertical the
+femur servo needs about 1.6 kg·cm at femur 45° and 1.8 at 35°, against roughly 2.0 kg·cm stall at 5.5 V. Prefer a gait with four or five feet down.
 
 **Assembly:** trim the single-arm horn to 9.5 mm from its axis to the tip. Fit M3 nuts in the femur before the servos.
 
 **Body axes:** z = 0 is the hip servo spline reference, y+ is forward, board centred on x = y = 0.
 Hip axes: corners (±32, ±53) with the legs at ±60° / ±120°, middles (±55.5, 0).
 
+**Head assembly:** fix the head to the upper deck with 2 × M3×8 from below *before* joining the bodies; the front pair (M3×10)
+goes through the head's feet into the lower body. A010: 2 × M2 through the ears, nuts behind. Its UART plug drops through the deck slot.
+The camera flex runs from the board up the back of the head: about 65 mm, so use a 75 mm or longer cable.
+
 **Body assembly:** M3 nuts in the six floor pockets → tilt each servo in, cable end first → M2 tab screws (a nut fits the
-relief at the cable end) → upper body, 4 × M3×10 from below and 4 × M3×8 inside the front and rear decks → board on 4 × M3×6 →
+relief at the cable end) → upper body, 4 × M3×10 from below and 2 × M3×8 inside the rear deck (the front pair holds the head) → board on 4 × M3×6 →
 lid, 4 × M3×10. Rocker switch cut-out 13.8 × 8.8 mm (KCD11 size); check its current rating. Antenna holes are Ø6.5 with one flat.
 
 **Check:** `python3 cad/scripts/check_leg.py <solidcraft-cli> femur_pitch 0 90 5`
