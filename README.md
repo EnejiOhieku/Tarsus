@@ -53,6 +53,7 @@ Tarsus/
 │   ├── tarsus_vision_firmware/   ← ESP-IDF (Vision ESP32-S3: camera + ToF)
 │   ├── tarsus_firmware/          ← Zephyr RTOS (Main ESP32-S3: IK + telemetry)
 │   ├── tarsus_ros/               ← ROS 2 workspace (all Tarsus packages)
+│   ├── tarsus_sim/               ← MuJoCo model and standing tests
 │   └── tarsus_lair/              ← Kivy cross-platform control app
 ├── electronics/
 │   └── tarsus_main_board/        ← KiCad 10 PCB project (Rev 3.0)
@@ -71,6 +72,7 @@ Tarsus/
 | `software/tarsus_vision_firmware` | [README](software/tarsus_vision_firmware/README.md) | ESP-IDF firmware for Vision ESP32-S3 |
 | `software/tarsus_firmware` | [README](software/tarsus_firmware/README.md) | Zephyr RTOS IK controller for Main ESP32-S3 |
 | `software/tarsus_ros` | [README](software/tarsus_ros/README.md) | ROS 2 packages: bringup, IK bridge, vision pipeline |
+| `software/tarsus_sim` | [README](software/tarsus_sim/README.md) | MuJoCo model, servo load and standing tests |
 | `software/tarsus_lair` | [README](software/tarsus_lair/README.md) | Kivy cross-platform robot control app |
 | `mechanics/` | [README](mechanics/README.md) | FreeCAD chassis, leg, and mount designs |
 

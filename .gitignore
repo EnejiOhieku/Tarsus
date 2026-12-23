@@ -62,3 +62,7 @@ electronics/**/reports/*.rpt
 
 # ── SolidCraft ─────────────────────────────────────────────────────────
 cad/*.sc.bak
+
+# ── MuJoCo sim ────────────────────────────────────────────────────────
+software/tarsus_sim/renders/*.gif
+software/tarsus_sim/__pycache__/
