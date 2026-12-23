@@ -45,7 +45,8 @@ class C:
     def _send(self, o):
         self.p.stdin.write(json.dumps(o) + "\n")
         self.p.stdin.flush()
-        r, _, _ = select.select([self.p.stdout], [], [], 1800)
+        r, _, _ = select.select([self.p.stdout], [], [],
+                                float(os.environ.get("TARSUS_RPC_TIMEOUT", "1800")))
         if not r:
             raise RuntimeError("timeout")
         raw = self.p.stdout.readline()

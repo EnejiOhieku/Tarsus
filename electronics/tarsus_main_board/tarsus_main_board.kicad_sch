@@ -6,11 +6,13 @@
 	(paper "A1")
 	(title_block
 		(title "Tarsus: 18-DOF Hexapod Robot Controller")
-		(date "2026-10-31")
+		(date "2026-12-18")
 		(rev "3.0")
-		(company "Antigravity Robotics")
-		(comment 1 "Dual ESP32-S3, BQ25887 2S charger, 18 servo channels")
-		(comment 2 "5.5 V servo buck, 3.3 V logic buck, 5 V ToF buck")
+		(company "LASUSTECH, Department of Mechatronics Engineering")
+		(comment 1 "Designed by: Eneji Peacemaker Ohieku, Matric No. 220407010011")
+		(comment 2 "B.Eng. Final Year Project, Lagos State University of Science and Technology")
+		(comment 3 "Autonomous Hexapod Robot for Gas Pipeline Inspection")
+		(comment 4 "Dual ESP32-S3, BQ25887 2S charger, 18 servos, 5.5 V / 3.3 V / 5 V buck rails")
 	)
 	(lib_symbols
 		(symbol "Battery_Management:BQ25887RGE"
