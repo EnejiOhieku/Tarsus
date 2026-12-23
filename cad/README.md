@@ -18,6 +18,7 @@ everything in `exports/` is generated. Do not open and save these files with ano
 | `camera_plate.sc` | replaceable OV2640 plate, 8.5 mm module and Ø7.6 lens **assumed** | PETG, front face down |
 | `a010_ref.sc` | A010 envelope, ears scaled from photos | not printed |
 | `mg92b_ref.sc` | MG92B envelope, **dimensions unverified** | not printed |
+| `main_board_ref.sc` | main board with components, imported from `electronics/tarsus_main_board/fabrication/tarsus_main_board.step`; rebuild it when the board changes | not printed |
 | `mg90s_ref.sc`, `horn_ref.sc` | servo and horn envelopes for fit checks | not printed |
 | `body_assembly.sc` | body with hip servos, hip brackets and a 104 × 35 × 18 battery envelope | – |
 | `spider_assembly.sc` | whole robot, 18 revolute joints | – |
