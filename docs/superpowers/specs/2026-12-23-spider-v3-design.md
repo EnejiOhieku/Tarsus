@@ -21,7 +21,14 @@ battery slung underneath (loses ground clearance).
 - **Feet:** slim TPU cap over the FSR 400, tail in a channel up the shin.
 - **Body:** about 50 mm tall, removable shaped lid, smooth edges.
 
+## Changed while building
+- **Head:** the hip brackets sweep the full height of the lower layer, so a nose between the front legs limits their inward
+  swing to about 15°. The head must stand on the upper deck instead (task 4, position to be agreed).
+- **Antennas:** upright on the lid's rear corners; the tail is taken by the battery plug, switch and USB plug.
+- **Hips:** corners moved to (±32, ±53) mm, middles to ±55.5 mm. Body height is 54.2 mm.
+
 ## Not confirmed
+- Rocker switch: KCD11-size cut-out assumed
 - OV2640 module size (8.5 mm square assumed) and cable length
 - A010 hole pitch 17.4 ± 0.5 mm and diameter (2.0 or 2.9 mm), scaled from photos → slotted holes; measure before printing
 - FSR 400 tail width: slot takes up to 8 mm
