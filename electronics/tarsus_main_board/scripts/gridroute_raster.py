@@ -24,7 +24,7 @@ import pcbnew
 
 PCB, DRC, OUT = sys.argv[1], sys.argv[2], sys.argv[3]
 RES = float(os.environ.get("GR_RES", "0.1"))  # mm per cell (GR_RES=0.05 for tight spots)
-EXCL = {"V_SERVO", "VBAT_SW_RAW", "BUCK_10A_SW", "CHG_SW", "CHG_SNS"}
+EXCL = {"V_SERVO", "BUCK_10A_SW", "CHG_SW", "CHG_SNS"}
 LAYERS = {"F.Cu": pcbnew.F_Cu, "B.Cu": pcbnew.B_Cu, "In2.Cu": pcbnew.In2_Cu}
 
 b = pcbnew.LoadBoard(PCB)

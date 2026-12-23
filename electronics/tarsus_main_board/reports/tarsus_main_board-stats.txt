@@ -1,6 +1,6 @@
 PCB statistics report
 =====================
-- Date: Wed 09 Dec 2026 01:07:33 PM WAT
+- Date: Wed 23 Dec 2026 10:02:07 PM WAT
 - Project: tarsus_main_board
 - Board name: tarsus_main_board
 
@@ -9,21 +9,21 @@ Board
 - Width: 86.0000 mm
 - Height: 68.0000 mm
 - Area: 5848.00 mm²
-- Front copper area: 3780.837 mm²
-- Back copper area: 4117.655 mm²
+- Front copper area: 3873.987 mm²
+- Back copper area: 4058.412 mm²
 - Min track clearance: 0.1499 mm
 - Min track width: 0.1500 mm
 - Min drill diameter: 0.3000 mm
 - Board stackup thickness: 1.6000 mm
 
-- Front footprint area: 3532.94 mm²
+- Front footprint area: 3609.121 mm²
 - Back footprint area: 375.327 mm²
-- Front component density: 60.41 %
+- Front component density: 61.72 %
 - Back component density: 6.42 %
 Pads
 ----
 - Through hole: 122
-- SMD: 559
+- SMD: 575
 - Connector: 0
 - NPTH: 8
 - Castellated: 0
@@ -31,7 +31,7 @@ Pads
 
 Vias
 ----
-- Through vias: 321
+- Through vias: 409
 - Blind vias: 0
 - Buried vias: 0
 - Micro vias: 0
@@ -42,19 +42,19 @@ Components
 |              | Front Side | Back Side | Total |
 |--------------|------------|-----------|-------|
 |THT:          |         26 |         0 |    26 |
-|SMD:          |        133 |         0 |   133 |
+|SMD:          |        141 |         0 |   141 |
 |Unspecified:  |          4 |         0 |     4 |
-|Total:        |        163 |         0 |   163 |
+|Total:        |        171 |         0 |   171 |
 
 Drill holes
 -----------
 
 | Count | Shape |    X Size |    Y Size | Plated | Via/Pad | Start Layer | Stop Layer |
 |-------|-------|-----------|-----------|--------|---------|-------------|------------|
-|   295 | Round | 0.3000 mm | 0.3000 mm |    PTH |     Via |        F.Cu |       B.Cu |
+|   399 | Round | 0.3000 mm | 0.3000 mm |    PTH |     Via |        F.Cu |       B.Cu |
 |    78 | Round | 1.0000 mm | 1.0000 mm |    PTH |     Pad |        F.Cu |       B.Cu |
 |    33 | Round | 0.3000 mm | 0.3000 mm |    PTH |     Pad |        F.Cu |       B.Cu |
-|    26 | Round | 0.4000 mm | 0.4000 mm |    PTH |     Via |        F.Cu |       B.Cu |
+|    10 | Round | 0.4000 mm | 0.4000 mm |    PTH |     Via |        F.Cu |       B.Cu |
 |     4 | Round | 3.2000 mm | 3.2000 mm |   NPTH |     Pad |        F.Cu |       B.Cu |
 |     3 | Round | 0.9500 mm | 0.9500 mm |    PTH |     Pad |        F.Cu |       B.Cu |
 |     2 | Round | 1.9000 mm | 1.9000 mm |    PTH |     Pad |        F.Cu |       B.Cu |
