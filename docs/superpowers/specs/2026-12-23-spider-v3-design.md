@@ -26,8 +26,10 @@ battery slung underneath (loses ground clearance).
   swing to about 15°. The head stands upright on the upper deck instead (agreed), top 30 mm above the lid.
 - **Antennas:** upright on the lid's rear corners; the tail is taken by the battery plug, switch and USB plug.
 - **Hips:** corners moved to (±32, ±53) mm, middles to ±55.5 mm. Body height is 54.2 mm.
+- **Servos:** the six femur-lift servos are MG92B at the owner's request; the other twelve stay MG90S.
 
 ## Not confirmed
+- MG92B height, tab position and hole spacing (see `cad/README.md`)
 - Rocker switch: KCD11-size cut-out assumed
 - OV2640 module size (8.5 mm square assumed) and cable length
 - A010 hole pitch 17.4 ± 0.5 mm and diameter (2.0 or 2.9 mm), scaled from photos → slotted holes; measure before printing

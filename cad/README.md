@@ -5,8 +5,8 @@ everything in `exports/` is generated. Do not open and save these files with ano
 
 | File | What it is | Print |
 |---|---|---|
-| `coxa.sc` | hip bracket, yaw axis to femur axis 30 mm | PETG, supports |
-| `femur.sc` | holds the femur and knee servos, 55 mm axis to axis | PETG, tab-plate side up |
+| `coxa.sc` | hip bracket, yaw axis to femur axis 30 mm; 2.75 mm wider on the idler side for the MG92B. Same part for all six legs | PETG, supports |
+| `femur.sc` | MG92B at the hip end (deeper pocket), MG90S at the knee, 55 mm axis to axis | PETG, tab-plate side up |
 | `tibia.sc` | shin, knee axis to ground 80 mm, FSR tail channel | PETG, supports |
 | `foot_cap.sc` | presses the FSR 400 through a Ø4.6 nub | TPU |
 | `idler_bush.sc` | pivot sleeve, 3 per leg, with M3×8 and an M3 nut | PETG |
@@ -17,6 +17,7 @@ everything in `exports/` is generated. Do not open and save these files with ano
 | `head.sc` | A010 upright, camera cable groove up the back | PETG, on its base, light supports |
 | `camera_plate.sc` | replaceable OV2640 plate, 8.5 mm module and Ø7.6 lens **assumed** | PETG, front face down |
 | `a010_ref.sc` | A010 envelope, ears scaled from photos | not printed |
+| `mg92b_ref.sc` | MG92B envelope, **dimensions unverified** | not printed |
 | `mg90s_ref.sc`, `horn_ref.sc` | servo and horn envelopes for fit checks | not printed |
 | `body_assembly.sc` | body with hip servos, hip brackets and a 104 × 35 × 18 battery envelope | – |
 | `spider_assembly.sc` | whole robot, 18 revolute joints | – |
@@ -24,14 +25,21 @@ everything in `exports/` is generated. Do not open and save these files with ano
 
 **Joint range** (0 = femur level, shin vertical; + raises the femur / swings the foot outward), single leg only:
 coxa ±45°, femur ±90°, knee −60° to +90°, **and femur + knee ≥ −60°**, or the foot can hit the coxa.
-**On the robot, limit the coxa to ±30°.** Neighbouring legs then stay at least 12 mm apart in every checked femur and knee pose;
+**On the robot, limit the coxa to ±30°.** Neighbouring legs then stay at least 11 mm apart in every checked femur and knee pose;
 at 45° toward each other they collide.
 
 **Sensor view:** the front legs enter the A010's view when they swing inward past 0° (about 6 % covered at 5°, 16 % at 15°).
 The camera always sees the front legs in the lower part of its image, below about 12° under the horizon.
 
-**Load (estimate, robot 820–855 g):** in a tripod gait the middle leg carries about half the weight. With the shin vertical the
-femur servo needs about 1.6 kg·cm at femur 45° and 1.8 at 35°, against roughly 2.0 kg·cm stall at 5.5 V. Prefer a gait with four or five feet down.
+**Servos:** 6 × MG92B (femur lift) and 12 × MG90S (hip yaw, knee).
+**Measure an MG92B before printing `coxa` and `femur`.** The model uses 35 mm total height with the shaft and 22.8 mm from the case
+bottom to the underside of the tabs, from a seller's table for the 360° version. If yours differ, set `lift_h` = total height − 0.29 and
+`lift_tab` = total height − tab height − 0.29 in *both* files. Hole spacing (27.5 mm) and spline position are assumed equal to the MG90S.
+Use the horn that comes with the MG92B; its spline may not match the MG90S.
+
+**Load (estimate, robot 830–870 g):** in a tripod gait the middle leg carries about half the weight. With the shin vertical the
+femur servo needs about 1.6–1.7 kg·cm at femur 45° and 1.9 at 35°, against roughly 3.3 kg·cm stall at 5.5 V (between the listed 3.1 at 5 V
+and 3.5 at 6 V). Keep the shin near vertical: the knee is still an MG90S.
 
 **Assembly:** trim the single-arm horn to 9.5 mm from its axis to the tip. Fit M3 nuts in the femur before the servos.
 

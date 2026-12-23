@@ -7,7 +7,7 @@ import json, pathlib, subprocess, sys
 CAD = pathlib.Path(__file__).resolve().parents[1]
 YAW = ['mg90s', 'idler_bush']                                   # stays with the body
 COXA = ['coxa', 'horn', 'horn (2)']
-FEMUR = ['femur', 'mg90s (2)', 'mg90s (3)', 'idler_bush (2)', 'idler_bush (3)']
+FEMUR = ['femur', 'mg92b', 'mg90s (2)', 'idler_bush (2)', 'idler_bush (3)']  # mg92b lifts the femur, mg90s (2) drives the knee
 TIBIA = ['tibia', 'horn (3)', 'foot_cap']
 MOVING = {'coxa_yaw': COXA + FEMUR + TIBIA, 'femur_pitch': FEMUR + TIBIA, 'knee_pitch': TIBIA}
 
