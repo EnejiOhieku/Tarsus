@@ -18,11 +18,11 @@ Tarsus is an 18-DOF hexapod robot designed from scratch: 3D-printed body, custom
 |:---|:---|:---|
 | [CAD](cad/README.md) | v1 design complete, 18 joints, exports ready | Measure an MG92B servo, then print one test leg |
 | [Main board](electronics/tarsus_main_board/README.md) | Rev 1.0 routed. DRC 0, ERC 0 errors | [Checks before ordering](electronics/tarsus_main_board/README.md#before-you-order) |
-| [Simulation](software/tarsus_sim/README.md) | Stands, walks and turns in MuJoCo (open loop, flat floor) | Replace assumed masses with measured ones |
-| [Main firmware](software/tarsus_firmware/README.md) | Scaffold: builds, does not move servos | Port the gait and leg kinematics from the simulation |
-| [Vision firmware](software/tarsus_vision_firmware/README.md) | Scaffold: camera, depth and link are stubs | Camera capture |
-| [ROS 2 workspace](software/tarsus_ros/README.md) | Robot model and launch files | Link to the main firmware |
-| [Control app](software/tarsus_lair/README.md) | Screen layout only | Connect to the robot |
+| [Simulation](software/tarsus_sim/README.md) | A simulated robot with video, depth, IMU and foot contacts, driven over ROS 2 or from the app | Replace assumed masses with measured ones |
+| [Main firmware](software/tarsus_firmware/README.md) | Complete in software: gaits, balance, safety, ROS 2. Never run on hardware | [Board bring-up](docs/bring-up.md) |
+| [Vision firmware](software/tarsus_vision_firmware/README.md) | Complete in software: video, depth, obstacle distance. Never run on hardware | Check the depth sensor's data format |
+| [ROS 2 workspace](software/tarsus_ros/README.md) | Robot model, messages, depth in metres, teleop | Try with the real robot |
+| [Control app](software/tarsus_lair/README.md) | Drives the simulated robot from a computer. Android build never tried | Build for a phone |
 
 ## Try it without hardware
 
@@ -31,6 +31,14 @@ The simulation needs only Python:
 ```bash
 pip install mujoco numpy
 python3 software/tarsus_sim/walk.py --view
+```
+
+To drive a complete simulated robot from the app, with its camera and depth sensor:
+
+```bash
+pip install pillow cffi -r software/tarsus_lair/requirements.txt     # also needs gcc
+python3 software/tarsus_lair/main.py &
+python3 software/tarsus_sim/robot.py
 ```
 
 See [Getting started](docs/getting-started.md) for every other tool.
@@ -53,10 +61,11 @@ See [Getting started](docs/getting-started.md) for every other tool.
 cad/            current mechanical design (v1), SolidCraft
 electronics/    tarsus_main_board, KiCad 10
 software/
+  tarsus_core/              kinematics, gait, safety and messages in C, shared by the firmwares and the simulation
   tarsus_firmware/          main MCU, Zephyr
   tarsus_vision_firmware/   vision MCU, ESP-IDF
   tarsus_ros/               ROS 2 workspace
-  tarsus_sim/               MuJoCo model, leg kinematics, gait
+  tarsus_sim/               MuJoCo model and simulated robot
   tarsus_lair/              Kivy control app
 docs/           guides, plus dated specs and plans
 mechanics/      earlier prototype design, kept for reference only

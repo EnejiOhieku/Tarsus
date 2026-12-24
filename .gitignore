@@ -75,7 +75,4 @@ software/tarsus_sim/__pycache__/
 # ── Test builds ───────────────────────────────────────────────────────
 build_native/
 **/.pytest_cache/
-software/tarsus_vision_firmware/managed_components/
-software/tarsus_vision_firmware/dependencies.lock
-software/tarsus_vision_firmware/sdkconfig
 software/tarsus_vision_firmware/sdkconfig.old

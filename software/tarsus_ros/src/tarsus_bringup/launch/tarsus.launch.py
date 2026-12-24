@@ -1,55 +1,33 @@
+"""The laptop's side of Tarsus. The robot, real or simulated, joins by itself.
+
+    ros2 launch tarsus_bringup tarsus.launch.py                  Zenoh router, robot model, depth in metres, RViz
+    ros2 launch tarsus_bringup tarsus.launch.py router:=false    when Lair or something else is the router
+    ros2 launch tarsus_bringup tarsus.launch.py rviz:=false
+
+Every terminal needs RMW_IMPLEMENTATION=rmw_zenoh_cpp. This file sets it for the nodes it starts.
 """
-Tarsus top-level bringup launch file.
-
-Usage:
-    ros2 launch tarsus_bringup tarsus.launch.py
-
-Nodes:
-    - robot_state_publisher: URDF joint state visualization and tf tree
-    - tarsus_ik_bridge    : Zenoh <-> ROS 2 bridge for locomotion commands (planned)
-    - tarsus_vision       : Vision pipeline (camera + ToF depth -> PointCloud2) (planned)
-    - tarsus_telemetry    : Battery, IMU, servo state publisher (planned)
-"""
-
+import os
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, LogInfo
+from launch.actions import DeclareLaunchArgument, SetEnvironmentVariable
+from launch.conditions import IfCondition
 from launch.substitutions import Command, LaunchConfiguration, PathJoinSubstitution
 from launch_ros.actions import Node
+from launch_ros.parameter_descriptions import ParameterValue
 from launch_ros.substitutions import FindPackageShare
 
 
 def generate_launch_description():
-    pkg_description_share = FindPackageShare(package="tarsus_description").find("tarsus_description")
-    default_model_path = PathJoinSubstitution([pkg_description_share, "urdf", "tarsus.urdf.xacro"])
-
-    # Launch arguments
-    use_sim_time_arg = DeclareLaunchArgument(
-        "use_sim_time",
-        default_value="false",
-        description="Use simulation (Gazebo) clock",
-    )
-    model_arg = DeclareLaunchArgument(
-        name="model",
-        default_value=default_model_path,
-        description="Absolute path to robot urdf.xacro file",
-    )
-
-    robot_description = Command(["xacro ", LaunchConfiguration("model")])
-
-    robot_state_publisher_node = Node(
-        package="robot_state_publisher",
-        executable="robot_state_publisher",
-        name="robot_state_publisher",
-        output="screen",
-        parameters=[{
-            "robot_description": robot_description,
-            "use_sim_time": LaunchConfiguration("use_sim_time"),
-        }],
-    )
-
+    on = lambda name: IfCondition(LaunchConfiguration(name))
+    model = PathJoinSubstitution([FindPackageShare('tarsus_description'), 'urdf', 'tarsus.urdf.xacro'])
+    # ROS's router ignores the multicast search that the robot and Lair use to find it, unless told otherwise
+    override = ';'.join(filter(None, [os.environ.get('ZENOH_CONFIG_OVERRIDE'), 'scouting/multicast/enabled=true']))
     return LaunchDescription([
-        use_sim_time_arg,
-        model_arg,
-        LogInfo(msg="🦀 Tarsus bringup — launching robot nodes..."),
-        robot_state_publisher_node,
+        DeclareLaunchArgument('router', default_value='true', description='Start a Zenoh router here'),
+        DeclareLaunchArgument('depth', default_value='true', description='Turn depth into metres and points'),
+        DeclareLaunchArgument('rviz', default_value='true', description='Open RViz'),
+        SetEnvironmentVariable('RMW_IMPLEMENTATION', 'rmw_zenoh_cpp'),
+        Node(package='rmw_zenoh_cpp', executable='rmw_zenohd', condition=on('router'), additional_env={'ZENOH_CONFIG_OVERRIDE': override}, output='screen'),
+        Node(package='robot_state_publisher', executable='robot_state_publisher', parameters=[{'robot_description': ParameterValue(Command(['xacro ', model]), value_type=str)}]),
+        Node(package='tarsus_depth', executable='depth', condition=on('depth'), output='screen'),
+        Node(package='rviz2', executable='rviz2', condition=on('rviz'), arguments=['-d', PathJoinSubstitution([FindPackageShare('tarsus_bringup'), 'rviz', 'tarsus.rviz'])]),
     ])

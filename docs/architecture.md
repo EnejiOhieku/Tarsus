@@ -16,27 +16,28 @@ flowchart LR
         TOF["Depth sensor"] -->|UART| VIS
     end
     RT["Zenoh router<br/>in the app or on the laptop"]
-    MAIN <-.->|"planned: Wi-Fi"| RT
-    VIS -.->|"planned: Wi-Fi"| RT
+    MAIN <-.->|"Wi-Fi"| RT
+    VIS -.->|"Wi-Fi"| RT
     RT <-.-> ROS["ROS 2 laptop"]
     RT <-.-> APP["Tarsus Lair app"]
 ```
 
-Solid lines are wired on the board. Dotted lines are planned.
+Solid lines are wired on the board. Dotted lines are Wi-Fi.
 
 ## What exists today
 
 | Function | State |
 |:---|:---|
-| Leg kinematics and tripod gait | Working in simulation: [`gait.py`](../software/tarsus_sim/gait.py) |
+| Kinematics, three gaits, balance, safety | [`tarsus_core`](../software/tarsus_core/README.md), tested in simulation |
 | Robot model for ROS 2 and MuJoCo | Working, generated from the CAD |
-| Servo output, IMU, foot sensors | Wired on the board, no driver code yet |
-| Camera, depth sensor, link between MCUs | Wired on the board, stubs only |
-| ROS 2 link, app link | Not started |
+| Servo output, IMU, foot sensors, camera, depth sensor, link between MCUs | Drivers written and built, **never run on hardware** |
+| ROS 2 link | Both firmwares tested against ROS 2 as Linux programs |
+| App | Drives the simulated robot from a computer. Never built for a phone |
+| Simulated robot | Runs `tarsus_core` in MuJoCo, looks like the robot on the network |
 
-## Planned software design
+## Software design
 
-The [software design](superpowers/specs/2026-12-24-software-design.md) covers robot modes, who may command the robot, safety limits, messages and build order. Check its status before building on it. Its main ideas:
+The [software design](superpowers/specs/2026-12-24-software-design.md) covers robot modes, who may command the robot, safety limits and messages. Its main ideas:
 
 - Kinematics, gait, stabilisation and safety run on the main MCU, so the robot can stop without a network.
 - Teleop, the app and a later neural network send body-level commands. None can command a joint.
@@ -48,7 +49,7 @@ The [software design](superpowers/specs/2026-12-24-software-design.md) covers ro
 
 These hold in the CAD, simulation and ROS model. New code should follow them.
 
-- **Body frame:** +Y forward, +X right, +Z up. This differs from the usual ROS convention of +X forward.
+- **Body frame:** +Y forward, +X right, +Z up. This differs from the usual ROS convention of +X forward. ROS messages use the frame `base_forward`, which has +X forward. Only `tc_msgs.c` converts.
 - **Leg order:** `rf rm rr lf lm lr` (right front, middle, rear, then left).
 - **Joint order in a leg:** `coxa femur tibia`. ROS joints are named `joint_<segment>_<leg>`, for example `joint_femur_rf`.
 - **Zero pose:** femur level, shin vertical. Positive femur raises the knee. Positive tibia swings the foot outward.
@@ -63,4 +64,4 @@ These hold in the CAD, simulation and ROS model. New code should follow them.
 | Tibia | -60° to +90° |
 | Femur + tibia | at least -60°, or the foot can hit the coxa |
 
-The MuJoCo model does not enforce the last rule. `gait.py` does.
+The MuJoCo model does not enforce the last rule. `tarsus_core` and `gait.py` do.

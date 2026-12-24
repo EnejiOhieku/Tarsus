@@ -14,11 +14,11 @@ def free_port():
 
 
 class Router:
-    def __init__(s, port): s.port = port; s.start()
+    def __init__(s, port, search=False): s.port, s.extra = port, ';scouting/multicast/enabled=true' if search else ''; s.start()
     def start(s):
         from ament_index_python.packages import get_package_prefix
         exe = pathlib.Path(get_package_prefix('rmw_zenoh_cpp')) / 'lib/rmw_zenoh_cpp/rmw_zenohd'
-        s.p = subprocess.Popen([str(exe)], env={**os.environ, 'ZENOH_CONFIG_OVERRIDE': f'listen/endpoints=["tcp/0.0.0.0:{s.port}"]'}, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        s.p = subprocess.Popen([str(exe)], env={**os.environ, 'ZENOH_CONFIG_OVERRIDE': f'listen/endpoints=["tcp/0.0.0.0:{s.port}"]{s.extra}'}, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         end = time.time() + 10
         while time.time() < end:
             try: socket.create_connection(('127.0.0.1', s.port), .2).close(); return

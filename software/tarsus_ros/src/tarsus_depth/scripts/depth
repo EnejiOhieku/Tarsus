@@ -1,0 +1,67 @@
+#!/usr/bin/env python3
+"""Raw depth bytes to metres.
+
+in:  /depth/image_raw    8UC1, value x depth.unit_mm = distance along the view direction. 0 and 255: no distance
+out: /depth/image        32FC1, metres, NaN where unknown
+     /depth/camera_info  a distortion-free lens, from fov_h and fov_v
+     /depth/points       PointCloud2 in depth_optical_frame, only the known points
+"""
+import math
+import numpy as np
+import rclpy
+from rcl_interfaces.srv import GetParameters
+from rclpy.executors import ExternalShutdownException
+from rclpy.node import Node
+from rclpy.qos import qos_profile_sensor_data
+from sensor_msgs.msg import CameraInfo, Image, PointCloud2, PointField
+
+
+def metres(data, rows, cols, unit_mm):
+    raw = np.frombuffer(data, np.uint8).reshape(rows, cols); z = raw.astype(np.float32) * (unit_mm / 1000); z[(raw == 0) | (raw == 255)] = np.nan; return z
+
+
+def lens(rows, cols, fov_h, fov_v):
+    """fx, fy, cx, cy for angles in degrees"""
+    return cols / 2 / math.tan(math.radians(fov_h) / 2), rows / 2 / math.tan(math.radians(fov_v) / 2), (cols - 1) / 2, (rows - 1) / 2
+
+
+def points(z, fx, fy, cx, cy):
+    """N x 3, optical frame: +Z ahead, +X right, +Y down"""
+    v, u = np.nonzero(np.isfinite(z)); d = z[v, u]; return np.stack([(u - cx) / fx * d, (v - cy) / fy * d, d], 1).astype(np.float32)
+
+
+class Depth(Node):
+    def __init__(s):
+        super().__init__('tarsus_depth')
+        s.declare_parameter('fov_h', 70.0); s.declare_parameter('fov_v', 60.0)      # A010, from Sipeed
+        s.declare_parameter('unit_mm', 9.0)                                         # used until the robot answers
+        s.unit = s.get_parameter('unit_mm').value
+        s.image, s.info, s.cloud = (s.create_publisher(c, t, 5) for c, t in ((Image, 'depth/image'), (CameraInfo, 'depth/camera_info'), (PointCloud2, 'depth/points')))
+        s.create_subscription(Image, 'depth/image_raw', s.convert, qos_profile_sensor_data)
+        s.robot = s.create_client(GetParameters, '/tarsus_vision/get_parameters'); s.create_timer(2.0, s.ask); s.ask()
+
+    def ask(s):
+        """the scale is a setting of the robot, and may change"""
+        if s.robot.service_is_ready(): s.robot.call_async(GetParameters.Request(names=['depth.unit_mm'])).add_done_callback(s.answer)
+
+    def answer(s, f):
+        r = f.result()
+        if r and r.values and r.values[0].integer_value > 0: s.unit = float(r.values[0].integer_value)
+
+    def convert(s, m):
+        if m.encoding != '8UC1' or len(m.data) != m.height * m.width: s.get_logger().warning('unexpected image format', throttle_duration_sec=5); return
+        z = metres(bytes(m.data), m.height, m.width, s.unit); k = lens(m.height, m.width, s.get_parameter('fov_h').value, s.get_parameter('fov_v').value); fx, fy, cx, cy = k
+        s.image.publish(Image(header=m.header, height=m.height, width=m.width, encoding='32FC1', step=4 * m.width, data=z.tobytes()))
+        s.info.publish(CameraInfo(header=m.header, height=m.height, width=m.width, distortion_model='plumb_bob', d=[0.0] * 5, k=[fx, 0., cx, 0., fy, cy, 0., 0., 1.], r=[1., 0., 0., 0., 1., 0., 0., 0., 1.], p=[fx, 0., cx, 0., 0., fy, cy, 0., 0., 0., 1., 0.]))
+        if s.cloud.get_subscription_count():
+            p = points(z, *k); f = [PointField(name=n, offset=4 * i, datatype=PointField.FLOAT32, count=1) for i, n in enumerate('xyz')]
+            s.cloud.publish(PointCloud2(header=m.header, height=1, width=len(p), fields=f, point_step=12, row_step=12 * len(p), is_dense=True, data=p.tobytes()))
+
+
+def main():
+    rclpy.init(); n = Depth()
+    try: rclpy.spin(n)
+    except (KeyboardInterrupt, ExternalShutdownException): pass
+
+
+if __name__ == '__main__': main()

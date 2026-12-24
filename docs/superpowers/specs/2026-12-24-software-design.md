@@ -161,7 +161,7 @@ stateDiagram-v2
 6. Ownership never returns by itself. The operator must arm again. Calling `sit` on a seated robot switches it off and releases control.
 7. The ROS side is one source. If teleop and a policy both publish, the user must choose between them, for example with `twist_mux`.
 
-`teleop_twist_keyboard` publishes only on key presses by default. Run it with a `repeat_rate` above 5 Hz, or rule 4 stops the robot.
+`teleop_twist_keyboard` publishes once per key press, so rule 4 stops the robot between presses. `tarsus_bringup` has a `teleop` that sends all the time a key is held.
 
 **Stop timing.** The stop takes 300 ms to detect, then the speed ramp at 0.5 m/s², then the step fade. In `gait.py` the fade is half a cycle,
 which is 0.6 s for a 1.2 s cycle and misses the target. **The fade is therefore capped at 0.4 s.** At 0.12 m/s that is
@@ -301,7 +301,7 @@ Kivy, for desktop and Android, in `software/tarsus_lair`.
 - **See:** video, depth, battery, tilt, foot loads, mode, owner, and why the robot last stopped.
 - **Settings:** built from each node's parameter list, so new firmware parameters appear without an app update.
 - Commands go at 20 Hz while the app is the owner, with zero velocity when the joystick is released. Closing the app or losing focus calls `stop`.
-- Networking sits behind one small interface: the `eclipse-zenoh` Python package on desktop, the Zenoh Kotlin library through `pyjnius` on Android.
+- Networking sits behind one small interface: the `eclipse-zenoh` Python package, on Android too, where it is compiled from source.
 - On Android the router needs a foreground service and a multicast lock.
 
 Tested on a computer: one Python process in router mode passed a 50 kB message between two clients and answered a query. **Not tested on a phone.**
@@ -381,3 +381,11 @@ Left to the builder: filter type, thread stack sizes, exact parameter defaults i
 - **Centre of mass:** the support check assumes it is at the body centre.
 - **Hotspots may block multicast.** That is why the gateway address is tried first.
 - **Stop ramp, wave and ripple stability, stabilisation gains:** need simulation, then hardware.
+
+## Changed while building
+
+- **Android uses the same Python Zenoh package** as the desktop, compiled by python-for-android, instead of the Kotlin library. One code path, but not yet built.
+- **A second `sit` while seated switches the servos off** and gives up control.
+- **Own legs:** in simulation the front legs reach the depth image when the robot turns, at most 99 mm away and never in the middle fifth. Pixels closer than 120 mm therefore count as an obstacle only in the middle.
+- **ROS's stock router does not answer the search for a router.** The launch file turns that on.
+- **`router` command on both USB consoles**, for networks where searching does not work.

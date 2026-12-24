@@ -21,7 +21,7 @@ It runs the firmware's own C code (`../tarsus_core`) for walking, balance, safet
 
 ```bash
 pip install mujoco numpy pillow cffi eclipse-zenoh     # and gcc
-ros2 run rmw_zenoh_cpp rmw_zenohd                      # a router; Lair can be one instead
+ros2 launch tarsus_bringup tarsus.launch.py            # a router and RViz; or start Lair, which can be the router
 python3 robot.py                # in a room with four boxes. --world flat, --slope 5
 python3 robot.py --view         # with a window
 python3 robot.py --volts 6.9    # as if the battery were nearly empty
@@ -42,7 +42,7 @@ Then drive it like the robot, see the [firmware README](../tarsus_firmware/READM
 | Check | Shows |
 |:---|:---|
 | `pytest test_core_walk.py -n auto` | Every gait within 10 % of the commanded speed, level within 1° on a 5° slope, stops for boxes and when commands or vision stop |
-| `pytest test_ros_robot.py` | Real ROS 2 drives it. Set `SIM_PYTHON` if MuJoCo is in another Python |
+| `pytest test_ros_robot.py test_ros_tools.py` | Real ROS 2, the launch file and teleop drive it. Set `SIM_PYTHON` if MuJoCo is in another Python |
 
 ## Files
 

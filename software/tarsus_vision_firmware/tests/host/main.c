@@ -1,4 +1,4 @@
-/* vision_host <ip:port>: sends 40 kB "pictures" at camera.fps and depth frames at depth.fps. Both carry a counter. */
+/* vision_host <ip:port | search>: sends 40 kB "pictures" at camera.fps and depth frames at depth.fps. Both carry a counter. */
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
@@ -32,13 +32,14 @@ static void *depth_task(void *arg)
 int main(int argc, char **argv)
 {
     const char *const routers[] = {argc > 1 ? argv[1] : "127.0.0.1:7447"};
+    const bool search = argc > 1 && !strcmp(argv[1], "search");
     pthread_t t;
     vision_node_init();
     vision_on_change = changed;
     pthread_create(&t, NULL, depth_task, NULL);
     for (uint32_t i = 0;;) {
         if (!up) {
-            if (!vision_node_connect(routers, 1, false)) { usleep(200000); continue; }
+            if (!vision_node_connect(routers, search ? 0 : 1, search)) { usleep(200000); continue; }
             puts("connected"); fflush(stdout);
             up = true;
         }

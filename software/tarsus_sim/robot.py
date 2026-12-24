@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A simulated Tarsus on the network. Teleop, Lair, RViz and your own nodes connect to it as to the real robot.
 
-    ros2 run rmw_zenoh_cpp rmw_zenohd &         a router, or start Lair, which can be one
+    ros2 launch tarsus_bringup tarsus.launch.py     a router, RViz and more; or start Lair, which can be the router
     python3 robot.py                            boxes to walk up to; --world flat, --slope 5
     python3 robot.py --view                     with a window
     python3 robot.py --volts 6.9                as if the battery were nearly empty

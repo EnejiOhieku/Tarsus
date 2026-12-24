@@ -55,3 +55,9 @@ def test_router_restart(w):
     w.router.stop(); time.sleep(1.5); w.router.start(); w.d.count.clear()
     w.d.spin(until=lambda: w.d.count.get(VIDEO, 0) > 5 and w.d.count.get(DEPTH, 0) > 5, timeout=20)
     assert w.log.read_text().count('connected') == 2
+
+
+def test_finds_a_router_by_itself(tmp_path):
+    port = free_port(); r = Router(port, search=True); log = tmp_path / 'log'; p = subprocess.Popen([EXE, 'search'], stdout=open(log, 'w'), stderr=subprocess.STDOUT); end = time.time() + 10
+    while time.time() < end and 'connected' not in log.read_text(): time.sleep(.1)
+    p.kill(); r.stop(); assert 'connected' in log.read_text()
