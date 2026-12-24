@@ -1,0 +1,57 @@
+"""The network half of the vision firmware, as a Linux program, against real ROS 2 Lyrical.
+
+    cmake -S software/tarsus_vision_firmware/tests/host -B build_native && cmake --build build_native -j
+    VISION_HOST=build_native/vision_host pytest software/tarsus_vision_firmware/tests
+"""
+import os, pathlib, subprocess, sys, time
+import pytest
+pytest.importorskip('rclpy')
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / 'tarsus_firmware/tests'))
+from ros_robot import Driver, Router, free_port
+from sensor_msgs.msg import CompressedImage, Image
+from rcl_interfaces.srv import ListParameters
+
+EXE = os.environ.get('VISION_HOST')
+pytestmark = pytest.mark.skipif(not EXE, reason='set VISION_HOST to the host build')
+VIDEO, DEPTH, NODE = '/camera/image/compressed', '/depth/image_raw', '/tarsus_vision'
+
+
+@pytest.fixture(scope='module')
+def w(tmp_path_factory):
+    class World: pass
+    x = World(); port = free_port(); x.router = Router(port); x.d = Driver(port); x.log = tmp_path_factory.mktemp('v') / 'log'
+    x.d.listen(CompressedImage, VIDEO); x.d.listen(Image, DEPTH)
+    x.p = subprocess.Popen([EXE, f'127.0.0.1:{port}'], stdout=open(x.log, 'w'), stderr=subprocess.STDOUT)
+    x.d.spin(until=lambda: VIDEO in x.d.last and DEPTH in x.d.last); yield x
+    assert x.p.poll() is None, 'the program crashed'; x.p.kill(); x.d.close(); x.router.stop()
+
+
+def test_streams_arrive_whole(w):
+    v, z = w.d.last[VIDEO], w.d.last[DEPTH]; b = bytes(v.data); i = (b[2] - 14) % 256
+    assert v.format == 'jpeg' and v.header.frame_id == 'camera_optical_frame' and abs(v.header.stamp.sec - time.time()) < 3
+    assert b == b'\xff\xd8' + bytes((k * 7 + i) % 256 for k in range(2, 40000))
+    assert (z.height, z.width, z.step, z.encoding, z.header.frame_id) == (100, 100, 100, '8UC1', 'depth_optical_frame') and len(z.data) == 10000 and len(set(z.data)) == 1
+    w.d.count.clear(); w.d.spin(4); assert w.d.count[VIDEO] > 48 and w.d.count[DEPTH] > 48      # 15 per second
+
+
+def test_parameters(w):
+    names = w.d.call(ListParameters, NODE + '/list_parameters').result.names
+    assert {'camera.size', 'camera.quality', 'depth.binning', 'obstacle.min_pixels', 'net.router'} <= set(names)
+    assert w.d.get('depth.unit_mm', NODE).integer_value == 9
+    assert w.d.set('camera.fps', 5, NODE).successful and w.d.set('depth.enabled', False, NODE).successful
+    w.d.spin(.5); w.d.count.clear(); w.d.spin(3); assert 12 <= w.d.count[VIDEO] <= 17 and DEPTH not in w.d.count
+    assert w.d.set('camera.fps', 15, NODE).successful and w.d.set('depth.enabled', True, NODE).successful
+    r = w.d.set('depth.binning', 3, NODE); assert not r.successful and r.reason
+    assert w.d.set('camera.size', 'SVGA', NODE).successful or w.d.set('camera.size', '800x600', NODE).successful
+    assert 'changed 1' in w.log.read_text()
+
+
+def test_ros2_tools_see_the_node(w):
+    r = subprocess.run(['ros2', 'topic', 'info', DEPTH, '--no-daemon', '--spin-time', '3', '--verbose'], capture_output=True, text=True, timeout=30).stdout
+    assert 'sensor_msgs/msg/Image' in r and 'Node name: tarsus_vision' in r
+
+
+def test_router_restart(w):
+    w.router.stop(); time.sleep(1.5); w.router.start(); w.d.count.clear()
+    w.d.spin(until=lambda: w.d.count.get(VIDEO, 0) > 5 and w.d.count.get(DEPTH, 0) > 5, timeout=20)
+    assert w.log.read_text().count('connected') == 2
