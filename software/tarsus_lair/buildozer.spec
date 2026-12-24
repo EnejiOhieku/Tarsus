@@ -3,25 +3,25 @@ title = Tarsus Lair
 package.name = tarsuslair
 package.domain = com.enejiohieku.tarsus
 source.dir = .
-source.include_exts = py,png,jpg,kv,atlas,json
-version = 0.1.0
-requirements = python3,kivy==2.3.0,kivymd
+source.include_exts = py,png,kv,ttf,txt
+source.exclude_dirs = tests, tests_ros, p4a_recipes, bin
+version = 0.4.0
+requirements = python3,kivy==2.3.1,pyjnius,eclipse-zenoh
+icon.filename = %(source.dir)s/icon.png
+android.presplash_lottie = %(source.dir)s/splash.json
+android.presplash_color = #212B31
 orientation = landscape
 fullscreen = 0
+
+services = Router:router_service.py:foreground
+android.permissions = INTERNET, ACCESS_NETWORK_STATE, ACCESS_WIFI_STATE, CHANGE_WIFI_MULTICAST_STATE, WAKE_LOCK, FOREGROUND_SERVICE, POST_NOTIFICATIONS
+android.minapi = 26
+android.api = 33
+android.archs = arm64-v8a
+# Rust packages need python-for-android's newer recipes, and rustup on this computer
+p4a.branch = develop
+p4a.local_recipes = ./p4a_recipes
 
 [buildozer]
 log_level = 2
 warn_on_root = 1
-
-[android]
-android.minapi = 26
-android.sdk = 33
-android.ndk = 25b
-android.permissions = INTERNET, ACCESS_NETWORK_STATE, CAMERA
-android.archs = arm64-v8a, armeabi-v7a
-
-[ios]
-ios.kivy_ios_url = https://github.com/kivy/kivy-ios
-ios.kivy_ios_branch = master
-ios.ios_deploy_url = https://github.com/phonegap/ios-deploy
-ios.ios_deploy_branch = 1.10.0

@@ -1,0 +1,67 @@
+#!/usr/bin/env python3
+"""Drive Tarsus from the keyboard.
+
+    r  servos on and stand up        w s  forward, back      a d  left, right
+    f  sit down (again: servos off)  q e  turn left, right   space  stop (then r to go on)
+
+    1 hello   2 bow   3 wiggle  4 push-ups  5 spider threat     Emotes, while it stands still.
+    6 ripple  7 hula  8 twist   9 stomp     0 the whole dance   Moving or space ends one.
+
+Hold a key to move. Commands go out 20 times a second and end shortly after you let go.
+"""
+import select, sys, termios, threading, time, tty
+import rclpy
+from geometry_msgs.msg import Twist
+from rclpy.node import Node
+from std_srvs.srv import Trigger
+from tarsus_msgs.srv import Emote
+
+MOVES = {'w': (1, 0, 0), 's': (-1, 0, 0), 'a': (0, 1, 0), 'd': (0, -1, 0), 'q': (0, 0, 1), 'e': (0, 0, -1)}
+EMOTES = dict(zip('1234567890', ('hello', 'bow', 'wiggle', 'pushups', 'threat', 'ripple', 'hula', 'twist', 'stomp', 'dance')))
+FIRST, REPEAT = 0.7, 0.2        # s a key counts as held: terminals wait up to 0.66 s before the first repeat, then send 10 or more a second
+
+
+class Teleop(Node):
+    def __init__(s):
+        super().__init__('tarsus_teleop'); s.declare_parameter('speed', 0.08); s.declare_parameter('turn', 0.5)
+        s.pub = s.create_publisher(Twist, 'cmd_vel', 1); s.calls = {k: s.create_client(Trigger, f'tarsus/{k}') for k in ('arm', 'stand', 'sit', 'stop')}; s.calls['emote'] = s.create_client(Emote, 'tarsus/emote')
+        s.move, s.key, s.until, s.sending = (0, 0, 0), '', 0.0, False; s.create_timer(.05, s.send)
+
+    def send(s):
+        """silent until the first move, so that several tools can be open at once"""
+        if not s.sending: return
+        if time.monotonic() > s.until: s.move, s.key = (0, 0, 0), ''
+        v, w = s.get_parameter('speed').value, s.get_parameter('turn').value; m = Twist(); m.linear.x, m.linear.y, m.angular.z = float(s.move[0] * v), float(s.move[1] * v), float(s.move[2] * w); s.pub.publish(m)
+
+    def press(s, k):
+        if k in MOVES: s.until = time.monotonic() + (REPEAT if k == s.key else FIRST); s.move, s.key, s.sending = MOVES[k], k, True
+        elif k == ' ': s.move, s.key, s.sending = (0, 0, 0), '', False; s.ask('stop')
+        elif k == 'r': s.ask('arm', then='stand')
+        elif k == 'f': s.move, s.key, s.sending = (0, 0, 0), '', False; s.ask('sit')
+        elif k in EMOTES: s.move, s.key = (0, 0, 0), ''; s.ask('emote', request=Emote.Request(name=EMOTES[k]))
+
+    def ask(s, what, then=None, request=None):
+        c = s.calls[what]
+        if not c.service_is_ready(): print('\rno robot: is the Zenoh router running?\r'); return
+        def done(f): r = f.result(); print(f'\r{what}: {r.message}\r'); then and r.success and s.ask(then)
+        c.call_async(request or Trigger.Request()).add_done_callback(done)
+
+
+def main():
+    rclpy.init(); n = Teleop(); print(__doc__); old = termios.tcgetattr(sys.stdin)
+    threading.Thread(target=lambda: rclpy.spin(n), daemon=True).start()
+    try:
+        tty.setcbreak(sys.stdin)
+        while rclpy.ok():
+            if select.select([sys.stdin], [], [], .2)[0]:
+                k = sys.stdin.read(1)
+                if not k: break
+                n.press(k.lower())
+    except KeyboardInterrupt: pass
+    finally:
+        termios.tcsetattr(sys.stdin, termios.TCSADRAIN, old)
+        if n.sending: n.move = (0, 0, 0); n.until = 0; time.sleep(.2)
+        rclpy.try_shutdown()
+
+
+if __name__ == '__main__': main()

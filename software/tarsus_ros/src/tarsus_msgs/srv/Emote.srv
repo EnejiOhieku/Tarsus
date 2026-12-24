@@ -1,0 +1,6 @@
+# Play a short move on the spot. The robot must be standing, and under your control.
+# hello, bow, wiggle, pushups, threat, ripple, hula, twist, stomp or dance. Empty: end the one playing.
+string name
+---
+bool success    # accepted. It starts once the robot stands still and level, see RobotStatus.emote
+string message

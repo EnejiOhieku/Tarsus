@@ -1,0 +1,392 @@
+# Colours are the robot's own: slate shell, orange legs, light steel shins. Red is only for Stop and faults.
+#:import dp kivy.metrics.dp
+#:set SHELL (.216, .278, .310, 1)
+#:set DEEP (.129, .169, .192, 1)
+#:set AMBER (1, .478, .102, 1)
+#:set STEEL (.812, .847, .863, 1)
+#:set RED (.776, .157, .157, 1)
+
+<Label>:
+    font_name: 'B612'
+    color: STEEL
+
+<Text@Label>:
+    font_size: '14sp'
+    text_size: self.width, None
+    size_hint_y: None
+    height: self.texture_size[1]
+    halign: 'left'
+
+<Press>:
+    font_size: '15sp'
+    canvas.before:
+        Color:
+            rgba: [c * (.8 if self.state == 'down' else 1) for c in self.fill[:3]] + [1 if not self.disabled else .4]
+        RoundedRectangle:
+            pos: self.pos
+            size: self.size
+            radius: [dp(6)]
+
+<Tab>:
+    size_hint_x: None
+    width: self.texture_size[0] + dp(28)
+    fill: AMBER if app.page == self.page else SHELL
+    color: DEEP if app.page == self.page else STEEL
+
+<Emote@Press>:
+    font_size: '18sp'
+    disabled: not app.steering
+    fill: AMBER if app.emote and app.emote == __import__('pilot').EMOTES.get(self.text) else SHELL
+    color: DEEP if app.emote and app.emote == __import__('pilot').EMOTES.get(self.text) else STEEL
+    on_release: app.play(self.text)
+
+<Stick>:
+    canvas:
+        Color:
+            rgba: SHELL
+        RoundedRectangle:
+            pos: (self.x, self.center_y - dp(30)) if self.sideways_only else (self.center_x - min(self.size) / 2, self.center_y - min(self.size) / 2)
+            size: (self.width, dp(60)) if self.sideways_only else (min(self.size), min(self.size))
+            radius: [dp(30) if self.sideways_only else min(self.size) / 2]
+        Color:
+            rgba: AMBER if self.enabled else (.36, .43, .47, 1)
+        Ellipse:
+            pos: self.center_x + self.x_ * self.reach() - dp(26), self.center_y + self.y_ * self.reach() - dp(26)
+            size: dp(52), dp(52)
+
+<Setting>:
+    size_hint_y: None
+    height: max(dp(58), words.height + dp(18))
+    padding: 0, dp(6)
+    BoxLayout:
+        id: words
+        padding: 0, 0, dp(16), 0
+        orientation: 'vertical'
+        size_hint_y: None
+        height: self.minimum_height
+        pos_hint: {'center_y': .5}
+        Text:
+            text: root.name
+            bold: True
+        Text:
+            text: root.text + ('. ' + root.limits if root.limits else '')
+            font_size: '13sp'
+            color: .62, .68, .71, 1
+        Text:
+            text: root.note
+            font_size: '13sp'
+            color: AMBER
+            height: self.texture_size[1] if root.note else 0
+    Switch:
+        size_hint_x: None
+        width: dp(180) if root.kind == 'switch' else 0
+        opacity: 1 if root.kind == 'switch' else 0
+        disabled: root.kind != 'switch'
+        active: root.on
+        on_active: root.kind == 'switch' and self.active != root.p.value and root.apply(self.active)
+    Spinner:
+        size_hint: None, None
+        size: dp(180) if root.kind == 'choice' else 0, dp(42)
+        pos_hint: {'center_y': .5}
+        opacity: 1 if root.kind == 'choice' else 0
+        disabled: root.kind != 'choice'
+        text: root.value if root.kind == 'choice' else ''
+        values: root.choices
+        background_normal: ''
+        background_color: SHELL
+        on_text: root.kind == 'choice' and self.text and root.apply(self.text)
+    TextInput:
+        size_hint: None, None
+        size: dp(180) if root.kind == 'text' else 0, dp(42)
+        pos_hint: {'center_y': .5}
+        opacity: 1 if root.kind == 'text' else 0
+        disabled: root.kind != 'text'
+        text: root.value
+        multiline: False
+        write_tab: False
+        font_name: 'B612'
+        background_normal: ''
+        background_active: ''
+        background_color: SHELL
+        foreground_color: STEEL
+        cursor_color: AMBER
+        padding: dp(10), dp(11)
+        on_text_validate: root.apply(self.text)
+        on_focus: self.focus or root.kind != 'text' or root.apply(self.text)
+
+<Lair>:
+    orientation: 'vertical'
+    padding: dp(10)
+    spacing: dp(10)
+    canvas.before:
+        Color:
+            rgba: DEEP
+        Rectangle:
+            pos: self.pos
+            size: self.size
+
+    BoxLayout:
+        size_hint_y: None
+        height: dp(52)
+        spacing: dp(8)
+        Tab:
+            text: 'Drive'
+            page: 'drive'
+            on_release: app.page = 'drive'
+        Tab:
+            text: 'Emotes'
+            page: 'emotes'
+            on_release: app.page = 'emotes'
+        Tab:
+            text: 'Robot settings'
+            page: 'tarsus'
+            on_release: app.open_settings_page('tarsus')
+        Tab:
+            text: 'Camera and depth'
+            page: 'tarsus_vision'
+            on_release: app.open_settings_page('tarsus_vision')
+        Tab:
+            text: 'Connection'
+            page: 'connection'
+            on_release: app.open_settings_page('connection')
+        Label:
+            text: app.message
+            color: AMBER
+            font_size: '14sp'
+            text_size: self.size
+            shorten: True
+            halign: 'right'
+            valign: 'middle'
+            padding: dp(10), 0
+        Label:
+            text: app.battery
+            size_hint_x: None
+            width: dp(64)
+            bold: True
+            color: AMBER if app.low else STEEL
+        Press:
+            id: stop
+            text: 'Stop'
+            fill: RED
+            color: 1, 1, 1, 1
+            bold: True
+            font_size: '20sp'
+            size_hint_x: None
+            width: dp(170)
+            on_press: app.stop_robot()
+
+    FloatLayout:
+        BoxLayout:
+            id: drive
+            spacing: dp(10)
+            pos_hint: {'x': 0 if app.page == 'drive' else 5, 'y': 0}
+            BoxLayout:
+                orientation: 'vertical'
+                size_hint_x: None
+                width: dp(210)
+                spacing: dp(8)
+                Text:
+                    text: app.headline
+                    font_size: '24sp'
+                    bold: True
+                    color: (1, .45, .4, 1) if app.alarm else STEEL
+                Text:
+                    text: app.detail
+                    color: AMBER if app.blocked or app.low else (.7, .75, .78, 1)
+                RobotView:
+                    id: robot
+                Stick:
+                    id: move
+                    enabled: app.steering
+                    size_hint_y: None
+                    height: min(dp(190), root.height * .36)
+            FloatLayout:
+                canvas.before:
+                    Color:
+                        rgba: .09, .12, .14, 1
+                    Rectangle:
+                        pos: self.pos
+                        size: self.size
+                Image:
+                    texture: app.video
+                    opacity: 1 if app.video else 0
+                    fit_mode: 'contain'
+                    pos_hint: {'x': 0, 'y': 0}
+                Label:
+                    text: '' if app.video else ('Waiting for video' if app.connected else app.where)
+                    text_size: self.width - dp(40), None
+                    halign: 'center'
+                    pos_hint: {'x': 0, 'y': 0}
+                Image:
+                    id: depth
+                    texture: app.depth
+                    opacity: 1 if app.depth and app.depth_on else 0
+                    fit_mode: 'contain'
+                    size_hint: None, None
+                    size: [min(dp(150), self.parent.width * .3 if self.parent else dp(150))] * 2
+                    pos_hint: {'right': 1, 'top': 1}
+            BoxLayout:
+                orientation: 'vertical'
+                size_hint_x: None
+                width: dp(210)
+                spacing: dp(8)
+                Press:
+                    text: app.action_text or 'Wait'
+                    disabled: not app.action
+                    fill: AMBER
+                    color: DEEP
+                    bold: True
+                    font_size: '17sp'
+                    size_hint_y: None
+                    height: dp(54)
+                    on_release: app.ask(app.action)
+                Press:
+                    text: 'Switch servos off'
+                    disabled: app.action != 'stand' or app.headline != 'Seated'
+                    size_hint_y: None
+                    height: dp(42)
+                    on_release: app.ask('sit')
+                Text:
+                    text: 'Gait'
+                Spinner:
+                    text: app.gait
+                    values: list(__import__('pilot').GAITS)
+                    size_hint_y: None
+                    height: dp(42)
+                    background_normal: ''
+                    background_color: SHELL
+                    on_text: app.set_gait(self.text)
+                Text:
+                    text: 'Body height %d mm' % height.value
+                Slider:
+                    id: height
+                    min: 50
+                    max: 100
+                    value: 66
+                    size_hint_y: None
+                    height: dp(36)
+                    cursor_size: dp(26), dp(26)
+                    value_track: True
+                    value_track_color: AMBER
+                    on_touch_move: self.collide_point(*args[1].pos) and app.set_height(self.value)
+                    on_touch_up: self.collide_point(*args[1].pos) and app.set_height(self.value)
+                Press:
+                    text: 'Hide depth' if app.depth_on else 'Show depth'
+                    size_hint_y: None
+                    height: dp(42)
+                    on_release: app.depth_on = not app.depth_on
+                Widget:
+                Text:
+                    text: 'Turn'
+                Stick:
+                    id: turn
+                    sideways_only: True
+                    enabled: app.steering
+                    size_hint_y: None
+                    height: dp(64)
+
+        BoxLayout:
+            orientation: 'vertical'
+            spacing: dp(8)
+            pos_hint: {'x': 0 if app.page in ('tarsus', 'tarsus_vision') else 5, 'y': 0}
+            Text:
+                id: settings_note
+            ScrollView:
+                id: scroll
+                bar_width: dp(6)
+                BoxLayout:
+                    id: settings
+                    orientation: 'vertical'
+                    size_hint_y: None
+                    height: self.minimum_height
+                    padding: 0, 0, dp(16), 0
+
+        BoxLayout:
+            orientation: 'vertical'
+            spacing: dp(12)
+            padding: 0, dp(6)
+            pos_hint: {'x': 0 if app.page == 'emotes' else 5, 'y': 0}
+            Text:
+                text: 'Give the robot half a metre on each side. Tap the same one again to end it early.' if app.steering else 'The robot must be standing, and under your control. Use the orange button on the Drive page.'
+            GridLayout:
+                id: emotes
+                cols: 5
+                spacing: dp(10)
+                Emote:
+                    text: 'Wave hello'
+                Emote:
+                    text: 'Bow'
+                Emote:
+                    text: 'Wiggle'
+                Emote:
+                    text: 'Push-ups'
+                Emote:
+                    text: 'Spider threat'
+                Emote:
+                    text: 'Leg ripple'
+                Emote:
+                    text: 'Hula'
+                Emote:
+                    text: 'Twist'
+                Emote:
+                    text: 'Stomp'
+                Emote:
+                    text: 'Full dance'
+
+        BoxLayout:
+            orientation: 'vertical'
+            spacing: dp(12)
+            padding: 0, dp(6)
+            pos_hint: {'x': 0 if app.page == 'connection' else 5, 'y': 0}
+            Text:
+                text: app.where + ('. Linked with ' + app.links if app.links else '')
+                font_size: '20sp'
+                bold: True
+            Text:
+                text: 'The robot connects to this app, so no laptop is needed. If a laptop or another device on this Wi-Fi is a router too, they link up and share the robot. If the robot does not find the app, connect the robot by USB and type the router command from its README, or make this phone the Wi-Fi hotspot.'
+            BoxLayout:
+                size_hint_y: None
+                height: dp(44)
+                Label:
+                    text: 'Link with other routers on this Wi-Fi'
+                    text_size: self.size
+                    valign: 'middle'
+                Switch:
+                    size_hint_x: None
+                    width: dp(140)
+                    active: app.joining
+                    on_active: self.active != app.joining and app.use_router(router.text, self.active)
+            Text:
+                text: 'Router on another network, or one that is not found by itself'
+            BoxLayout:
+                size_hint_y: None
+                height: dp(44)
+                spacing: dp(10)
+                TextInput:
+                    id: router
+                    text: app.router_text
+                    hint_text: 'For example 192.168.1.5:7447'
+                    multiline: False
+                    font_name: 'B612'
+                    background_normal: ''
+                    background_active: ''
+                    background_color: SHELL
+                    foreground_color: STEEL
+                    hint_text_color: .6, .66, .7, 1
+                    cursor_color: AMBER
+                    padding: dp(10), dp(12)
+                    on_text_validate: app.use_router(self.text)
+                Press:
+                    text: 'Connect'
+                    fill: AMBER
+                    color: DEEP
+                    bold: True
+                    size_hint_x: None
+                    width: dp(140)
+                    on_release: app.use_router(router.text)
+            Text:
+                text: 'Anyone on this Wi-Fi can drive the robot. Use a network with a password that only you know.'
+                color: AMBER
+            Text:
+                text: 'Keyboard: W A S D to walk, Q and E to turn, space to stop.'
+            Widget:

@@ -1,0 +1,276 @@
+diff --git a/zenbedded_transport/Kconfig b/zenbedded_transport/Kconfig
+index 9462ba4..cd2dc4b 100644
+--- a/zenbedded_transport/Kconfig
++++ b/zenbedded_transport/Kconfig
+@@ -177,6 +177,22 @@ config ZENBEDDED_MAX_SUBSCRIBERS
+     help
+       Maximum number of concurrent subscribers supported by the transport pool.
+ 
++config ZENBEDDED_MAX_SERVICES
++    int "Maximum Number of Service Servers"
++    depends on ZENBEDDED_TIER_1 && ZENOH_PICO_QUERYABLE
++    default 4
++    range 1 64
++    help
++      Maximum number of concurrent ROS 2 service servers supported by the transport pool.
++
++config ZENBEDDED_MAX_RESPONSE_SIZE
++    int "Maximum Service Response Size"
++    depends on ZENBEDDED_TIER_1 && ZENOH_PICO_QUERYABLE
++    default 4096
++    range 64 65536
++    help
++      Size in bytes of the buffer shared by all service responses.
++
+ config ZENBEDDED_TIER1_MAX_RX_BUFFER_SIZE
+     int "Tier 1 Maximum RX Buffer Size"
+     depends on ZENBEDDED_TIER_1
+diff --git a/zenbedded_transport/include/zenbedded_transport/rihs_ledger.h b/zenbedded_transport/include/zenbedded_transport/rihs_ledger.h
+index c5a728a..cc0b565 100644
+--- a/zenbedded_transport/include/zenbedded_transport/rihs_ledger.h
++++ b/zenbedded_transport/include/zenbedded_transport/rihs_ledger.h
+@@ -34,6 +34,9 @@ static const zenbedded_rihs_mapping_t RIHS_LEDGER[] = {
+   {"sensor_msgs::msg::dds_::Imu_",
+    "RIHS01_7d9a00ff131080897a5ec7e26e315954b8eae3353c3f995c55faf71574000b5b"}};
+ 
++// An application may define this to add its own message and service types.
++extern const char * zenbedded_app_rihs_hash(const char * type_name) __attribute__((weak));
++
+ static inline const char * zenbedded_get_rihs_hash(const char * type_name)
+ {
+   if (type_name == NULL)
+@@ -48,7 +51,7 @@ static inline const char * zenbedded_get_rihs_hash(const char * type_name)
+       return RIHS_LEDGER[i].rihs_hash;
+     }
+   }
+-  return NULL;
++  return zenbedded_app_rihs_hash ? zenbedded_app_rihs_hash(type_name) : NULL;
+ }
+ 
+ #endif  // ZENBEDDED_TRANSPORT__RIHS_LEDGER_H_
+diff --git a/zenbedded_transport/include/zenbedded_transport/zenoh_transport.h b/zenbedded_transport/include/zenbedded_transport/zenoh_transport.h
+index a35683b..abc089b 100644
+--- a/zenbedded_transport/include/zenbedded_transport/zenoh_transport.h
++++ b/zenbedded_transport/include/zenbedded_transport/zenoh_transport.h
+@@ -15,6 +15,7 @@
+ #ifndef ZENBEDDED_TRANSPORT__ZENOH_TRANSPORT_H_
+ #define ZENBEDDED_TRANSPORT__ZENOH_TRANSPORT_H_
+ 
++#include <stdbool.h>
+ #include <stddef.h>
+ #include <stdint.h>
+ 
+@@ -117,6 +118,36 @@ extern "C"
+    */
+   int zenbedded_transport_undeclare_subscriber(zenbedded_sub_t sub);
+ 
++  /**
++   * @brief Whether the session is open. After a lost connection this turns false for good: call
++   * zenbedded_transport_destroy() and start again.
++   */
++  bool zenbedded_transport_is_alive(void);
++
++  typedef struct zenbedded_srv_s * zenbedded_srv_t;
++
++  /**
++   * @brief Answers one service request.
++   *
++   * @param request CDR request.
++   * @param response Buffer for the CDR response.
++   * @return Length of the response, or 0 to send none.
++   */
++  typedef size_t (*zenbedded_service_cb_t)(
++    const uint8_t * request, size_t request_size, uint8_t * response, size_t response_capacity,
++    void * user_data);
++
++  /**
++   * @brief Declares a ROS 2 service server (Tier 1), built on a Zenoh queryable.
++   *
++   * @param service_name E.g. "tarsus/arm".
++   * @param type_name E.g. "std_srvs::srv::dds_::Trigger_".
++   * @return Opaque handle, or NULL on failure.
++   */
++  zenbedded_srv_t zenbedded_transport_declare_service(
++    const char * service_name, const char * type_name, zenbedded_service_cb_t callback,
++    void * user_data);
++
+ #ifdef __cplusplus
+ }
+ #endif
+diff --git a/zenbedded_transport/src/zenoh_transport.c b/zenbedded_transport/src/zenoh_transport.c
+index 496c326..821ad11 100644
+--- a/zenbedded_transport/src/zenoh_transport.c
++++ b/zenbedded_transport/src/zenoh_transport.c
+@@ -115,6 +115,21 @@ struct zenbedded_sub_s
+ #endif
+ };
+ 
++#if defined(CONFIG_ZENBEDDED_TIER_1) && defined(CONFIG_ZENOH_PICO_QUERYABLE)
++#define ZENBEDDED_SERVICES 1
++struct zenbedded_srv_s
++{
++  bool in_use;
++  z_owned_queryable_t z_queryable;
++  zenbedded_service_cb_t user_cb;
++  void * user_data;
++  char service_keyexpr[TOPIC_KEYEXPR_MAX_LEN];
++  z_owned_liveliness_token_t lv_token;
++  char lv_keyexpr[LV_KEYEXPR_MAX_LEN];
++};
++static struct zenbedded_srv_s srv_pool[CONFIG_ZENBEDDED_MAX_SERVICES] = {0};
++#endif
++
+ static struct zenbedded_pub_s pub_pool[MAX_PUBLISHERS] = {0};
+ static struct zenbedded_sub_s sub_pool[MAX_SUBSCRIBERS] = {0};
+ 
+@@ -327,6 +342,18 @@ void zenbedded_transport_destroy(void)
+     }
+   }
+ 
++#if defined(ZENBEDDED_SERVICES)
++  for (int i = 0; i < CONFIG_ZENBEDDED_MAX_SERVICES; i++)
++  {
++    if (srv_pool[i].in_use)
++    {
++      z_liveliness_undeclare_token(z_move(srv_pool[i].lv_token));
++      z_undeclare_queryable(z_queryable_move(&srv_pool[i].z_queryable));
++      srv_pool[i].in_use = false;
++    }
++  }
++#endif
++
+ #if defined(CONFIG_ZENBEDDED_TIER_1)
+   z_liveliness_undeclare_token(z_move(node_lv_token));
+ #endif
+@@ -603,3 +630,131 @@ zenbedded_sub_t zenbedded_transport_declare_subscriber(
+   LOG_INF("Declared subscriber: %s", sub->topic_keyexpr);
+   return sub;
+ }
++
++bool zenbedded_transport_is_alive(void)
++{
++  if (!is_initialized || z_session_is_closed(z_session_loan(&z_session)))
++  {
++    return false;
++  }
++  // When the router closes the connection, zenoh-pico's read task ends at once, but the session
++  // stays "open" until the router's lease expires, which is 60 s for rmw_zenohd.
++  const _z_transport_t * tp = &_Z_RC_IN_VAL(z_session_loan(&z_session))->_tp;
++  return tp->_type != _Z_TRANSPORT_UNICAST_TYPE || tp->_transport._unicast._common._read_task_running;
++}
++
++#if defined(ZENBEDDED_SERVICES)
++static void internal_query_handler(z_loaned_query_t * query, void * arg)
++{
++  struct zenbedded_srv_s * srv = (struct zenbedded_srv_s *)arg;
++  // Queries arrive one at a time from the session's read task.
++  static uint8_t request[CONFIG_ZENBEDDED_TIER1_MAX_RX_BUFFER_SIZE];
++  static uint8_t response[CONFIG_ZENBEDDED_MAX_RESPONSE_SIZE];
++  rmw_zenoh_attachment_t attachment;
++
++  const z_loaned_bytes_t * payload = z_query_payload(query);
++  const z_loaned_bytes_t * tag = z_query_attachment(query);
++  size_t len = payload ? z_bytes_len(payload) : 0;
++  if (!srv->in_use || len == 0 || len > sizeof(request) || !tag || z_bytes_len(tag) != sizeof(attachment))
++  {
++    LOG_WRN("Ignored a malformed request on %s", srv->service_keyexpr);
++    return;
++  }
++  z_bytes_reader_t reader = z_bytes_get_reader(payload);
++  z_bytes_reader_read(&reader, request, len);
++  reader = z_bytes_get_reader(tag);
++  z_bytes_reader_read(&reader, (uint8_t *)&attachment, sizeof(attachment));
++
++  size_t size = srv->user_cb(request, len, response, sizeof(response), srv->user_data);
++  if (size == 0 || size > sizeof(response))
++  {
++    return;
++  }
++
++  // The reply carries the client's sequence number and GID back.
++  struct timespec tv;
++  clock_gettime(CLOCK_REALTIME, &tv);
++  attachment.timestamp_ns = (int64_t)tv.tv_sec * 1000000000LL + tv.tv_nsec;
++
++  z_owned_bytes_t z_attachment, z_payload;
++  z_bytes_from_static_buf(&z_attachment, (const uint8_t *)&attachment, sizeof(attachment));
++  z_bytes_from_static_buf(&z_payload, response, size);
++  z_query_reply_options_t options;
++  z_query_reply_options_default(&options);
++  options.attachment = z_bytes_move(&z_attachment);
++  z_query_reply(query, z_query_keyexpr(query), z_bytes_move(&z_payload), &options);
++}
++
++zenbedded_srv_t zenbedded_transport_declare_service(
++  const char * service_name, const char * type_name, zenbedded_service_cb_t callback,
++  void * user_data)
++{
++  const char * type_hash = zenbedded_get_rihs_hash(type_name);
++  if (type_hash == NULL || callback == NULL)
++  {
++    LOG_ERR("Service declaration failed: unknown type '%s'", type_name ? type_name : "");
++    return NULL;
++  }
++  k_mutex_lock(&transport_mutex, K_FOREVER);
++  struct zenbedded_srv_s * srv = NULL;
++  int index = 0;
++  for (; is_initialized && index < CONFIG_ZENBEDDED_MAX_SERVICES; index++)
++  {
++    if (!srv_pool[index].in_use)
++    {
++      srv = &srv_pool[index];
++      break;
++    }
++  }
++  if (!srv)
++  {
++    k_mutex_unlock(&transport_mutex);
++    LOG_ERR("Service declaration failed: no session, or pool exhausted");
++    return NULL;
++  }
++  srv->user_cb = callback;
++  srv->user_data = user_data;
++
++  const char * clean = (service_name[0] == '/') ? service_name + 1 : service_name;
++  snprintf(
++    srv->service_keyexpr, sizeof(srv->service_keyexpr), "%u/%s/%s/%s", current_domain_id, clean,
++    type_name, type_hash);
++  z_view_keyexpr_t ke;
++  z_view_keyexpr_from_str_unchecked(&ke, srv->service_keyexpr);
++
++  z_owned_closure_query_t closure;
++  z_closure_query(&closure, internal_query_handler, NULL, srv);
++  z_queryable_options_t options;
++  z_queryable_options_default(&options);
++  options.complete = true;
++  srv->in_use = true;
++  if (
++    z_declare_queryable(
++      z_session_loan(&z_session), &srv->z_queryable, z_view_keyexpr_loan(&ke),
++      z_closure_query_move(&closure), &options) != Z_OK)
++  {
++    srv->in_use = false;
++    k_mutex_unlock(&transport_mutex);
++    return NULL;
++  }
++
++  char mangled[CONFIG_ZENBEDDED_MAX_TOPIC_NAME_LEN];
++  mangle_topic(mangled, sizeof(mangled), clean);
++  z_id_t zid = z_info_zid(z_session_loan(&z_session));
++  char zid_text[33];
++  for (int i = 0; i < 16; i++)
++  {
++    snprintf(&zid_text[2 * i], 3, "%02x", zid.id[i]);
++  }
++  snprintf(
++    srv->lv_keyexpr, sizeof(srv->lv_keyexpr), "@ros2_lv/%u/%s/0/%d/SS/%%/%%/%s/%%%s/%s/%s/::,10:,:,:,,",
++    current_domain_id, zid_text, 100 + index, current_node_name, mangled, type_name, type_hash);
++  z_view_keyexpr_t lv_ke;
++  z_view_keyexpr_from_str(&lv_ke, srv->lv_keyexpr);
++  z_liveliness_declare_token(
++    z_session_loan(&z_session), &srv->lv_token, z_view_keyexpr_loan(&lv_ke), NULL);
++  k_mutex_unlock(&transport_mutex);
++  LOG_INF("Declared service: %s", srv->service_keyexpr);
++  return srv;
++}
++#endif

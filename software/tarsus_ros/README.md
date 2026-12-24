@@ -5,9 +5,12 @@ ROS 2 workspace for Tarsus.
 | Package | State | What it does |
 |:---|:---|:---|
 | `tarsus_description` | Working | Robot model generated from the CAD, and an RViz launch file |
-| `tarsus_bringup` | Basic | Starts `robot_state_publisher` |
+| `tarsus_msgs` | Working | `BodyCommand`, `FootLoads`, `RobotStatus`, `Emote` |
+| `tarsus_depth` | Working | Raw depth to metres and a point cloud |
+| `tarsus_slam` | Works in simulation | Odometry, a level scan from the depth image, and settings for slam_toolbox |
+| `tarsus_bringup` | Working | Launch files with router, model, depth, RViz and mapping; `teleop` for the keyboard |
 
-Packages that talk to the robot are planned in the [software architecture spec](../../docs/superpowers/specs/2026-12-23-software-architecture-design.md) (draft).
+All of it was tested with the [simulated robot](../tarsus_sim/README.md#the-simulated-robot), never with the real one.
 
 ## Build and run
 
@@ -18,14 +21,61 @@ rosdep install --from-paths src --ignore-src -r -y
 colcon build --symlink-install
 source install/setup.bash
 ros2 launch tarsus_description view_robot.launch.py    # RViz with joint sliders
-ros2 launch tarsus_bringup tarsus.launch.py            # model only, no window
 ```
+
+With the robot, real or simulated. Set the first line in every terminal:
+
+```bash
+export RMW_IMPLEMENTATION=rmw_zenoh_cpp
+ros2 launch tarsus_bringup tarsus.launch.py            # rviz:=false for no window. Lair may run too: the two routers link
+ros2 run tarsus_bringup teleop
+```
+
+## Emotes
+
+`hello`, `bow`, `wiggle`, `pushups`, `threat`, `ripple`, `hula`, `twist`, `stomp`, and the 34 s `dance`. Number keys in `teleop`, the Emotes page in the app, or:
+
+```bash
+ros2 service call /tarsus/emote tarsus_msgs/srv/Emote "{name: hula}"      # an empty name ends it
+```
+
+- The robot must be standing, and the one who asks must be in control. It first gets level at its normal height.
+- Walking, stop, sitting, an empty battery or a lost IMU ends an emote within about half a second, by way of the normal stance. A low battery refuses new ones.
+- `RobotStatus.emote` names the one playing.
+- Tested in simulation only: tilt up to 13°, busiest servo at about half of stall torque, nothing but feet on the floor. Try them on a real robot one at a time, with room around it and a hand near the power switch.
+
+## Map a room
+
+```bash
+ros2 launch tarsus_bringup slam.launch.py              # everything above, plus SLAM and a map in RViz
+ros2 run tarsus_bringup teleop                         # second terminal: stand up, then drive slowly
+ros2 run nav2_map_server map_saver_cli -f my_room      # when the map looks good
+```
+
+No robot? `python3 ../tarsus_sim/robot.py --world room` has walls and boxes to map.
+
+| Topic or transform | What it is |
+|:---|:---|
+| `/odom`, `odom` to `base_footprint` | Where the robot thinks it is: its commanded speed and the gyro. It cannot see its feet slip |
+| `/scan` | One level line of distances, from the depth image, with the robot's tilt and its own legs taken out |
+| `/map`, `map` to `odom` | slam_toolbox's map, and its correction of the odometry |
+
+- It sees 70° and 2 m, so stay near walls and furniture. In a large empty space only odometry is left.
+- Things lower than 4 cm or higher than 20 cm are not mapped: `min_height` and `max_height` of `tarsus_scan`.
+- Start standing still for a few seconds, so that it can measure the gyro's drift.
+- SLAM only watches. It never moves the robot.
+
+**Tested in simulation only:** in five drives around a 2.6 × 2.8 m room, every wall cell in the map was within 8 cm of a real wall, and SLAM's position was at most about 6 cm off. The simulated feet hardly slip and the sensor noise is assumed, so expect worse from the real robot.
+
+## Control it from your own code
+
+A learned policy subscribes to `/imu`, `/joint_states`, `/foot_loads` and `/tarsus/status`, and publishes `tarsus_msgs/BodyCommand` on `/tarsus/body_command`. It chooses speed, posture and gait; the robot works out the joints and keeps its own limits.
 
 The build was checked on ROS 2 Lyrical.
 
 ## Things to know
 
-- **+Y is forward**, as in the CAD. ROS tools usually expect +X forward.
+- **+Y is forward** in `base_link`, as in the CAD. `base_forward` is the same point with +X forward, and all commands and telemetry use it.
 - Joints are named `joint_<segment>_<leg>`, for example `joint_coxa_rf`.
 - `tarsus.urdf`, `cad_properties.xacro` and `meshes/visual` are generated. Edit `tarsus.urdf.xacro` or the CAD, then follow [After a CAD change](../../docs/development.md#after-a-cad-change).
 - `meshes/collision` and a few files in `meshes/visual` come from the earlier prototype design. The current model does not use them.

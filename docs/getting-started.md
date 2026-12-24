@@ -9,13 +9,13 @@ cd Tarsus
 
 | To work on | You need |
 |:---|:---|
-| Simulation | Python 3, `mujoco`, `numpy` (`pillow` to save pictures) |
+| Simulation | Python 3, `mujoco`, `numpy`. For the simulated robot also gcc, `pillow`, `cffi`, `eclipse-zenoh` |
 | CAD | SolidCraft **0.25.1**, no other version |
 | Main board | KiCad 10 |
 | Main firmware | Zephyr with `west`, and the Zephyr SDK |
-| Vision firmware | ESP-IDF 5.2 or newer |
-| ROS 2 | ROS 2 with `colcon`, `xacro`, `rviz2`, `joint_state_publisher_gui` |
-| App | Python 3, Kivy, KivyMD |
+| Vision firmware | ESP-IDF 5.4 or newer |
+| ROS 2 | ROS 2 Lyrical with `rmw_zenoh_cpp`, `colcon`, `xacro`, `rviz2`, `joint_state_publisher_gui` |
+| App | Python 3, `kivy`, `eclipse-zenoh` |
 
 ## Simulation
 
@@ -28,6 +28,8 @@ python3 software/tarsus_sim/walk.py --view    # watch it walk
 
 The first two end with `All checks passed`.
 
+For a robot you can drive, see [the simulated robot](../software/tarsus_sim/README.md#the-simulated-robot).
+
 ## Main firmware
 
 `west` puts its workspace in the folder **above** the project, so Zephyr is downloaded into `software/`. Git ignores it. The download is several gigabytes.
@@ -37,6 +39,8 @@ cd software/tarsus_firmware
 unset ZEPHYR_BASE        # otherwise west uses a workspace you already have
 west init -l .
 west update
+west patch apply         # ROS services for Zenbedded; the build fails without it
+west blobs fetch hal_espressif      # Wi-Fi
 west packages pip --install
 west build -b esp32s3_devkitc/esp32s3/procpu .
 west flash               # board connected, USB switch set to the main MCU
@@ -47,6 +51,7 @@ If you already have a Zephyr workspace, skip `init` and `update` and run `west b
 ## Vision firmware
 
 ```bash
+git submodule update --init              # zenoh-pico
 cd software/tarsus_vision_firmware
 idf.py set-target esp32s3
 idf.py build
@@ -64,7 +69,14 @@ rosdep install --from-paths src --ignore-src -r -y
 colcon build --symlink-install
 source install/setup.bash
 ros2 launch tarsus_description view_robot.launch.py    # RViz with joint sliders
+
+export RMW_IMPLEMENTATION=rmw_zenoh_cpp                # in every terminal that talks to the robot
+ros2 launch tarsus_bringup tarsus.launch.py            # router, model, depth, RViz
+ros2 launch tarsus_bringup slam.launch.py              # the same, and maps the room while you drive
+ros2 run tarsus_bringup teleop                         # drive
 ```
+
+The messages must match the robot's exactly, so use ROS 2 **Lyrical**. Other releases may give some standard messages another type hash.
 
 ## Main board
 
@@ -92,7 +104,8 @@ python3 main.py
 
 | Part | Checked | Not checked |
 |:---|:---|:---|
-| Simulation | Both check scripts pass with MuJoCo 3.13.0 | |
-| Main firmware | Builds with Zephyr 4.4.2 | The pinned Zephyr 4.1.0, and flashing |
-| ROS 2 | Workspace builds from clean on ROS 2 Lyrical | Opening RViz; Jazzy and Humble |
-| Vision firmware, app | | Building or running them |
+| Simulation | Both check scripts, and the simulated robot with ROS 2 and the app, MuJoCo 4.2.0 | The `--view` window of `robot.py` |
+| Main firmware | Builds with Zephyr 4.4.2; tested with ROS 2 Lyrical as a Linux program | Flashing, and everything on the board |
+| ROS 2 | Workspace builds on ROS 2 Lyrical; launch files, depth, teleop, RViz and mapping work with the simulated robot | Mapping with real sensors; Jazzy and Humble |
+| Vision firmware | Builds with ESP-IDF 5.5.7; network half tested with ROS 2 as a Linux program | Fetching `esp32-camera` from Espressif's registry (its GitHub copy was used), flashing, and everything on the board |
+| App | Runs on Linux and drives the simulated robot; Android package builds | Running on a phone, Windows and macOS |

@@ -1,0 +1,83 @@
+#!/usr/bin/env python3
+"""Where the robot thinks it is, without looking.
+
+The servos give no feedback, so distance is the speed the robot reports, which is commanded, not measured: it cannot see its
+feet slip. Direction comes from the gyro, whose drift is measured whenever the robot stands still. slam_toolbox corrects both.
+
+in:  /tarsus/status, /imu
+out: /odom, and the transforms odom > base_footprint > base_link. base_footprint is on the floor, level, +X forward
+Times are this computer's, because the robot's clock counts from its start unless it has a time server.
+"""
+import math
+import rclpy
+from geometry_msgs.msg import TransformStamped
+from nav_msgs.msg import Odometry
+from rclpy.executors import ExternalShutdownException
+from rclpy.node import Node
+from rclpy.qos import qos_profile_sensor_data
+from sensor_msgs.msg import Imu
+from tarsus_msgs.msg import RobotStatus
+from tf2_ros import TransformBroadcaster
+
+SEATED_HEIGHT = 0.0375      # m, body frame above the floor when sitting (simulated)
+
+
+def quaternion(roll, pitch, yaw):
+    """x y z w of Rz(yaw) Ry(pitch) Rx(roll)"""
+    a, b, c, d, e, f = (g(v / 2) for v in (roll, pitch, yaw) for g in (math.cos, math.sin))
+    return b * c * e - a * d * f, a * d * e + b * c * f, a * c * f - b * d * e, a * c * e + b * d * f
+
+
+def multiply(p, q):
+    (x, y, z, w), (a, b, c, d) = p, q; return w * a + x * d + y * c - z * b, w * b - x * c + y * d + z * a, w * c + x * b - y * a + z * d, w * d - x * a - y * b - z * c
+
+
+class Track:
+    """x, y, yaw from speeds and the gyro"""
+    MAX_GAP, SETTLE, LEARN = 0.5, 1.0, 3.0      # s: longest step to bridge; stillness before learning drift; how fast it is learned
+    def __init__(s): s.x = s.y = s.yaw = s.bias = 0.0; s.v = (0.0, 0.0, 0.0); s.rate = 0.0; s.still = 0.0; s.last = None
+
+    def gyro(s, t, z):
+        dt = t - s.last if s.last is not None else 0; s.last = t
+        if not 0 < dt < s.MAX_GAP: return           # lost messages: no guess
+        if s.v == (0, 0, 0):
+            s.still += dt; s.rate = 0.0             # it is not walking, so what the gyro shows is drift
+            if s.still > s.SETTLE and abs(z) < .1: s.bias += (z - s.bias) * min(1, dt / s.LEARN)
+            return
+        s.still = 0.0; s.rate = z - s.bias; middle = s.yaw + s.rate * dt / 2; vx, vy, _ = s.v
+        s.x += (vx * math.cos(middle) - vy * math.sin(middle)) * dt; s.y += (vx * math.sin(middle) + vy * math.cos(middle)) * dt
+        s.yaw = math.remainder(s.yaw + s.rate * dt, 2 * math.pi)
+
+
+class OdometryNode(Node):
+    def __init__(s):
+        super().__init__('tarsus_odometry'); s.track, s.tilt, s.height, s.heard = Track(), (0.0, 0.0), SEATED_HEIGHT, 0.0
+        s.pub, s.tf = s.create_publisher(Odometry, 'odom', 10), TransformBroadcaster(s)
+        s.create_subscription(RobotStatus, 'tarsus/status', s.status, qos_profile_sensor_data); s.create_subscription(Imu, 'imu', s.imu, qos_profile_sensor_data)
+
+    def now(s): return s.get_clock().now().nanoseconds * 1e-9
+
+    def status(s, m): s.track.v = (m.vx, m.vy, m.wz); s.tilt = (m.roll, m.pitch); s.height = m.height or SEATED_HEIGHT; s.heard = s.now()
+
+    def imu(s, m):
+        now = s.now()
+        if now - s.heard > 1.0: s.track.v = (0.0, 0.0, 0.0)         # no status: do not keep walking on paper
+        s.track.gyro(now, m.angular_velocity.z); k = s.track; stamp = s.get_clock().now().to_msg(); q = quaternion(0, 0, k.yaw)
+        a, b = TransformStamped(), TransformStamped()
+        a.header.stamp = b.header.stamp = stamp; a.header.frame_id, a.child_frame_id, b.header.frame_id, b.child_frame_id = 'odom', 'base_footprint', 'base_footprint', 'base_link'
+        t, r = a.transform.translation, a.transform.rotation; t.x, t.y = k.x, k.y; r.x, r.y, r.z, r.w = q
+        r = b.transform.rotation; b.transform.translation.z = float(s.height); r.x, r.y, r.z, r.w = multiply(quaternion(*s.tilt, 0), quaternion(0, 0, -math.pi / 2))    # base_link has +Y forward
+        s.tf.sendTransform([a, b])
+        o = Odometry(); o.header = a.header; o.child_frame_id = 'base_footprint'; p = o.pose.pose; p.position.x, p.position.y = k.x, k.y; p.orientation = a.transform.rotation
+        o.twist.twist.linear.x, o.twist.twist.linear.y, o.twist.twist.angular.z = k.v[0], k.v[1], k.rate
+        for c, v in ((o.pose.covariance, .01), (o.twist.covariance, .0004)): c[0] = c[7] = c[35] = v; c[14] = c[21] = c[28] = 1e6       # ASSUMED sizes
+        s.pub.publish(o)
+
+
+def main():
+    rclpy.init(); n = OdometryNode()
+    try: rclpy.spin(n)
+    except (KeyboardInterrupt, ExternalShutdownException): pass
+
+
+if __name__ == '__main__': main()

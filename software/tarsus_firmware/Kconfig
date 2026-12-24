@@ -1,0 +1,9 @@
+source "Kconfig.zephyr"
+
+menu "Tarsus"
+
+config TARSUS_ROUTER
+	string "Zenoh router used when net.router is empty and none is found"
+	default ""
+
+endmenu

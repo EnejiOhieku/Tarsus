@@ -1,6 +1,6 @@
 # tarsus_sim
 
-MuJoCo model of Tarsus v1, with the leg kinematics and walking gait. Needs Python with `mujoco` and `numpy` (`pillow` for `--render`). ROS is only needed to regenerate the URDF.
+MuJoCo model of Tarsus v1, its walking gait, and a simulated robot you can drive over ROS 2 or from the app. Needs Python with `mujoco` and `numpy` (`pillow` for `--render`). ROS is only needed to regenerate the URDF.
 
 All results here are simulated. Run the commands from this folder.
 
@@ -9,22 +9,84 @@ python3 stand.py                 # all checks, plus servo load as a share of sta
 python3 stand.py --view          # watch it stand up (--tripod lifts three legs)
 python3 stand.py --render renders
 
+python3 teleop.py                # drive it live with the keyboard and sliders
+python3 teleop.py --check        # test the controller without a window
+
 python3 walk.py                  # IK, walking, turning and speed checks
 python3 walk.py --view           # watch a tour, or give a command: --vy 0.08 --vx 0 --wz 0
 python3 walk.py --gif renders/walk.gif
 ```
 
+## The simulated robot
+
+`robot.py` puts a whole Tarsus on the network. ROS 2 tools, Lair and your own nodes connect to it exactly as to the real one: same topics, services and parameters.
+It runs the firmware's own C code (`../tarsus_core`) for walking, balance, safety and the obstacle stop.
+
+```bash
+pip install mujoco numpy pillow cffi eclipse-zenoh     # and gcc
+ros2 launch tarsus_bringup tarsus.launch.py            # a router and RViz; or start Lair, which is a router too
+python3 robot.py                # with four boxes to walk up to. --world room (walls to map), --world flat, --slope 5
+python3 robot.py --view         # with a window. --truth prints where it really is
+python3 robot.py --volts 6.9    # as if the battery were nearly empty
+```
+
+Then drive it like the robot, see the [firmware README](../tarsus_firmware/README.md#drive-it).
+
+| Signal | How it is made |
+|:---|:---|
+| Video | Rendered from the camera's place, as JPEG |
+| Depth | Rendered from the A010's place, 70° × 60°, packed as the sensor does, read by the firmware's parser |
+| IMU, foot loads, battery | From the physics, with **assumed** noise, sensor curve and discharge |
+
+- Not simulated: Wi-Fi delay and loss, lens distortion, servo calibration, saved settings. The A010 is taken as upright, with distance measured along its view direction.
+- Without a graphics card video drops to a few frames per second. `--no-video` helps.
+- In a script, use `core.py` directly. It needs no network and runs faster than real time.
+
+| Check | Shows |
+|:---|:---|
+| `pytest test_core_walk.py -n auto` | Every gait within 10 % of the commanded speed, level within 1° on a 5° slope, stops for boxes and when commands or vision stop, and every emote stays balanced |
+| `pytest test_ros_robot.py test_ros_tools.py` | Real ROS 2, the launch file and teleop drive it. Set `SIM_PYTHON` if MuJoCo is in another Python |
+
+## Files
+
 | File | What it is |
 |---|---|
+| `robot.py`, `core.py` | the simulated robot, with and without a network |
 | `tarsus.xml` | the model, **generated**, do not edit |
 | `build_model.py` | URDF to `tarsus.xml`: adds floor, servos, foot and IMU sensors, `stand` pose |
-| `gait.py` | leg IK and tripod gait, plain math with no libraries, meant to be ported to the Zephyr firmware |
+| `gait.py` | leg IK and tripod gait, plain math with no libraries. The firmware's version is `../tarsus_core`, and its tests compare the two |
 | `walk.py` | drives the gait at the 50 Hz servo rate and checks it |
+| `teleop.py` | live control: walking, speed, body height and yaw, pitch, roll |
+| `emotes.py` | the emotes and dance that `teleop.py` plays, and the reference for those in the robot |
 | `stand.py` | geometry checks against the CAD, standing, tripod and stand-up tests |
+
+## Driving it live
+
+`python3 teleop.py` opens a window with sliders for speed, height, yaw, pitch and roll. Hold a key to act, let go to stop.
+
+| Key | Does |
+|---|---|
+| `W` `S` / `A` `D` / `Q` `E` | walk forward, back / sidestep left, right / turn left, right |
+| `-` `=` | walking speed, 0.02 to 0.20 m/s (also sets the turning speed) |
+| `R` `F` | body up, down, 45 to 95 mm |
+| `Z` `X` / `Up` `Down` / `Left` `Right` | yaw left, right / pitch nose up, down / roll |
+| `1` to `9`, `0` | emotes: wave hello, bow, wiggle, push-ups, spider threat, leg ripple, hula, twist, stomp, and the full dance |
+| `Space` / `Backspace` | level the body at the default height and stop an emote / restart |
+| `C` / `H` / `Esc` | camera: chase, free, robot / hide the panel / quit |
+
+Mouse: drag a slider to set it, right-click it to reset it, drag elsewhere to orbit, scroll to zoom.
+
+- Yaw, pitch and roll move the body over its feet, up to 20° each. Walking directions do not change when the body yaws.
+- Commands the legs cannot reach are reduced and the window says so. The pose wins over speed. A blue mark on the slider shows where the body is commanded to be.
+- The gait cycle shortens from 0.8 to 0.5 s above 0.12 m/s. Servos are then near stall part of the time, see [Gait](#gait).
+- Emotes start from the level stance. Walking, `Space` or the same key again fades them out, another key switches. You can also click them in the list.
+- Emotes are open loop and tested in simulation only, where the busiest servo stays below half of stall torque. To add one, write a function in `emotes.py`, list it in `EMOTES` and run `teleop.py --check`.
+- The robot, real or simulated, plays the same emotes: see [Emotes](../tarsus_ros/README.md#emotes). For a new one there too, copy the function to `../tarsus_core/src/tc_emote.c`. The tests compare every joint of both.
+- Speed and servo load in the panel are simulated.
 
 ## Inside and camera view
 
-- In the viewer, press `1` to hide the lid and see the main board, and `0` to hide the body shell too and see the battery and hip servos.
+- In the `stand.py` and `walk.py` viewers, press `1` to hide the lid and see the main board, and `0` to hide the body shell too and see the battery and hip servos.
 - Press `]` to look through the robot's own camera, `ov2640`. Its 120° is taken as the diagonal of a distortion-free 4:3 image (108° × 92°).
 
 ## After a CAD change
@@ -49,7 +111,7 @@ Commands are vx (right), vy (forward) in m/s and wz (counter-clockwise) in rad/s
 - Above about 0.15 m/s, shorten the cycle to 0.5-0.6 s. It reaches 0.2 m/s in simulation, but servos then sit at stall 23-25 % of the time.
 - Servos touch their torque limit only on legs in the air at normal speed, because targets jump every 20 ms. A 10 ms update cuts that from 8 % of the time to 1 % (22 mm lift, 0.08 m/s). Check that the servos accept 100 Hz before using it.
 - `leg_ik` raises `Unreachable` outside the joint limits, femur + tibia >= -60 deg included. Clamp commands before calling it.
-- Open loop on a flat floor: no IMU or foot-sensor feedback yet.
+- `walk.py` is open loop on a flat floor. `robot.py` adds the firmware's balancing.
 
 ## Assumptions to replace with measurements
 

@@ -1,0 +1,107 @@
+"""What the app knows about the robot and can ask of it. No user interface here, so scripts and tests can use it too.
+
+    p = Pilot(ZenohLink('192.168.1.5:7447')); p.ask('arm'); p.ask('stand'); p.drive(forward=.05)
+"""
+import threading, time
+from types import SimpleNamespace
+from cdr import decode, encode
+from rosz import Node
+
+MODES = ('disarmed', 'seated', 'rising', 'standing', 'walking', 'sitting', 'fault')
+NOBODY, ROS, APP = 0, 1, 2
+GAITS = {'robot setting': 0, 'tripod': 1, 'ripple': 2, 'wave': 3}
+EMOTES = {'Wave hello': 'hello', 'Bow': 'bow', 'Wiggle': 'wiggle', 'Push-ups': 'pushups', 'Spider threat': 'threat', 'Leg ripple': 'ripple', 'Hula': 'hula', 'Twist': 'twist', 'Stomp': 'stomp', 'Full dance': 'dance'}
+FAULTS = {1: 'tipped over', 2: 'servo driver does not answer', 4: 'IMU does not answer', 8: 'battery low', 16: 'battery empty', 32: 'no depth sensor'}
+NAN = float('nan')
+BOOL, INT, DOUBLE, STRING, DOUBLES = 1, 2, 3, 4, 8          # ROS parameter types
+FIELD = {BOOL: 'bool_value', INT: 'integer_value', DOUBLE: 'double_value', STRING: 'string_value', DOUBLES: 'double_array_value'}
+
+
+class Pilot:
+    def __init__(s, link, domain=0):
+        s.node = Node(link, 'tarsus_lair', domain); s.closed = threading.Event(); s.lock = threading.Lock()
+        s.status, s.seen, s.battery, s.feet, s.imu, s.jpeg, s.depth = None, 0.0, NAN, [0.0] * 6, None, None, None      # the newest of each
+        s.joints = None; s.jpeg_n = s.depth_n = 0; s.want = SimpleNamespace(forward=0.0, left=0.0, turn=0.0, height=NAN, gait=0); s.limits = dict(forward=.12, sideways=.10, turn=.8)
+        def on(topic, type_, use): s.node.subscribe(topic, type_, lambda d: use(decode(type_.split('/')[1], d)))
+        on('tarsus/status', 'tarsus_msgs/RobotStatus', s._status); on('foot_loads', 'tarsus_msgs/FootLoads', lambda m: setattr(s, 'feet', m.load))
+        on('joint_states', 'sensor_msgs/JointState', lambda m: setattr(s, 'joints', m.position))
+        on('camera/image/compressed', 'sensor_msgs/CompressedImage', s._jpeg); on('depth/image_raw', 'sensor_msgs/Image', s._depth)
+        s._body = s.node.publish('tarsus/app/body_command', 'tarsus_msgs/BodyCommand')
+        s._ask = {k: s.node.client(f'tarsus/{"" if k == "stop" else "app/"}{k}', 'std_srvs/Trigger') for k in ('arm', 'stand', 'sit', 'clear_fault', 'stop')}
+        s._ask['emote'] = s.node.client('tarsus/app/emote', 'tarsus_msgs/Emote')
+        s._param = {(n, k): s.node.client(f'{n}/{f}', f'rcl_interfaces/{k}') for n in ('tarsus', 'tarsus_vision') for k, f in
+                    (('ListParameters', 'list_parameters'), ('DescribeParameters', 'describe_parameters'), ('GetParameters', 'get_parameters'), ('SetParameters', 'set_parameters'))}
+        s.thread = threading.Thread(target=s._send, daemon=True); s.thread.start()
+
+    def _status(s, m): s.status, s.seen = m, time.monotonic()
+    def _jpeg(s, m): s.jpeg = bytes(m.data); s.jpeg_n += 1
+    def _depth(s, m): s.depth = (m.width, m.height, bytes(m.data)); s.depth_n += 1
+
+    @property
+    def connected(s): return s.status is not None and time.monotonic() - s.seen < 1.0
+    @property
+    def mode(s): return MODES[s.status.mode] if s.connected and s.status.mode < len(MODES) else 'offline'
+    @property
+    def in_control(s): return s.connected and s.status.owner == APP
+
+    def drive(s, forward=0.0, left=0.0, turn=0.0):
+        """m/s and rad/s. Sent 20 times a second until changed, but only while the app is in control"""
+        with s.lock: s.want.forward, s.want.left, s.want.turn = forward, left, turn
+
+    def pose(s, height=None, gait=None):
+        with s.lock:
+            if height is not None: s.want.height = height
+            if gait is not None: s.want.gait = GAITS[gait]
+
+    def _send(s):
+        while not s.closed.wait(.05):
+            if not s.in_control or s.mode not in ('standing', 'walking'): continue
+            with s.lock: w = SimpleNamespace(**vars(s.want))
+            s._body(encode('BodyCommand', vx=w.forward, vy=w.left, wz=w.turn, height=w.height, roll=NAN, pitch=NAN, gait=w.gait, step_height=NAN, period=NAN, duty=NAN, phase=[NAN] * 6))
+
+    def ask(s, what, timeout=2.0):
+        """arm, stand, sit, stop or clear_fault. Waits; returns (done, reason)"""
+        try: r = s._ask[what](encode('Trigger_Request'), timeout).result(timeout + 1)
+        except Exception as e: return False, str(e) or 'the robot did not answer'
+        if r is None: return False, 'the robot did not answer'
+        m = decode('Trigger_Response', r); return m.success, m.message
+
+    def emote(s, name):
+        """one of EMOTES' values, or '' to end the one playing. Waits; returns (accepted, reason)"""
+        s.drive()           # a moving stick would end it at once
+        try: r = s._ask['emote'](encode('Emote_Request', name=name), 2.0).result(3)
+        except Exception as e: return False, str(e) or 'the robot did not answer'
+        if r is None: return False, 'the robot did not answer'
+        m = decode('Emote_Response', r); return m.success, m.message
+
+    def let_go(s):
+        """the person can no longer see or steer: stop now"""
+        s.drive()
+        return s.ask('stop') if s.in_control and s.mode in ('standing', 'walking', 'rising') else (True, '')
+
+    # settings
+    def _call(s, node, kind, **fields):
+        r = s._param[node, kind](encode(kind + '_Request', **fields), 3.0).result(4)
+        if r is None: raise TimeoutError(f'{node} did not answer')
+        return decode(kind + '_Response', r)
+
+    def settings(s, node):
+        """every parameter of 'tarsus' or 'tarsus_vision': name, type, text, value, low, high, choices"""
+        names = s._call(node, 'ListParameters').result.names; out = []
+        for i in range(0, len(names), 8):
+            part = names[i:i + 8]
+            for d, v in zip(s._call(node, 'DescribeParameters', names=part).descriptors, s._call(node, 'GetParameters', names=part).values):
+                r = (d.floating_point_range or d.integer_range or [None])[0]; c = d.additional_constraints.removeprefix('one of: ') if d.type == STRING else ''
+                out.append(SimpleNamespace(name=d.name, type=d.type, text=d.description, value=getattr(v, FIELD[d.type]), low=r and r.from_value, high=r and r.to_value, choices=c.split(', ') if c else []))
+        for p in out:
+            if p.name.startswith('limits.') and p.name[7:] in s.limits: s.limits[p.name[7:]] = p.value
+        return out
+
+    def change(s, node, name, type_, value):
+        """returns (done, reason)"""
+        try: r = s._call(node, 'SetParameters', parameters=[dict(name=name, value={'type': type_, FIELD[type_]: value})]).results[0]
+        except Exception as e: return False, str(e) or 'the robot did not answer'
+        if r.successful and name.startswith('limits.') and name[7:] in s.limits: s.limits[name[7:]] = value
+        return r.successful, r.reason
+
+    def close(s): s.let_go(); s.closed.set(); s.thread.join(1); s.node.close()

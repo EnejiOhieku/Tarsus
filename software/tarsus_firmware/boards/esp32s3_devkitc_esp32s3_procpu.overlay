@@ -1,0 +1,119 @@
+/* Tarsus main board Rev 1.0, main MCU U1. Pins: docs/hardware.md */
+#include <zephyr/dt-bindings/sensor/lsm6dso.h>
+
+/ {
+	chosen {
+		zephyr,console = &usb_serial;
+		zephyr,shell-uart = &usb_serial;
+	};
+
+	zephyr,user {
+		servo-oe-gpios = <&gpio0 14 GPIO_ACTIVE_HIGH>;	/* high: servos off */
+		led-gpios = <&gpio0 17 GPIO_ACTIVE_HIGH>;
+		buzzer-gpios = <&gpio0 21 GPIO_ACTIVE_HIGH>;
+		/* battery, then feet rf rm rr lf lm lr */
+		io-channels = <&adc0 0>, <&adc0 1>, <&adc0 2>, <&adc0 9>, <&adc0 6>, <&adc0 5>, <&adc0 4>;
+	};
+};
+
+/* The devkit puts SPI on GPIO10 to 14, 21, 40 and 41. Here GPIO14 is SERVO_OE and GPIO10 a foot sensor. */
+&spi2 { status = "disabled"; };
+&spi3 { status = "disabled"; };
+
+&usb_serial { status = "okay"; };
+&usb_otg { status = "disabled"; };
+&esp32_bt_hci { status = "disabled"; };
+
+&pinctrl {
+	tarsus_i2c: tarsus_i2c {
+		group1 {
+			pinmux = <I2C0_SDA_GPIO8>, <I2C0_SCL_GPIO9>;
+			drive-open-drain;
+			output-high;
+		};
+	};
+	/* Net names are from the vision side: this MCU sends on GPIO15 and receives on GPIO16 */
+	tarsus_link: tarsus_link {
+		group1 { pinmux = <UART1_TX_GPIO15>; output-high; };
+		group2 { pinmux = <UART1_RX_GPIO16>; bias-pull-up; };
+	};
+};
+
+&i2c0 {
+	status = "okay";
+	clock-frequency = <I2C_BITRATE_FAST>;
+	pinctrl-0 = <&tarsus_i2c>;
+	pinctrl-names = "default";
+
+	imu: lsm6dso@6b {
+		compatible = "st,lsm6dso";
+		reg = <0x6b>;
+		irq-gpios = <&gpio0 18 GPIO_ACTIVE_HIGH>;
+		accel-range = <LSM6DSO_DT_FS_4G>;
+		accel-odr = <LSM6DSO_DT_ODR_208Hz>;
+		gyro-range = <LSM6DSO_DT_FS_500DPS>;
+		gyro-odr = <LSM6DSO_DT_ODR_208Hz>;
+	};
+};
+
+&uart1 {
+	status = "okay";
+	current-speed = <921600>;
+	pinctrl-0 = <&tarsus_link>;
+	pinctrl-names = "default";
+};
+
+&adc0 {
+	status = "okay";
+	#address-cells = <1>;
+	#size-cells = <0>;
+	channel@0 {
+		reg = <0>;
+		zephyr,gain = "ADC_GAIN_1_4";
+		zephyr,reference = "ADC_REF_INTERNAL";
+		zephyr,acquisition-time = <ADC_ACQ_TIME_DEFAULT>;
+		zephyr,resolution = <12>;
+	};
+	channel@1 {
+		reg = <1>;
+		zephyr,gain = "ADC_GAIN_1_4";
+		zephyr,reference = "ADC_REF_INTERNAL";
+		zephyr,acquisition-time = <ADC_ACQ_TIME_DEFAULT>;
+		zephyr,resolution = <12>;
+	};
+	channel@2 {
+		reg = <2>;
+		zephyr,gain = "ADC_GAIN_1_4";
+		zephyr,reference = "ADC_REF_INTERNAL";
+		zephyr,acquisition-time = <ADC_ACQ_TIME_DEFAULT>;
+		zephyr,resolution = <12>;
+	};
+	channel@4 {
+		reg = <4>;
+		zephyr,gain = "ADC_GAIN_1_4";
+		zephyr,reference = "ADC_REF_INTERNAL";
+		zephyr,acquisition-time = <ADC_ACQ_TIME_DEFAULT>;
+		zephyr,resolution = <12>;
+	};
+	channel@5 {
+		reg = <5>;
+		zephyr,gain = "ADC_GAIN_1_4";
+		zephyr,reference = "ADC_REF_INTERNAL";
+		zephyr,acquisition-time = <ADC_ACQ_TIME_DEFAULT>;
+		zephyr,resolution = <12>;
+	};
+	channel@6 {
+		reg = <6>;
+		zephyr,gain = "ADC_GAIN_1_4";
+		zephyr,reference = "ADC_REF_INTERNAL";
+		zephyr,acquisition-time = <ADC_ACQ_TIME_DEFAULT>;
+		zephyr,resolution = <12>;
+	};
+	channel@9 {
+		reg = <9>;
+		zephyr,gain = "ADC_GAIN_1_4";
+		zephyr,reference = "ADC_REF_INTERNAL";
+		zephyr,acquisition-time = <ADC_ACQ_TIME_DEFAULT>;
+		zephyr,resolution = <12>;
+	};
+};
