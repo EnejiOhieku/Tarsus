@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
 <!--
-  Tarsus spider v3, 18-DOF hexapod. Edit this file, then regenerate tarsus.urdf:
+  Tarsus v1, 18-DOF hexapod. Edit this file, then regenerate tarsus.urdf:
     xacro urdf/tarsus.urdf.xacro > urdf/tarsus.urdf
 
   DESIGN LEDGER

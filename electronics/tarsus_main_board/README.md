@@ -1,86 +1,91 @@
-# Tarsus Main Board (Rev 3.0)
+# Tarsus main board
 
-[![KiCad](https://img.shields.io/badge/KiCad-10.0.6-blue.svg)](https://kicad.org)
-[![ERC](https://img.shields.io/badge/ERC-0%20errors-brightgreen.svg)](reports/tarsus_main_board-erc.rpt)
-[![DRC](https://img.shields.io/badge/DRC-0%20violations-brightgreen.svg)](reports/tarsus_main_board-drc.rpt)
-[![Layers](https://img.shields.io/badge/Layers-4-orange.svg)]()
-
-18-DOF Hexapod Robot Controller PCB: part of the **Tarsus** robot project.
-
-## Key Features
-
-- **Dual ESP32-S3**: Main locomotion controller (U1) + Vision coprocessor (U8, 8 MB PSRAM)
-- **BQ25887**: 2S LiPo charger from USB-C. No PowerPath: the load hangs on the battery, so charge with J_SW_EXT1 open (robot off)
-- **Servo drive**: TPS56C215 12 A buck → 5.5 V V_SERVO plane (In2); 400 kHz, low-battery cutoff near 6.1 V; power switch via JST-VH J_SW_EXT1 (wire-loop plug = ON)
-- **Battery protection**: F1 10 A right after the XT30 (pin 1 = GND, pin 2 = +), F2 3 A in the J4 balance positive, 220 µF hot-plug damping, SMAJ9.0A TVS after the switch
-- **IMU**: LSM6DSO (I2C 0x6B)
-- **Foot sensors**: 6 × FSR402 on main-MCU ADC1 via two 2×3 headers (J_FSR_L1, J_FSR_R1)
-- **18 servo channels**: Via dual PCA9685 (I2C 0x40 / 0x41), uncrossed PWM routing
-- **Vision**: U8 wired to the Seeed XIAO ESP32S3 Sense camera pin map; DVP camera (OV3660/OV2640) + Sipeed MaixSense A010 3D ToF (TPS563200 5 V buck)
-- **Triple South-edge USB-C**: Charging · Main JTAG · Vision JTAG
-- **4-layer stackup, 86 × 68 mm**: F.Cu · In1.Cu (solid GND, no routing) · In2.Cu (V_SERVO plane + VBAT/VBAT_SW islands, plus short signal hops) · B.Cu
-
-## Board Previews
+Rev 1.0 controller for the 18-DOF Tarsus hexapod. KiCad 10, 4 layers, 86 × 68 mm. **Not ordered or tested yet.**
 
 <p align="center">
-  <img src="fabrication/tarsus_main_board_3D.png" alt="3D View" width="85%" />
+  <img src="fabrication/tarsus_main_board_3D.png" alt="Main board, 3D view" width="80%" />
 </p>
 <p align="center">
-  <img src="fabrication/tarsus_main_board_Top.png" alt="Top" width="48%" />
-  <img src="fabrication/tarsus_main_board_Bottom.png" alt="Bottom" width="48%" />
+  <img src="fabrication/tarsus_main_board_Top.png" alt="Main board, top" width="48%" />
+  <img src="fabrication/tarsus_main_board_Bottom.png" alt="Main board, bottom" width="48%" />
 </p>
 
-## Open in KiCad
+## What is on it
+
+| Function | Part |
+|:---|:---|
+| Main and vision MCUs | 2 × ESP32-S3-WROOM-1U-N8R2 |
+| Servo outputs | 2 × PCA9685, 18 headers |
+| Servo power | TPS56C215, 5.54 V, 12 A |
+| Logic and depth sensor power | 2 × TPS563200, 3.3 V and 5 V |
+| Charger | BQ25887, 2S, from USB-C |
+| IMU | LSM6DSO |
+| Foot sensors | 6 inputs on the main MCU's ADC1 |
+| Vision | 24-pin camera connector, MaixSense A010 connector |
+| USB | One USB-C, switched between the two MCUs |
+| Protection | 10 A battery fuse, 3 A balance lead fuse, TVS diode, USB ESD |
+
+Pins, connectors, servo channels and **safety rules** are in the [hardware reference](../../docs/hardware.md). First power-on is in [Board bring-up](../../docs/bring-up.md).
+
+## Before you order
+
+- [ ] Compare the XT30PW-M polarity marks with the board: pin 1 negative, pin 2 positive.
+- [ ] Check the TMPC0605H-2R2MG-D inductor's land pattern and 5 mm height against its drawing.
+- [ ] Choose **1 oz inner copper**. The servo supply runs on an inner layer, and the standard 0.5 oz is thinner than the design assumes.
+- [ ] Read the open items in the [electrical risk review](reports/2026-12-23-electrical-risk-review.md): 11, 13 to 16, and part of 7.
+- [ ] Use only the files in this folder. Gerbers from before 23 December 2026 have the battery input reversed.
+- [ ] Check every part's rotation in the JLCPCB preview, especially QFN, SOT and electrolytic parts.
+
+## Fabrication files
+
+In [`fabrication/`](fabrication/):
+
+| File | For |
+|:---|:---|
+| `tarsus_main_board-gerbers.zip` | Gerbers and drill files |
+| `tarsus_main_board-bom-jlcpcb.csv` | JLCPCB parts list, 61 lines |
+| `tarsus_main_board-cpl-jlcpcb.csv` | JLCPCB placement, 143 parts |
+| `tarsus_main_board-bom.csv`, `-pos.csv` | Generic parts list and positions |
+| `tarsus_main_board.step` | 3D model |
+| `tarsus_main_board_Schematic.pdf` | Schematic |
+
+**JLCPCB settings:** 4 layers, 86 × 68 mm, 1.6 mm, 1 oz inner copper, standard assembly on the top side. Minimum track and space 0.15 mm, vias 0.6/0.3 mm.
+
+**Solder by hand** (not in the JLCPCB files): `J_BAT1`, the 18 servo headers, `J_FSR_L1`, `J_FSR_R1`, `J_I2C1`, `J_UART1`, `SW_USB_MODE_1`.
+
+## Changing the board
+
+Rebuild everything, including the DRC and ERC reports:
 
 ```bash
-kicad electronics/tarsus_main_board/tarsus_main_board.kicad_pro
+bash electronics/tarsus_main_board/scripts/export_fab.sh
 ```
 
-## Manufacturing Files
+It needs `kicad-cli` and KiCad's Python. Set `KICAD_PY` if that Python is not in the default AppImage location. It takes several minutes.
 
-All files in [`fabrication/`](fabrication/), rebuilt by `bash scripts/export_fab.sh`:
+**Layers:** `F.Cu` signals and parts, `In1.Cu` solid ground with no routing, `In2.Cu` servo supply and battery areas plus a few short signals, `B.Cu` signals.
 
-| File | Description |
+Layout rules to keep:
+
+- `VSERVO_BAND_KEEPOUT` (y 33.5 to 39.5 mm) keeps the servo supply continuous to both servo banks. Do not route through it.
+- `tarsus_main_board.kicad_dru` allows one known courtyard overlap, at `C_BAT3`.
+- `scripts/silk_cleanup.py` generates the silkscreen. Edit labels there, or they will be overwritten.
+
+| Script | Does |
 |:---|:---|
-| `tarsus_main_board-gerbers.zip` | Gerbers (11 layers, Protel names) + separate PTH / NPTH Excellon drills |
-| `tarsus_main_board-bom-jlcpcb.csv` | JLCPCB BOM (Comment, Designator, Footprint, LCSC): 54 lines |
-| `tarsus_main_board-cpl-jlcpcb.csv` | JLCPCB placement (Designator, Mid X, Mid Y, Layer, Rotation): 135 parts |
-| `tarsus_main_board-bom.csv`, `-pos.csv` | Generic KiCad BOM and position file |
-| `tarsus_main_board.step` | 3D STEP model |
-| `tarsus_main_board_Schematic.pdf` | Full schematic PDF |
+| `export_fab.sh` | Builds all fabrication files and reports |
+| `fab_jlcpcb.py` | JLCPCB parts list and placement, called by the script above |
+| `silk_cleanup.py` | Silkscreen labels |
+| `gen_3d_models.py` | 3D models missing from KiCad's library |
+| `pcb_query.py`, `pcb_plot.py` | Inspect copper in a region |
+| `gridroute*.py`, `hand_items.py`, `rip.py`, `clean_dangling.py`, `via_cleanup.py`, `route_freerouting.py` | Routing helpers |
 
-### Ordering at JLCPCB
-
-- **Board**: 4 layers, 86 × 68 mm, 1.6 mm, min track/space 0.15/0.15 mm, min drill 0.3 mm
-  (all vias 0.6/0.3 mm, so no small-via surcharge). Order 1 oz inner copper if the servos
-  will draw more than a few amps: V_SERVO runs on In2, and JLC's default inner copper is 0.5 oz.
-- **Assembly**: Standard PCBA, top side. Parts are JLC basic parts wherever one exists;
-  about 23 extended part types remain (about $3 loading fee each). Parts cost is
-  roughly $32 per board at the time of the BOM pass. Check every part's rotation in the JLC
-  preview before paying: the CPL applies the usual footprint rotation offsets, but
-  QFN/SOT/electrolytic orientation should be confirmed by eye.
-- **Hand-solder (no LCSC code, left out of BOM/CPL)**: J_BAT1 (XT30), 18 servo headers
-  J_L*_*, J_FSR_L1, J_FSR_R1, J_I2C1, J_UART1, SW_USB_MODE_1. MH1-MH4 are mounting holes.
-
-### Layout notes
-
-- In2 carries a few short signal hops outside the rule area `VSERVO_BAND_KEEPOUT`
-  (y 33.5-39.5 mm), which keeps a continuous V_SERVO strip from the buck to both servo banks.
-  The keepout has one notch at x 52.45-54.85 mm for PWM_R_0.
-- Thermal vias: U1/U8 (ESP32-S3 modules) and U3 (BQ25887) pads opened to 0.3 mm drill.
-  C_BAT3.2 and C_BAT4.1 have via-in-pad.
-- `tarsus_main_board.kicad_dru` waives the courtyard overlap of C_BAT3 (REGN cap squeezed
-  between U3 and U_USB_SW_1); the component bodies still clear by 0.4 mm or more.
-- Silkscreen is generated by `scripts/silk_cleanup.py` (idempotent; edit labels there, not by hand).
-  Designators are 0.8 mm (0.7 mm where tight) with a 0.15 mm stroke, placed clear of every pad,
-  courtyard and other text; 67 parts in the dense areas have their designator hidden on silk
-  (still on F.Fab and in the CPL). Servo banks carry leg tags (LF/LM/LR, RF/RM; RR has no room beside C_VBAT1), joint letters
-  (C/F/T) and an `S + -` pin legend; FSR, I2C, UART, buttons, charge LEDs and connectors are labelled
-  by function. The back carries the name block.
-- Routing helpers live in `scripts/` (`gridroute*.py` grid router, `pcb_query.py`,
-  `pcb_plot.py`, `hand_items.py`, `rip.py`, `clean_dangling.py`, `via_cleanup.py`).
+The other scripts generated early schematics and are kept for history. Running them can overwrite current work.
 
 ## Verification
 
-- **ERC**: 0 errors (3 warnings) → [`reports/tarsus_main_board-erc.rpt`](reports/tarsus_main_board-erc.rpt)
-- **DRC**: 0 violations, 0 unconnected, 0 schematic-parity issues → [`reports/tarsus_main_board-drc.rpt`](reports/tarsus_main_board-drc.rpt)
+| Check | Result |
+|:---|:---|
+| [DRC](reports/tarsus_main_board-drc.rpt) | 0 violations, 0 unconnected, 0 schematic mismatches |
+| [ERC](reports/tarsus_main_board-erc.rpt) | 0 errors, 3 warnings |
+| [Electrical risk review](reports/2026-12-23-electrical-risk-review.md) | All 5 must-fix faults fixed, some lower risks open |

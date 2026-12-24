@@ -7,7 +7,7 @@
 	(title_block
 		(title "Tarsus: 18-DOF Hexapod Robot Controller")
 		(date "2026-12-18")
-		(rev "3.0")
+		(rev "1.0")
 		(company "LASUSTECH, Department of Mechatronics Engineering")
 		(comment 1 "Designed by: Eneji Peacemaker Ohieku, Matric No. 220407010011")
 		(comment 2 "B.Eng. Final Year Project, Lagos State University of Science and Technology")

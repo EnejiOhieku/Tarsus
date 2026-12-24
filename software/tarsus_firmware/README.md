@@ -1,65 +1,44 @@
 # tarsus_firmware
 
-Zephyr RTOS firmware for the **Tarsus Main Locomotion Controller** (`U1` — ESP32-S3-WROOM-1U).
+Zephyr firmware for the main MCU (`U1`), which will move the robot.
 
-## Responsibilities
+**State: scaffold.** It builds, logs a banner and runs an empty 50 Hz loop. It does not drive servos or read sensors yet.
 
-- **IK solver** — 18-DOF hexapod inverse kinematics (6 legs × 3 joints)
-- **Servo control** — 50 Hz PWM via dual PCA9685 (I2C 0x40 / 0x41)
-- **IMU** — MPU-6050 orientation & angular velocity (I2C 0x68, INT GPIO10)
-- **Telemetry** — Battery ADC (GPIO5), status NeoPixel (GPIO48)
-- **Vision bridge** — Inter-MCU UART (GPIO43/44) + Frame Sync IRQ input (GPIO4)
-- **Transport** — Zenoh-Pico for ROS 2 / `tarsus_ros` communication
+## Build and flash
 
-## Hardware Map
-
-| Signal | GPIO | Connected to |
-|:---|:---|:---|
-| I2C SCL | GPIO1 | PCA9685 L/R, MPU-6050 |
-| I2C SDA | GPIO41 | PCA9685 L/R, MPU-6050 |
-| Frame Sync IRQ | GPIO4 | Vision MCU GPIO21 |
-| Battery ADC | GPIO5 | R_DIV1/R_DIV2 |
-| CHG_STAT | GPIO6 | BQ25886 STAT |
-| CHG_PG | GPIO7 | BQ25886 PG |
-| MPU_INT | GPIO10 | MPU-6050 INT |
-| USB D-/D+ | GPIO19/20 | J2 (Main USB-C) |
-| Inter-MCU TX | GPIO43 | Vision MCU GPIO44 |
-| Inter-MCU RX | GPIO44 | Vision MCU GPIO43 |
-| NeoPixel | GPIO48 | WS2812B-2020 |
-
-## Prerequisites
-
-- [West](https://docs.zephyrproject.org/latest/develop/west/index.html) ≥ 1.2
-- Zephyr v4.1.0 (pinned in `west.yml`)
-- ESP32 Zephyr HAL (pulled via west)
-
-## Getting Started
+See [Getting started: main firmware](../../docs/getting-started.md#main-firmware) for setup. Then, from this folder:
 
 ```bash
-cd software/tarsus_firmware
-
-# Initialise west workspace (first time only)
-west init -l .
-west update
-
-# Build for ESP32-S3
 west build -b esp32s3_devkitc/esp32s3/procpu .
-
-# Flash via J2 USB-C (Main JTAG)
 west flash
-
-# Monitor
 west espressif monitor
 ```
 
-## Project Layout
+Set `SW_USB_MODE_1` to the main MCU before flashing the Tarsus board.
 
-```
-tarsus_firmware/
-├── CMakeLists.txt      ← Zephyr app entry
-├── prj.conf            ← Kconfig: I2C, PWM, sensor, shell, ADC
-├── west.yml            ← Manifest: Zephyr v4.1.0
-├── boards/             ← Board-specific overlays (add esp32s3_tarsus.overlay here)
-└── src/
-    └── main.c          ← IK controller, servo init, IMU, telemetry loop
-```
+`west.yml` pins Zephyr 4.1.0. The last build check used 4.4.2, the version the draft architecture spec proposes.
+
+The build prints a warning that `LSM6DSO` was set to `y` but got `n`. This is expected until a board overlay describes the IMU.
+
+## Pins
+
+All pins, I2C addresses and servo channels are in the [hardware reference](../../docs/hardware.md#main-mcu-pins-u1).
+
+## To do
+
+- [ ] Devicetree overlay for the Tarsus board (I2C on GPIO8 and 9, IMU, ADC channels)
+- [ ] PCA9685 output with `SERVO_OE` held high until the legs are in a known pose
+- [ ] Port [`gait.py`](../tarsus_sim/gait.py): leg kinematics and tripod gait
+- [ ] IMU, foot sensors and battery voltage
+- [ ] Link to the vision MCU
+- [ ] Link to ROS 2
+
+Modes, safety limits and message formats are proposed in the [software architecture spec](../../docs/superpowers/specs/2026-12-23-software-architecture-design.md) (draft).
+
+## Files
+
+| File | What it is |
+|:---|:---|
+| `src/main.c` | Entry point and stubs |
+| `prj.conf` | Zephyr configuration |
+| `west.yml` | Zephyr version |

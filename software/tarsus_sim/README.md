@@ -1,6 +1,8 @@
 # tarsus_sim
 
-MuJoCo model of the Tarsus spider v3. Needs Python with `mujoco` and `numpy` (`pillow` for `--render`). ROS is only needed to regenerate the URDF.
+MuJoCo model of Tarsus v1, with the leg kinematics and walking gait. Needs Python with `mujoco` and `numpy` (`pillow` for `--render`). ROS is only needed to regenerate the URDF.
+
+All results here are simulated. Run the commands from this folder.
 
 ```bash
 python3 stand.py                 # all checks, plus servo load as a share of stall torque
@@ -22,16 +24,7 @@ python3 walk.py --gif renders/walk.gif
 
 ## After a CAD change
 
-Export the changed STLs to `cad/exports` first, then from the repository root:
-
-```bash
-python3 software/tarsus_ros/src/tarsus_description/scripts/build_from_cad.py
-cd software/tarsus_ros/src/tarsus_description/urdf && xacro tarsus.urdf.xacro > tarsus.urdf && cd -
-python3 software/tarsus_sim/build_model.py
-python3 software/tarsus_sim/stand.py
-```
-
-Placement, joint limits and part colours are read from the `.sc` files, shapes from the STLs.
+Follow [Development: after a CAD change](../../docs/development.md#after-a-cad-change). Placement, joint limits and part colours are read from the `.sc` files, shapes from the STLs.
 
 ## Conventions
 
@@ -39,6 +32,8 @@ Placement, joint limits and part colours are read from the `.sc` files, shapes f
 - Zero is femur level and shin vertical. Positive femur raises the knee, positive tibia swings the foot outward.
 - **Keep femur + tibia at or above -60 deg.** The model does not enforce it; on the robot the foot can hit the coxa.
 - The body frame is the CAD one: +Y forward, +X right.
+
+The same conventions apply to the whole project, see [Architecture](../../docs/architecture.md#conventions).
 
 ## Gait
 

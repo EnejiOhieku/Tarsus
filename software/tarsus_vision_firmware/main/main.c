@@ -2,7 +2,7 @@
  * @file main.c
  * @brief Tarsus Vision Firmware — Entry point
  *
- * Target MCU : ESP32-S3-WROOM-1U-N8R8 (Vision Coprocessor, U8)
+ * Target MCU : ESP32-S3-WROOM-1U-N8R2 (Vision Coprocessor, U8)
  * Hardware   : DVP camera (OV3660 / OV2640) + MaixSense A010 3D ToF
  * Comms      : Inter-MCU full-duplex UART (GPIO43/44) + Frame Sync IRQ (GPIO4)
  *
@@ -31,7 +31,7 @@ void app_main(void)
 {
     ESP_LOGI(TAG, "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
     ESP_LOGI(TAG, " Tarsus Vision Firmware — booting");
-    ESP_LOGI(TAG, " Target: ESP32-S3-N8R8 | IDF %s", esp_get_idf_version());
+    ESP_LOGI(TAG, " Target: ESP32-S3-N8R2 | IDF %s", esp_get_idf_version());
     ESP_LOGI(TAG, "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
 
     /* Peripheral initialisation */
@@ -72,8 +72,8 @@ static void tof_uart_init(void)
 static void inter_mcu_uart_init(void)
 {
     /* TODO: Configure UART2
-     *   - TX: GPIO43  → Main MCU GPIO44
-     *   - RX: GPIO44  ← Main MCU GPIO43
+     *   - TX: GPIO43  → Main MCU GPIO16 (its RX)
+     *   - RX: GPIO44  ← Main MCU GPIO15 (its TX)
      *   - Baud: 921600
      *   - Frame Sync IRQ output: GPIO4 → Main MCU GPIO4
      */

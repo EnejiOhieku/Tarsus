@@ -323,11 +323,11 @@ for ref, s_, dys in (("LED_CHG1", "CHG", (-0.3, -0.5, -0.1, 0)), ("LED_FULL1", "
 
 # ---------------------------------------------------------------- branding
 scan("TARSUS", F, 2.0, 0.3, (1.5, 50.0, 30.0, 60.0), (8.0, 55.0), bold=True)
-scan("REV 3.0", F, 0.9, 0.15, (1.5, 50.0, 30.0, 61.0), (8.0, 57.6))
+scan("REV 1.0", F, 0.9, 0.15, (1.5, 50.0, 30.0, 61.0), (8.0, 57.6))
 cx = (edge.x0 + edge.x1) / 2
 for s, h, w, y, bold in (("TARSUS", 3.0, 0.45, 27.0, True),
                          ("18-DOF HEXAPOD CONTROLLER", 1.3, 0.2, 31.0, False),
-                         ("MAIN BOARD  REV 3.0  2026", 1.0, 0.15, 33.6, False),
+                         ("MAIN BOARD  REV 1.0  2026", 1.0, 0.15, 33.6, False),
                          ("ENEJI OHIEKU", 1.0, 0.15, 35.8, False)):
     scan(s, B, h, w, (cx - 10, y - 3, cx + 10, y + 3), (cx, y), bold=bold)
 

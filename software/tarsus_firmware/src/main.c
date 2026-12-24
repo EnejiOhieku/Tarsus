@@ -13,7 +13,8 @@
  *                10k pull-up to 3V3, FSR to GND: no load ≈ full scale,
  *                load pulls the reading down
  *              WS2812B NeoPixel status LED (GPIO48), status LED GPIO17
- *              Inter-MCU UART to Vision ESP32-S3 (GPIO15/16)
+ *              Inter-MCU UART to Vision ESP32-S3: TX GPIO15, RX GPIO16
+ *                (net names are from the vision side, so they read reversed here)
  *              Frame Sync IRQ input from Vision MCU (GPIO4)
  *
  * Build (after west init & west update):
@@ -28,6 +29,7 @@
 #include <zephyr/drivers/gpio.h>
 #include <zephyr/drivers/adc.h>
 #include <zephyr/shell/shell.h>
+#include <zephyr/version.h>
 
 LOG_MODULE_REGISTER(tarsus, CONFIG_LOG_DEFAULT_LEVEL);
 
@@ -82,15 +84,15 @@ static int pca9685_init(const struct device *i2c_dev, uint8_t addr)
     return 0;
 }
 
-/* ── IMU init (MPU-6050) ─────────────────────────────────────────────── */
+/* ── IMU init (LSM6DSO) ──────────────────────────────────────────────── */
 static int imu_init(void)
 {
     /* TODO:
-     *   - Use Zephyr MPU6050 driver via Devicetree
-     *   - Configure interrupt on GPIO10 (MPU_INT)
+     *   - Use the Zephyr LSM6DSO driver via Devicetree (I2C 0x6B)
+     *   - Configure INT1 on GPIO18 (net MPU_INT)
      *   - Set 500 °/s gyro range, 4g accel range
      */
-    LOG_INF("[imu]     MPU-6050 init — TODO");
+    LOG_INF("[imu]     LSM6DSO init — TODO");
     return 0;
 }
 
@@ -104,7 +106,7 @@ static void locomotion_loop(void)
          *   2. Receive telemetry / commands from Vision MCU (UART)
          *      or from tarsus_ros via Zenoh-Pico
          *   3. Run IK solver → joint angles for 6 legs × 3 DOF
-         *   4. Write servo PWM via PCA9685 (left 0x40 + right 0x41)
+         *   4. Write servo PWM via PCA9685 (right 0x40 + left 0x41)
          *   5. Publish telemetry (battery, IMU, servo states)
          */
         k_sleep(K_MSEC(20)); /* 50 Hz control loop */

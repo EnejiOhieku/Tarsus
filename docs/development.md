@@ -1,0 +1,66 @@
+# Development
+
+## Sources of truth
+
+Edit the source, then regenerate. Never edit a generated file by hand.
+
+| Source | Generates |
+|:---|:---|
+| `cad/*.sc` | `cad/exports/` |
+| `cad/*.sc` and `cad/exports/*.stl` | Meshes in `tarsus_description/meshes/visual`, `cad_properties.xacro` |
+| `tarsus.urdf.xacro` | `tarsus.urdf` |
+| `tarsus.urdf` | `software/tarsus_sim/tarsus.xml` |
+| `tarsus_main_board.kicad_sch`, `.kicad_pcb` | `fabrication/`, DRC and ERC reports |
+| `scripts/silk_cleanup.py` | Board silkscreen labels |
+
+If you change the board's shape or connectors, rebuild `cad/main_board_ref.sc` too.
+
+## After a CAD change
+
+Export the changed parts to `cad/exports` from SolidCraft 0.25.1, then run from the repository root (needs ROS 2's `xacro`):
+
+```bash
+python3 software/tarsus_ros/src/tarsus_description/scripts/build_from_cad.py
+(cd software/tarsus_ros/src/tarsus_description/urdf && xacro tarsus.urdf.xacro > tarsus.urdf)
+python3 software/tarsus_sim/build_model.py
+python3 software/tarsus_sim/stand.py
+python3 software/tarsus_sim/walk.py
+```
+
+## After a board change
+
+```bash
+bash electronics/tarsus_main_board/scripts/export_fab.sh
+```
+
+It takes several minutes and stops if DRC finds a violation. If a pin, connector or rail changed, update [hardware.md](hardware.md) and the header comments in both firmware `main.c` files.
+
+## Checks
+
+| Changed | Run | Pass |
+|:---|:---|:---|
+| CAD legs | `python3 cad/scripts/check_leg.py "$(which solidcraft-cli)" femur_pitch 0 90 5` | No overlaps |
+| Model or gait | `stand.py` and `walk.py` in `software/tarsus_sim` | `All checks passed` |
+| Board | `export_fab.sh` | 0 violations, 0 unconnected, 0 ERC errors |
+| ROS packages | `colcon build` in `software/tarsus_ros` | All packages finish |
+| Main firmware | `west build -b esp32s3_devkitc/esp32s3/procpu` | Builds |
+| Vision firmware | `idf.py build` | Builds |
+
+There is no automated CI yet, so run these before opening a pull request.
+
+## Branches and commits
+
+- Work on a branch named by area, for example `electronics/fix-buck`, and merge to `main` by pull request.
+- Start commit messages with the area: `cad:`, `pcb:`, `sch:`, `sim:`, `firmware:`, `ros:`, `docs:`.
+- `.sc`, `.kicad_pcb` and `.kicad_sch` files cannot be merged sensibly. Only one person or tool should edit each at a time.
+
+## Versions
+
+The design is **v1** and the board is **Rev 1.0**, because nothing has been built. Raise the number only when a design changes after it has been built or ordered.
+
+## Writing docs
+
+- Put a fact in one place and link to it. Pins belong in [hardware.md](hardware.md), part dimensions in the [CAD README](../cad/README.md).
+- Say whether a number is measured, simulated, calculated or assumed.
+- Mark unfinished features as planned.
+- Dated files in `docs/superpowers/` and `electronics/tarsus_main_board/reports/` record a moment in time. Write a new one instead of updating the facts in an old one.

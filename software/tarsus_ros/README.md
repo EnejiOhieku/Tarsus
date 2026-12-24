@@ -1,51 +1,31 @@
 # tarsus_ros
 
-ROS 2 workspace containing all packages for the **Tarsus** hexapod robot.
+ROS 2 workspace for Tarsus.
 
-## Package Overview
-
-| Package | Status | Description |
+| Package | State | What it does |
 |:---|:---|:---|
-| `tarsus_bringup` | ✅ Scaffolded | Top-level launch files |
-| `tarsus_ik_bridge` | 🔲 Planned | Zenoh ↔ ROS 2 bridge for locomotion |
-| `tarsus_vision` | 🔲 Planned | Camera + ToF depth → PointCloud2 pipeline |
-| `tarsus_telemetry` | 🔲 Planned | Battery, IMU, servo state publisher |
-| `tarsus_description` | ✅ Spider v3 | URDF generated from the CAD; see [`tarsus_sim`](../tarsus_sim/README.md) for how to regenerate it |
+| `tarsus_description` | Working | Robot model generated from the CAD, and an RViz launch file |
+| `tarsus_bringup` | Basic | Starts `robot_state_publisher` |
 
-## Prerequisites
+Packages that talk to the robot are planned in the [software architecture spec](../../docs/superpowers/specs/2026-12-23-software-architecture-design.md) (draft).
 
-- ROS 2 Jazzy (or Humble)
-- `colcon`, `ament_cmake`
+## Build and run
 
-## Build
+Source your ROS 2 installation first. From this folder:
 
 ```bash
-cd software/tarsus_ros
-
-# Install deps
 rosdep install --from-paths src --ignore-src -r -y
-
-# Build all packages
 colcon build --symlink-install
-
-# Source
 source install/setup.bash
+ros2 launch tarsus_description view_robot.launch.py    # RViz with joint sliders
+ros2 launch tarsus_bringup tarsus.launch.py            # model only, no window
 ```
 
-## Launch
+The build was checked on ROS 2 Lyrical.
 
-```bash
-ros2 launch tarsus_bringup tarsus.launch.py
-```
+## Things to know
 
-## Workspace Layout
-
-```
-tarsus_ros/
-└── src/
-    └── tarsus_bringup/
-        ├── package.xml
-        ├── CMakeLists.txt
-        └── launch/
-            └── tarsus.launch.py
-```
+- **+Y is forward**, as in the CAD. ROS tools usually expect +X forward.
+- Joints are named `joint_<segment>_<leg>`, for example `joint_coxa_rf`.
+- `tarsus.urdf`, `cad_properties.xacro` and `meshes/visual` are generated. Edit `tarsus.urdf.xacro` or the CAD, then follow [After a CAD change](../../docs/development.md#after-a-cad-change).
+- `meshes/collision` and a few files in `meshes/visual` come from the earlier prototype design. The current model does not use them.

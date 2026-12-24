@@ -232,7 +232,8 @@ These are line-rate limits; real rates will be slightly lower.
 
 ## Link between the MCUs
 
-UART at 921,600 baud. Main GPIO15 (RX) and GPIO16 (TX) connect to vision GPIO43 (TX) and GPIO44 (RX).
+UART at 921,600 baud. Main GPIO15 (TX) connects to vision GPIO44 (RX), and main GPIO16 (RX) to vision GPIO43 (TX).
+The schematic net names are from the vision side.
 
 Frame: `type (1) | seq (1) | length (1) | payload | CRC-16`, COBS-encoded with a zero byte between frames. Payloads are packed
 little-endian structs from one shared header, `software/interfaces/tarsus_link.h`. A version number is exchanged at start-up, and a
@@ -300,7 +301,7 @@ Steps 4 and 5 can run in parallel after step 2.
 | Stops and sits within 1 s | Stopped within 1 s, seated within 2 s |
 | `forward_command_controller` for joint experiments | Custom joint controller with mode and sequence |
 | Depth 100 × 100 at 20 fps | 50 × 50 at 15 fps first; sensor maximum is 19 fps |
-| Joint limits +/-45, +/-60, -90 to +30 deg | v3 CAD limits +/-30, +/-90, -60 to +90 deg |
+| Joint limits +/-45, +/-60, -90 to +30 deg | v1 CAD limits +/-30, +/-90, -60 to +90 deg |
 | Executor for slow work | Plain Zephyr threads until Zenbedded's executor exists |
 
 ## Not confirmed

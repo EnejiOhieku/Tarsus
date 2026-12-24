@@ -1,42 +1,40 @@
 # tarsus_lair
 
-Cross-platform control app for the **Tarsus** hexapod robot.
+Control app for Tarsus, built with Kivy for desktop and phones.
 
-Built with **Kivy** + **KivyMD**. Targets desktop (Linux/macOS/Windows) and mobile (Android/iOS via Buildozer).
+**State: scaffold.** It opens a window with placeholder buttons and cannot connect to the robot.
 
-## Planned Features
-
-| Feature | Status |
-|:---|:---|
-| Live camera stream (MJPEG / WebRTC from Vision ESP32-S3) | 🔲 Planned |
-| ToF depth map visualization | 🔲 Planned |
-| Joystick locomotion control (gaits, speed, direction) | 🔲 Planned |
-| Servo position monitor | 🔲 Planned |
-| Battery / IMU telemetry dashboard | 🔲 Planned |
-| ROS 2 topic bridge (Zenoh transport) | 🔲 Planned |
-
-## Run (Desktop)
+## Run on a computer
 
 ```bash
-cd software/tarsus_lair
 pip install -r requirements.txt
-python main.py
+python3 main.py
 ```
 
 ## Build for Android
 
 ```bash
 pip install buildozer
-buildozer android debug    # first build takes ~20 min
+buildozer android debug
 buildozer android deploy run
 ```
 
-## Project Layout
+Neither has been checked recently.
 
-```
-tarsus_lair/
-├── main.py          ← App entry point & KV layout (inline)
-├── requirements.txt ← Desktop deps (kivy, kivymd)
-├── buildozer.spec   ← Android / iOS packaging config
-└── ui/              ← Additional KV layouts (screens added here)
-```
+## Planned
+
+- [ ] Connect to the robot over Wi-Fi
+- [ ] Joystick control and a stop button
+- [ ] Battery, IMU and robot state
+- [ ] Live camera view
+- [ ] Depth view
+
+The planned connection goes through the vision MCU, see the [software architecture spec](../../docs/superpowers/specs/2026-12-23-software-architecture-design.md) (draft).
+
+## Files
+
+| File | What it is |
+|:---|:---|
+| `main.py` | The app and its layout |
+| `requirements.txt` | Desktop dependencies |
+| `buildozer.spec` | Android and iOS packaging |
