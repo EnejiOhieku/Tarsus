@@ -16,7 +16,7 @@ LENS = np.array([.0546, 0, .0072])              # m, the depth sensor in base_fo
 AHEAD, SIDE = np.arange(-.20, .4401, .04), np.arange(-.20, .2001, .04)      # m, where the network looks at the map
 PX, PY = (a.ravel() for a in np.meshgrid(AHEAD, SIDE, indexing='ij'))
 CONTINUOUS = 8                                  # numbers in an answer, each -1..1, before the gait
-SENSES = 3 + 9 + 12 + 4 + CONTINUOUS + 3
+SENSES = 3 + 1 + 9 + 12 + 4 + CONTINUOUS + 3
 INPUTS = SENSES + len(PX)
 MOST_FORWARD, MOST_SIDEWAYS, MOST_TURN = .12, .10, .8       # the firmware's default limits
 
@@ -54,22 +54,25 @@ class HeightMap:
 
     def around(s, height):
         """how much higher the ground is than where the feet are expected, at PX, PY. 0 where unknown"""
-        a, b = s._cells(PX, PY); z = s.z[a % s.N, b % s.N] - s.up + height; return np.where(np.isfinite(z), np.clip(z, -.12, .12), 0)
+        a, b = s._cells(PX, PY); z = np.stack([s.z[(a - i) % s.N, (b - j) % s.N] for i in (0, 1) for j in (0, 1)]); seen = np.isfinite(z); n = seen.sum(0)         # the four cells around each point
+        return np.where(n > 0, np.clip(np.where(seen, z, 0).sum(0) / np.maximum(n, 1) - s.up + height, -.12, .12), 0)
 
 
 class Senses:
     """collects the 50 Hz signals between two decisions"""
-    def __init__(s): s.map = HeightMap(); s.last = np.zeros(CONTINUOUS + 3); s.last[CONTINUOUS] = 1; s.gyro, s.accel, s.feet = [], [], []; s.roll = s.pitch = 0.0; s.v = (0., 0., 0.); s.height = .066
+    def __init__(s): s.map = HeightMap(); s.last = np.zeros(CONTINUOUS + 3); s.last[CONTINUOUS] = 1; s.gyro, s.accel, s.feet = [], [], []; s.roll = s.pitch = s.astray = 0.0; s.turn = None; s.v = (0., 0., 0.); s.height = .066
 
-    def imu(s, roll, pitch, gyro, accel, dt=.02): s.roll, s.pitch = roll, pitch; s.gyro.append(gyro); s.accel.append(accel); s.map.move(s.v[0], s.v[1], gyro[2], dt)
+    def imu(s, roll, pitch, gyro, accel, dt=.02): s.roll, s.pitch = roll, pitch; s.gyro.append(gyro); s.accel.append(accel); s.astray = 0.0 if s.turn is None else float(np.clip(s.astray + (s.turn - gyro[2]) * dt, -.4, .4)); s.map.move(s.v[0], s.v[1], gyro[2], dt)
     def loads(s, six): s.feet.append(six)
     def status(s, vx, vy, wz, height): s.v = (vx, vy, wz); s.height = height or .066
     def cloud(s, points): s.map.add(points, s.roll, s.pitch)
 
     def inputs(s, want):
         """the network's input, for the speeds the operator wants. Starts a new collection"""
+        s.turn = float(want[2]) if any(abs(w) > 1e-3 for w in want) else None         # astray: how far, in rad, the robot has turned away from the heading it should have
+        if s.turn is None: s.astray = 0.0
         g = np.array(s.gyro or [[0, 0, 0]], float); a = np.array(s.accel or [[0, 0, 9.81]], float); f = np.array(s.feet or [[0] * 6], float); s.gyro, s.accel, s.feet = [], [], []
-        out = np.concatenate([[want[0] / MOST_FORWARD, want[1] / MOST_SIDEWAYS, want[2] / MOST_TURN], [s.roll * 8, s.pitch * 8], g.mean(0) * 2, np.sqrt((g ** 2).mean(0)) * 2, [np.std(np.linalg.norm(a, axis=1)) / 2],
+        out = np.concatenate([[want[0] / MOST_FORWARD, want[1] / MOST_SIDEWAYS, want[2] / MOST_TURN, s.astray * 4], [s.roll * 8, s.pitch * 8], g.mean(0) * 2, np.sqrt((g ** 2).mean(0)) * 2, [np.std(np.linalg.norm(a, axis=1)) / 2],
                               f.mean(0), f[-1], [s.v[0] / MOST_FORWARD, s.v[1] / MOST_SIDEWAYS, s.v[2] / MOST_TURN, (s.height - .07) * 30], s.last, s.map.around(s.height) * 30])
         return np.clip(out, -5, 5).astype(np.float32)
 
@@ -77,12 +80,13 @@ class Senses:
 def span(a, low, middle, high): return middle + (a * (high - middle) if a > 0 else a * (middle - low))
 
 
-def settings(a, gait, want):
-    """an answer as BodyCommand fields. a: CONTINUOUS numbers, gait: 0..2. With no speed wanted the robot stays where it is"""
+def settings(a, gait, want, astray=0.0):
+    """an answer as BodyCommand fields. a: CONTINUOUS numbers, gait: 0..2. With no speed wanted the robot stays where it is.
+    astray: turned back at 1 rad/s for each rad, so that the robot keeps its heading"""
     a = np.clip(np.asarray(a, float), -1, 1); moving = any(abs(w) > 1e-3 for w in want); k = span(a[0], .4, 1.0, 1.3); g = GAITS[gait]; low, more = DUTY[g]
     step = span(a[5], .012, .022, .035); duty = low + more * (a[7] + 1) / 2; swing = max(span(a[6], .16, .28, .38), 6 * step + .01)
     lim = lambda v, m: float(np.clip(v, -m, m))
-    return dict(vx=lim(k * want[0], MOST_FORWARD), vy=lim(k * want[1], MOST_SIDEWAYS), wz=lim(k * want[2] + (.25 * a[1] if moving else 0), MOST_TURN), height=float(span(a[2], .052, .068, .098)), roll=float(math.radians(8) * a[3]), pitch=float(math.radians(8) * a[4]),
+    return dict(vx=lim(k * want[0], MOST_FORWARD), vy=lim(k * want[1], MOST_SIDEWAYS), wz=lim(k * want[2] + (.25 * a[1] + astray if moving else 0), MOST_TURN), height=float(span(a[2], .052, .068, .098)), roll=float(math.radians(8) * a[3]), pitch=float(math.radians(8) * a[4]),
                 gait=g, step_height=float(step), period=float(np.clip(swing / (1 - duty), .4, 2.0)), duty=float(duty))
 
 
@@ -103,4 +107,4 @@ class Policy:
 class Walker:
     """senses + network: call decide() every PERIOD"""
     def __init__(s, policy): s.policy, s.senses = policy, Senses()
-    def decide(s, want): a, g = s.policy(s.senses.inputs(want)); s.senses.last = np.concatenate([a, np.eye(3)[g]]); return settings(a, g, want)
+    def decide(s, want): a, g = s.policy(s.senses.inputs(want)); s.senses.last = np.concatenate([a, np.eye(3)[g]]); return settings(a, g, want, s.senses.astray)

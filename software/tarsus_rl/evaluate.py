@@ -24,7 +24,7 @@ def trial(job):
         if who == 'usual': x, r, fell, over = env.step(fields=dict(vx=.09, vy=0, wz=0))
         else: a, g = net(x) if net else (who[:-1], int(who[-1])); x, r, fell, over = env.step(a, g)
         i = env.info; rows.append((i['tilt'], i['shake'], i['load'], i['touch'], r))
-    m = np.mean(rows, 0); return (env.r.position()[1] - y0) / (.09 * env.left * .2), m[0], m[1], m[2], m[3], fell, sum(z[4] for z in rows) / env.left
+    m = np.mean(rows, 0); return (env.r.position()[1] - y0) / (.09 * env.left * .2), m[0], m[1], m[2], m[3], fell, sum(z[4] for z in rows) / env.left, abs(np.degrees(env.r.heading()))
 
 
 def table(names, res, group):
@@ -32,7 +32,7 @@ def table(names, res, group):
 
 
 def main():
-    p = argparse.ArgumentParser(); p.add_argument('--policy', default=str(POLICY)); p.add_argument('--fields', type=int, default=8, help='of each kind and level'); p.add_argument('--levels', type=float, nargs='+', default=[.6, .9, 1.1]); p.add_argument('--coarse', action='store_true', help='the faster physics used in training'); p.add_argument('--find-fixed', action='store_true'); o = p.parse_args()
+    p = argparse.ArgumentParser(); p.add_argument('--policy', default=str(POLICY)); p.add_argument('--fields', type=int, default=8, help='of each kind and level'); p.add_argument('--levels', type=float, nargs='+', default=[.6, .9, 1.1]); p.add_argument('--seed', type=int, default=900_000, help='of the first field. Training uses its own, and 500000 and 700000 to choose'); p.add_argument('--coarse', action='store_true', help='the faster physics used in training'); p.add_argument('--find-fixed', action='store_true'); o = p.parse_args()
     with mp.get_context('spawn').Pool() as pool:
         if o.find_fixed:
             rng = np.random.default_rng(5); C = [[0] * 8 + [0]] + [[*rng.uniform([0, 0, -1, 0, 0, -1, -1, -1], [1, 0, 1, 0, 0, 1, 1, 1]).round(3).tolist(), int(rng.choice(3, p=[.6, .25, .15]))] for _ in range(80)]
@@ -41,9 +41,10 @@ def main():
             FIXED.write_text(json.dumps(C[0]) + '\n'); print('best fixed settings:', brain.settings(C[0][:-1], C[0][-1], (.09, 0, 0)), 'reward', R.max().round(3))
         who = {'usual gait': 'usual', 'best fixed': json.loads(FIXED.read_text()) if FIXED.exists() else [0] * 9, 'network': o.policy}; res = {}
         if not pathlib.Path(o.policy).exists(): del who['network']
-        for n, w in who.items(): J = [(w, k, l, 900_000 + 1000 * i + 100 * a + f, o.coarse) for i, k in enumerate(terrain.KINDS) for a, l in enumerate(o.levels) for f in range(o.fields)]; res[n] = list(zip(pool.map(trial, J, 2), J))
+        for n, w in who.items(): J = [(w, k, l, o.seed + 1000 * i + 100 * a + f, o.coarse) for i, k in enumerate(terrain.KINDS) for a, l in enumerate(o.levels) for f in range(o.fields)]; res[n] = list(zip(pool.map(trial, J, 2), J))
     print('\nshare of the way, mean tilt, shaking in rad/s, fell'); print(' ' * 9, '   '.join(f'{n:22}' for n in who)); table(who, res, (*terrain.KINDS, 'all'))
     a = {n: np.array([r for r, _ in v], float) for n, v in res.items()}
+    for n in who: print(f'{n:11} wrong speed (too slow or too fast) by {100 * np.mean(abs(a[n][:, 0] - 1)):.0f} % on average, turned {a[n][:, 7].mean():.0f}° off course')
     for n in who: print(f'{n:11}', ' '.join(f'{k} {v:.3f}' for k, v in zip(KEYS, a[n].mean(0))), f'| stuck (under half the way) {100 * np.mean(a[n][:, 0] < .5):.0f} %')
     if 'network' in a:
         for n in who:

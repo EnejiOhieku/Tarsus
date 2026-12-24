@@ -25,7 +25,7 @@ def test_leaning_does_not_bend_the_ground(roll, pitch):
 
 def test_turning_keeps_things_in_place():
     """a bump ahead on the left is ahead on the right after turning left past it"""
-    ground = lambda x, y: .03 * (np.hypot(x - .34, y - .12) < .06); m = brain.HeightMap(); m.add(cloud(ground, 0, 0, 0, .066), 0, 0); a = m.around(.066); assert np.mean(brain.PY[a > .015]) > .05
+    ground = lambda x, y: .03 * (np.hypot(x - .34, y - .12) < .07); m = brain.HeightMap(); m.add(cloud(ground, 0, 0, 0, .066), 0, 0); a = m.around(.066); assert np.mean(brain.PY[a > .015]) > .05
     [m.move(0, 0, .7, .02) for _ in range(50)]; a = m.around(.066); assert np.mean(brain.PY[a > .015]) < -.05
 
 
@@ -35,6 +35,11 @@ def test_answers_are_always_settings_the_robot_accepts():
         f = brain.settings(rng.normal(0, 2, 8), int(rng.integers(3)), rng.uniform(-1, 1, 3) * [.2, .2, 1.5]); assert .4 <= f['period'] <= 2 and .119 <= (1 - f['duty']) * f['period'] <= .401 and .5 <= f['duty'] < .95
         assert .05 <= f['height'] <= .1 and .01 <= f['step_height'] <= .035 and abs(f['roll']) < .15 and abs(f['vx']) <= .12 and abs(f['wz']) <= .8 and f['gait'] in (1, 2, 3)
     f = brain.settings(np.ones(8), 0, (0, 0, 0)); assert f['vx'] == f['vy'] == f['wz'] == 0       # it never starts walking by itself
+
+
+def test_it_turns_back_to_its_heading():
+    s = brain.Senses(); s.inputs((.09, 0, 0)); [s.imu(0, 0, [0, 0, .3], [0, 0, 9.8]) for _ in range(40)]; assert s.astray == pytest.approx(-.24, abs=.01) and brain.settings(np.zeros(8), 0, (.09, 0, 0), s.astray)['wz'] == pytest.approx(s.astray)
+    s.inputs((.09, 0, .3)); [s.imu(0, 0, [0, 0, .3], [0, 0, 9.8]) for _ in range(40)]; assert s.astray == pytest.approx(-.24, abs=.01); s.inputs((0, 0, 0)); s.imu(0, 0, [0, 0, .3], [0, 0, 9.8]); assert s.astray == 0         # a wanted turn is not astray, and a robot told to stop forgets
 
 
 def test_the_shipped_network():

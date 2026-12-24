@@ -13,7 +13,7 @@ import brain, terrain
 
 LEVELS = (.1, 1.2)
 RAYS = 33                                       # each way: a third of the sensor's pixels is enough for the map
-EXTRA = 3 + 1 + 1 + 6                           # what only the critic sees in training
+EXTRA = 6 + 1 + 1 + 6
 _u = np.linspace(-1, 1, RAYS); RAY = np.stack([a.ravel() for a in np.meshgrid(_u * math.tan(math.radians(35)), _u * math.tan(math.radians(30)))] + [np.ones(RAYS ** 2)], 1)      # optical frame
 _t = np.geomspace(.09, 2.28, 56)                # m along the view
 KEPT = ('robot', 'tele', 'att')
@@ -57,7 +57,7 @@ class Env:
         mujoco.mj_setState(r.m, r.d, s.state, mujoco.mjtState.mjSTATE_INTEGRATION); r.step_n = s.step0
         for k in KEPT: ffi.buffer(getattr(r, k))[:] = s.c[k]
         r._servos(0x3f); mujoco.mj_forward(r.m, r.d)
-        s.fixed = want; s.left = round(seconds / brain.PERIOD); s.until = 0; s.t = 0; s.senses = brain.Senses(); s.command, s.vel = None, np.zeros(3); s.before = np.zeros(brain.CONTINUOUS + 3); s.before[brain.CONTINUOUS] = 1; s._wish(); s._sense_frame(); s.senses.cloud(s.look())
+        s.fixed = want; s.left = round(seconds / brain.PERIOD); s.until = 0; s.t = 0; s.senses = brain.Senses(); s.command, s.vel, s.mean = None, np.zeros(3), np.zeros(3); s.before = np.zeros(brain.CONTINUOUS + 3); s.before[brain.CONTINUOUS] = 1; s._wish(); s._sense_frame(); s.senses.cloud(s.look())
         return s.observe()
 
     def _wish(s):
@@ -82,7 +82,7 @@ class Env:
 
     def observe(s): s.x = s.senses.inputs(s.want); return s.x
 
-    def privileged(s): return np.concatenate([s.vel * 8, [s.level], [s.r.m.geom_friction[0, 0]], [min(2., s.r.d.sensordata[a]) for a in s.r.fsr]]).astype(np.float32)
+    def privileged(s): return np.concatenate([s.vel * 8, s.mean * 8, [s.level], [s.r.m.geom_friction[0, 0]], [min(2., s.r.d.sensordata[a]) for a in s.r.fsr]]).astype(np.float32)
 
     def send(s, f):
         c = ffi.new('struct tc_command *', C.tc_command_velocity(-f['vy'], f['vx'], f['wz'])); c.height, c.ry, c.rx = f.get('height', math.nan), f.get('roll', math.nan), -f.get('pitch', math.nan)
@@ -90,7 +90,7 @@ class Env:
 
     def step(s, a=None, gait=0, fields=None):
         """0.2 s. a and gait: the network's answer; or fields: a BodyCommand of your own. Returns inputs, reward, fallen, over"""
-        r = s.r; new = s.before if a is None else np.concatenate([np.clip(a, -1, 1), np.eye(3)[gait]]); f = fields if a is None else brain.settings(a, gait, s.want); old = s.command or f; s.command = f
+        r = s.r; new = s.before if a is None else np.concatenate([np.clip(a, -1, 1), np.eye(3)[gait]]); f = fields if a is None else brain.settings(a, gait, s.want, s.senses.astray); old = s.command or f; s.command = f
         x0, y0 = r.position()[:2]; h0 = r.heading(); tilt = shake = touch = load = refused = 0.0
         for i in range(10):
             s.send(f if i >= s.late else old); r.clear(); r.twenty(); s._sense_frame(); v = r.d.qvel; tilt += r.tilt() ** 2; shake += v[3] ** 2 + v[4] ** 2; load += float(np.max(np.abs(r.d.actuator_force) / s.stall)); refused += r.robot.command_limited or r.robot.gait_rejected
@@ -100,6 +100,8 @@ class Env:
         tilt, shake, touch, load, refused = math.sqrt(tilt / 10), math.sqrt(shake / 10), touch / 10, load / 10, refused / 10; e = math.hypot(s.vel[0] - w[0], s.vel[1] - w[1])
         s.info = dict(tilt=tilt, shake=shake, touch=touch, load=load, refused=refused, error=e, along=float(s.vel[:2] @ w[:2] / (w[:2] @ w[:2])) if w[:2].any() else math.nan)
         fallen = r.mode not in ('standing', 'walking') or r.tilt() > 35
-        reward = 1.0 * math.exp(-(e / .04) ** 2) + 1.0 * max(0, 1 - e / max(.05, math.hypot(w[0], w[1]))) + .4 * math.exp(-((s.vel[2] - w[2]) / .2) ** 2) - .25 * min(tilt / 4, 3) ** 2 - .5 * min(shake, 2) - .6 * touch - .3 * load - .2 * refused \
-            - .02 * float(np.sum((new[:brain.CONTINUOUS] - s.before[:brain.CONTINUOUS]) ** 2)) - .1 * float(np.any(new[brain.CONTINUOUS:] != s.before[brain.CONTINUOUS:])) - 10 * fallen
+        s.mean = .8 * s.mean + .2 * s.vel; speed = math.hypot(w[0], w[1]); off = math.hypot(s.mean[0] - w[0], s.mean[1] - w[1])         # over about a second: legs always make the body surge a little
+        along = float(s.mean[:2] @ w[:2]) / speed ** 2 if speed > .01 else 1 - off / .05; aside = abs(s.mean[0] * w[1] - s.mean[1] * w[0]) / speed ** 2 if speed > .01 else 0.0
+        reward = 2.0 * max(-.5, min(along, 1)) - 1.0 * max(0, along - 1.1) - .5 * min(aside, 1) + .4 * math.exp(-((s.mean[2] - w[2]) / .15) ** 2) - .25 * min(tilt / 4, 3) ** 2 - .5 * min(shake, 2) - .6 * touch - .3 * load - .2 * refused \
+            - .02 * float(np.sum((new[:brain.CONTINUOUS] - s.before[:brain.CONTINUOUS]) ** 2)) - .1 * float(np.any(new[brain.CONTINUOUS:] != s.before[brain.CONTINUOUS:])) - 30 * fallen
         s.before = new; s.senses.last = new; s.t += 1; s._wish(); return s.observe(), reward, fallen, s.t >= s.left

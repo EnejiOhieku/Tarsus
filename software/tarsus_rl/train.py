@@ -10,9 +10,9 @@ import numpy as np
 from env import EXTRA, Env, brain, terrain
 
 HERE = pathlib.Path(__file__).resolve().parent
-GAMMA, LAMBDA, CLIP, EPOCHS, BATCH, KL = .97, .95, .2, 5, 800, .012
+GAMMA, LAMBDA, CLIP, EPOCHS, BATCH, KL = .97, .95, .2, 5, 1200, .01
 N = brain.CONTINUOUS
-VALID = [(k, l, 500_000 + 10 * i + j) for i, k in enumerate(terrain.KINDS) for j, l in enumerate((.5, .8, 1.0, 1.1))]        # ground used to pick the best network, not to train it
+VALID = [(k, l, 500_000 + 100 * i + 10 * n + j) for i, k in enumerate(terrain.KINDS) for j, l in enumerate((.5, .8, 1.0, 1.1)) for n in range(2)]        # ground used to pick the best network, not to train it
 
 FIXED = json.loads((HERE / 'fixed.json').read_text())         # from evaluate.py --find-fixed
 
@@ -52,7 +52,7 @@ def work(pipe, seed, envs):
 def main():
     import torch
     from torch import nn
-    p = argparse.ArgumentParser(); p.add_argument('--minutes', type=float, default=60); p.add_argument('--out', default=str(HERE / 'runs/walk')); p.add_argument('--workers', type=int, default=os.cpu_count()); p.add_argument('--envs', type=int, default=6)
+    p = argparse.ArgumentParser(); p.add_argument('--minutes', type=float, default=60); p.add_argument('--out', default=str(HERE / 'runs/walk')); p.add_argument('--workers', type=int, default=os.cpu_count()); p.add_argument('--envs', type=int, default=10)
     p.add_argument('--steps', type=int, default=120, help='decisions per robot between two lessons'); p.add_argument('--seed', type=int, default=0); p.add_argument('--resume', action='store_true'); o = p.parse_args(); out = pathlib.Path(o.out); out.mkdir(parents=True, exist_ok=True); torch.manual_seed(o.seed); torch.set_num_threads(o.workers)
     I = brain.INPUTS; body = nn.Sequential(nn.Linear(I, 192), nn.Tanh(), nn.Linear(192, 96), nn.Tanh(), nn.Linear(96, N + 3)); critic = nn.Sequential(nn.Linear(I + EXTRA, 192), nn.Tanh(), nn.Linear(192, 96), nn.Tanh(), nn.Linear(96, 1)); log_std = nn.Parameter(torch.full((N,), -1.0))
     with torch.no_grad(): body[-1].weight *= .05; body[-1].bias[:N] = torch.tensor(FIXED[:N]); body[-1].bias[N:] = 0; body[-1].bias[N + FIXED[N]] = 1.5         # start from the best settings that do not change, so that all it learns comes on top
