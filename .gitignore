@@ -16,6 +16,12 @@ software/tarsus_firmware/modules/
 software/tarsus_firmware/zephyr/
 software/tarsus_firmware/bootloader/
 software/tarsus_firmware/tools/
+# west puts its workspace one level above the manifest repository
+software/.west/
+software/zephyr/
+software/modules/
+software/bootloader/
+software/tools/
 
 # ── ESP-IDF ────────────────────────────────────────────────────────────
 software/tarsus_vision_firmware/build/

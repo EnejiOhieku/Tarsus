@@ -1,12 +1,12 @@
 # Tarsus Vision Firmware — sdkconfig defaults
-# Target: ESP32-S3-WROOM-1U-N8R8 (Vision Coprocessor, U8)
+# Target: ESP32-S3-WROOM-1U-N8R2 (Vision Coprocessor, U8)
 
 # Stack
 CONFIG_ESP_MAIN_TASK_STACK_SIZE=8192
 
-# PSRAM (8 MB Octal on N8R8 variant)
+# PSRAM (2 MB quad SPI on the N8R2 module)
 CONFIG_SPIRAM=y
-CONFIG_SPIRAM_MODE_OCT=y
+CONFIG_SPIRAM_MODE_QUAD=y
 CONFIG_SPIRAM_SPEED_80M=y
 CONFIG_SPIRAM_USE_MALLOC=y
 

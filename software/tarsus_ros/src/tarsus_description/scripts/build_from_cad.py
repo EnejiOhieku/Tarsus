@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regenerate the link meshes and urdf/cad_properties.xacro from the v3 CAD.
+"""Regenerate the link meshes and urdf/cad_properties.xacro from the CAD in cad/.
 
 usage: python3 scripts/build_from_cad.py        (needs numpy only)
 
