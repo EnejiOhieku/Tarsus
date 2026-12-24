@@ -62,7 +62,7 @@ The schematic labels the foot sensors FSR402. The foot is designed around the sm
 4. Drop the A010 plug through the deck slot and run the camera cable up the back of the head.
 5. Fit the board on its four posts with 4 × M3×6.
 6. Connect servos, foot sensors, camera, depth sensor, antennas and power switch. Use the [servo channel table](hardware.md#servo-channels).
-7. Fit the lid with 4 × M3×10, then the battery door with 2 × M2.
+7. Fit the lid with 4 × M3×10, then the battery door with 2 × M2. A lid held by magnets is being designed; if the [CAD README](../cad/README.md) describes it, follow that instead.
 
 Complete [board bring-up](bring-up.md) on the bench before closing the body.
 
