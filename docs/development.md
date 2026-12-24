@@ -8,12 +8,13 @@ Edit the source, then regenerate. Never edit a generated file by hand.
 |:---|:---|
 | `cad/*.sc` | `cad/exports/` |
 | `cad/*.sc` and `cad/exports/*.stl` | Meshes in `tarsus_description/meshes/visual`, `cad_properties.xacro` |
+| `tarsus_main_board.kicad_pcb`, by `cad/scripts/export_board.py` | Board meshes `cad/exports/main_board_ref_<colour>.stl` |
 | `tarsus.urdf.xacro` | `tarsus.urdf` |
 | `tarsus.urdf` | `software/tarsus_sim/tarsus.xml` |
 | `tarsus_main_board.kicad_sch`, `.kicad_pcb` | `fabrication/`, DRC and ERC reports |
 | `scripts/silk_cleanup.py` | Board silkscreen labels |
 
-If you change the board's shape or connectors, rebuild `cad/main_board_ref.sc` too.
+If you change the board's shape or connectors, rebuild `cad/main_board_ref.sc` too, run `python3 cad/scripts/export_board.py` (needs `kicad-cli`), then follow the steps below.
 
 ## After a CAD change
 

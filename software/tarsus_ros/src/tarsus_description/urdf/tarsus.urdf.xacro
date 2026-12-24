@@ -21,7 +21,7 @@
   Speed     same interpolation: MG90S 0.088 s/60 deg (11.9 rad/s), MG92B 0.103 s/60 deg (10.2 rad/s).
   Damping   stall torque / no-load speed (linear torque-speed line). Friction unknown, left at 0.
   Collision primitives sized from the part extents. The foot is a sphere touching the ground plane of the cap.
-  Unverified MG92B dimensions, printed fill, battery, board and wiring masses, IMU height (board top assumed).
+  Unverified MG92B, camera and antenna dimensions, printed fill, battery, board, camera, antenna and wiring masses, IMU height (board top assumed).
 -->
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="tarsus">
   <xacro:include filename="cad_properties.xacro"/>
@@ -53,6 +53,13 @@
     </collision>
   </xacro:macro>
 
+  <xacro:macro name="antenna_collision" params="x">
+    <collision>
+      <origin xyz="${x/1000} -0.026 0.0735" rpy="0 0 0"/>
+      <geometry><cylinder radius="0.005" length="0.111"/></geometry>
+    </collision>
+  </xacro:macro>
+
   <link name="base_link">
     <xacro:base_visuals/>
     <!-- Lower body: core, front-to-back spine, and 13 mm radius lobes centred on the hip axes -->
@@ -69,6 +76,9 @@
     <xacro:box_collision x0="-45.3" x1="45.3" y0="-37" y1="37" z0="-6.6" z1="18"/>
     <xacro:box_collision x0="-20.3" x1="20.3" y0="-56" y1="56" z0="-6.6" z1="18"/>
     <xacro:box_collision x0="-20.2" x1="20.2" y0="36.6" y1="56" z0="18" z1="48.2"/>
+    <!-- Stick antennas on the lid -->
+    <xacro:antenna_collision x="34"/>
+    <xacro:antenna_collision x="-34"/>
     <xacro:base_inertial/>
   </link>
 

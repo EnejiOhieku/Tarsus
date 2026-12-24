@@ -14,6 +14,8 @@ SERVO = {'coxa': 0.201, 'femur': 0.325, 'tibia': 0.201}  # stall torque at 5.54 
 FULL_TORQUE_ERROR = math.radians(3)  # ASSUMED position error at which a servo reaches stall torque
 ROTOR_INERTIA = 1e-4                 # ASSUMED kg.m2 at the output shaft (motor inertia through the gear train)
 FOOT_FRICTION = 0.8                  # ASSUMED TPU on a hard floor
+CAMERA_DIAGONAL_FOV = math.radians(120)     # OV2640 module; ASSUMED to be the diagonal, with a distortion-free lens
+CAMERA_SIZE = (1600, 1200)
 STAND = math.radians(35)             # femur up 35 deg, shin vertical
 
 
@@ -34,6 +36,7 @@ def build():
     for g in s.geoms:
         if g.type == mujoco.mjtGeom.mjGEOM_MESH: g.contype = g.conaffinity = 0; g.group = 2; g.mass = 0
         else: g.group = 3
+        if g.meshname == 'base_link_lid': g.group = 1        # its own group: press 1 in the viewer to see the main board
     s.add_texture(name='grid', type=mujoco.mjtTexture.mjTEXTURE_2D, builtin=mujoco.mjtBuiltin.mjBUILTIN_CHECKER,
                   rgb1=[.74, .77, .82], rgb2=[.68, .71, .77], width=256, height=256)
     grid = s.add_material(name='grid', texrepeat=[10, 10], texuniform=True); grid.textures[mujoco.mjtTextureRole.mjTEXROLE_RGB] = 'grid'   # 5 cm squares
@@ -62,6 +65,9 @@ def build():
         site = foot.add_site(name=f'fsr_{leg}', pos=[0, 0, 0.0035], size=[0.009, 0, 0], group=4)
         s.add_sensor(name=f'fsr_{leg}', type=mujoco.mjtSensor.mjSENS_TOUCH, objtype=mujoco.mjtObj.mjOBJ_SITE, objname=site.name)
     s.body('imu_link').add_site(name='imu')
+    # the OV2640, 2 mm in front of the camera plate (its glass); MuJoCo cameras look along -z, optical frames along +z
+    fovy = 2 * math.atan(math.tan(CAMERA_DIAGONAL_FOV / 2) * CAMERA_SIZE[1] / math.hypot(*CAMERA_SIZE))
+    s.body('camera_optical_frame').add_camera(name='ov2640', pos=[0, 0, 0.002], quat=[0, 1, 0, 0], fovy=math.degrees(fovy), resolution=CAMERA_SIZE)
     for n, t in (('accel', mujoco.mjtSensor.mjSENS_ACCELEROMETER), ('gyro', mujoco.mjtSensor.mjSENS_GYRO)):
         s.add_sensor(name=n, type=t, objtype=mujoco.mjtObj.mjOBJ_SITE, objname='imu')
 

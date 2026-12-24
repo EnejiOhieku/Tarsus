@@ -4,7 +4,9 @@
 usage: python3 scripts/build_from_cad.py        (needs numpy only)
 
 Part placement and joint limits come from cad/spider_assembly.sc, part shapes from cad/exports/*.stl, and colours from
-each part's own .sc file. A URDF mesh has one colour, so every link gets one mesh per colour.
+each part's own .sc file. A URDF mesh has one colour, so every link gets one mesh per colour. A part whose bodies differ in
+colour is exported body by body, as <part>_<body>.stl. The lid is a mesh of its own, so a viewer can hide it.
+The main board comes from cad/scripts/export_board.py.
 Run it after the CAD changes, then regenerate urdf/tarsus.urdf (see the package README section in tarsus_ros).
 """
 import json, pathlib, zipfile
@@ -23,14 +25,18 @@ PIVOT_HW = 1.3          # g, ASSUMED: M3x8 screw and nut in each idler bush
 A010 = 8.0              # g, ASSUMED
 BATTERY = 120.0         # g, ASSUMED: 2S 2200 mAh
 BOARD = 40.0            # g, ASSUMED: assembled main board
-WIRING = 30.0           # g, ASSUMED: body screws, nuts, leads, switch, antennas, spread over the body
+WIRING = 18.0           # g, ASSUMED: body screws, nuts, leads, switch, spread over the body
+CAMERA = 1.0            # g, ASSUMED: OV2640 module with its flex
+ANTENNA = 8.0           # g each, ASSUMED: 108 mm 2.4 GHz stick antenna, bulkhead and lead
 BOXES = [  # name, mass, min corner, max corner (mm, body frame)
     ('battery', BATTERY, (-17.5, -50, -34.2), (17.5, 54, -16.2)),     # cad/body_assembly.sc
     ('main_board', BOARD, (-43, -34, -4), (43, 34, 0)),               # outline from the PCB, placed as in the assembly
     ('wiring', WIRING, (-45, -60, -36.2), (45, 60, 14.4)),
 ]
-PART_MASS = {'mg90s_ref': MG90S, 'mg92b_ref': MG92B, 'horn_ref': HORN, 'a010_ref': A010}
-BOARD_COLOR = (80, 124, 105)    # solder mask green of the main board in the CAD export; the board is drawn as a plain plate
+PART_MASS = {'mg90s_ref': MG90S, 'mg92b_ref': MG92B, 'horn_ref': HORN, 'a010_ref': A010,
+             'camera_ref': CAMERA, 'antenna_ref': ANTENNA}
+BOARD_COLORS = {'green': (80, 124, 105), 'black': (34, 34, 36), 'grey': (125, 125, 125), 'silver': (205, 203, 190),
+                'gold': (220, 182, 120), 'yellow': (255, 206, 129), 'white': (250, 250, 250)}     # main board meshes
 
 LINK_PARTS = {'coxa': ['coxa', 'horn_yaw', 'horn_femur'],
               'femur': ['femur', 'servo_femur', 'servo_knee', 'bush_femur', 'bush_knee'],
@@ -52,15 +58,13 @@ def save_stl(path, tris):
     path.write_bytes(b'tarsus link mesh, mm'.ljust(80) + len(tris).to_bytes(4, 'little') + out.tobytes())
 
 
-def part_color(part):
+def part_shapes(part):
+    """[(mesh name, colour, triangles)], one entry per colour"""
     looks = json.loads(zipfile.ZipFile(CAD / f'{part}.sc').read('document.json'))['appearances']['bodies']
-    colors = {tuple(b['color']) for b in looks.values()}; assert len(colors) == 1, (part, colors)
-    return colors.pop()
+    colors = {tuple(b['color']) for b in looks.values()}
+    if len(colors) == 1: return [(part.replace('_ref', ''), colors.pop(), load_stl(CAD / 'exports' / f'{part}.stl'))]
+    return [(name, tuple(b['color']), load_stl(CAD / 'exports' / f'{part}_{name}.stl')) for name, b in looks.items()]
 
-
-def box_mesh(lo, hi):
-    c = np.array([[(lo, hi)[i >> k & 1][k] for k in range(3)] for i in range(8)], float)
-    return c[[[0, 2, 1], [1, 2, 3], [4, 5, 6], [5, 7, 6], [0, 1, 4], [1, 5, 4], [2, 6, 3], [3, 6, 7], [0, 4, 2], [2, 4, 6], [1, 3, 5], [3, 7, 5]]]
 
 
 def move(T, p): return p @ T[:3, :3].T + T[:3, 3]
@@ -94,19 +98,17 @@ def main():
     doc = json.loads(zipfile.ZipFile(CAD / 'spider_assembly.sc').read('document.json'))
     path = {int(k): v['path'][:-3] for k, v in doc['links'].items()}
     occ = {o['name'].split(':')[0]: (path[o['component']], np.array(o['transform'], float).T) for o in doc['occurrences']}
-    stl = {p: load_stl(CAD / 'exports' / f'{p}.stl') for p, _ in occ.values() if p != 'main_board_ref'}
-
-    color = {p: part_color(p) for p in stl}
+    shapes = {p: part_shapes(p) for p in {p for p, _ in occ.values()} - {'main_board_ref'}}
 
     def build(parts, frame):
-        inv, b, look = np.linalg.inv(frame), Body(), {}     # look: colour -> (part name, triangles)
+        inv, b, look = np.linalg.inv(frame), Body(), {}     # look: (colour, is lid) -> (part name, triangles)
         for name in parts:
-            p, T = occ[name]; T = inv @ T; t = move(T, stl[p])
+            p, T = occ[name]; T = inv @ T; t = move(T, np.vstack([x for *_, x in shapes[p]]))
             assert np.linalg.det(T[:3, :3]) > 0.999, name
             if p in PART_MASS: b.mesh(t, mass=PART_MASS[p])
             else: b.mesh(t, density=TPU if p == 'foot_cap' else PETG)
             if p == 'idler_bush': b.point(PIVOT_HW, T[:3, 3])
-            look.setdefault(color[p], (p.replace('_ref', ''), []))[1].append(t)
+            for n, rgb, x in shapes[p]: look.setdefault((rgb, p == 'lid'), (n, []))[1].append(move(T, x))
         return b, look
 
     vis = PKG / 'meshes' / 'visual'; props, visuals = {}, {}
@@ -114,14 +116,16 @@ def main():
     def save_look(link, look):
         """first colour goes to <link>_link.stl, the others are named after the first part that has them"""
         visuals[link] = []
-        for i, (rgb, (part, tris)) in enumerate(look.items()):
+        for i, ((rgb, _), (part, tris)) in enumerate(look.items()):
             name = f'{link}_link' + (f'_{part}' if i else ''); save_stl(vis / f'{name}.stl', np.vstack(tris))
+            assert name not in [n for n, _ in visuals[link]], name
             visuals[link].append((name, rgb))
 
-    base_parts = ['lower_body', 'upper_body', 'lid', 'battery_door', 'head', 'camera_plate', 'a010_ref'] + \
+    base_parts = ['lower_body', 'upper_body', 'lid', 'battery_door', 'head', 'camera_plate', 'a010_ref', 'camera', 'antenna_r', 'antenna_l'] + \
         [f'{l}_{k}' for l in LEGS for k in ('servo_yaw', 'bush_yaw')]
     b, look = build(base_parts, np.eye(4))
-    look[BOARD_COLOR] = ('main_board', [box_mesh((-43, -34, -4), (43, 34, -2.4))])     # looks only, its mass is in BOXES
+    for name, rgb in BOARD_COLORS.items():      # looks only, its mass is in BOXES
+        look[rgb, 'board'] = (f'main_board_{name}', [move(occ['main_board'][1], load_stl(CAD / 'exports' / f'main_board_ref_{name}.stl'))])
     for _, m, lo, hi in BOXES: b.box(m, lo, hi)
     props['base'] = b.result()
     save_look('base', look)

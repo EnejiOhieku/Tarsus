@@ -43,8 +43,12 @@ The current mechanical design of Tarsus, v1. `spider_assembly.sc` is the whole r
 |:---|:---|
 | `main_board_ref.sc` | Main board with components, imported from `electronics/tarsus_main_board/fabrication/tarsus_main_board.step`. Rebuild it when the board changes |
 | `a010_ref.sc` | A010 depth sensor, ears scaled from photos |
+| `camera_ref.sc` | OV2640 120° module with its flex to the board, **sizes assumed** |
+| `antenna_ref.sc` | 2.4 GHz stick antenna with its SMA bulkhead, two on the lid, **sizes assumed** |
 | `mg92b_ref.sc` | MG92B servo, **dimensions unverified** |
 | `mg90s_ref.sc`, `horn_ref.sc` | MG90S servo and horn |
+
+In `exports/`, a part whose bodies have different colours is exported body by body, as `<part>_<body>.stl`. The board meshes `main_board_ref_<colour>.stl` come from `scripts/export_board.py`.
 
 ## Body axes
 
@@ -78,7 +82,7 @@ Six MG92B lift the femurs. Twelve MG90S drive the hips and knees.
 
 Hole spacing (27.5 mm) and spline position are assumed equal to the MG90S.
 
-**Load:** in [simulation](../software/tarsus_sim/README.md), at 846 g on three legs, the femur servo runs at 29 to 37 % of stall torque depending on the pose. Keep the shin near vertical, because the knee is a weaker MG90S.
+**Load:** in [simulation](../software/tarsus_sim/README.md), at 851 g on three legs, the femur servo runs at 30 to 37 % of stall torque depending on the pose. Keep the shin near vertical, because the knee is a weaker MG90S.
 
 ## Lid magnets
 
@@ -96,7 +100,8 @@ Small stick-on 2.4 GHz antennas can replace the two in the lid holes. Stick them
 
 - Magnet pocket fit and holding force
 
-- Camera module 8.5 mm square with a Ø7.6 mm lens
+- Camera module 8.5 mm square with a Ø7 mm lens barrel (the plate opening is Ø7.6 mm)
+- Antennas 108 mm long, Ø10 mm
 - A010 hole pitch 17.4 ± 0.5 mm and hole diameter, so the holes are slotted
 - Rocker switch cut-out 13.8 × 8.8 mm (KCD11 size)
 - Printed strength: not analysed or load-tested
