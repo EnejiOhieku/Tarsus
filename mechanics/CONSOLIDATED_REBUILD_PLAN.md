@@ -1,6 +1,9 @@
 # Tarsus Master Assembly — Consolidated Rebuild Plan
 
-Status: **planned, not started.** The coxa-servo defect is fixed and the verified
+> [!WARNING]
+> **Historical.** This describes the earlier prototype design, which was replaced by [`cad/`](../cad/README.md). Nothing here applies to the current robot.
+
+Status when written: **planned, not started.** The coxa-servo defect is fixed and the verified
 file is the working master. Remaining defects are grouped here so they are fixed
 in **one** rebuild pass rather than several.
 

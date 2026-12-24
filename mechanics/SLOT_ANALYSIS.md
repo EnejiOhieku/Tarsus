@@ -1,5 +1,8 @@
 # Tarsus Link Slot Analysis
 
+> [!WARNING]
+> **Historical.** This describes the earlier prototype design, which was replaced by [`cad/`](../cad/README.md). Nothing here applies to the current robot.
+
 Extracted geometry from the **original STLs** and the smoothed STEP parts, used to
 place servos from the actual pockets instead of hand-typed constants.
 
