@@ -1,0 +1,18 @@
+/* Orientation from the IMU, and body levelling. CAD frame. No magnetometer: yaw drifts and is never used for control. */
+#pragma once
+#include <stdbool.h>
+
+struct tc_attitude {
+    float q[4];             /* w x y z, body to world */
+    float bias[3];          /* gyro, rad/s */
+    bool started;
+};
+/* gyro in rad/s, accel in m/s2 (about +9.81 on Z at rest). The first call sets the tilt from accel alone. */
+void tc_attitude_update(struct tc_attitude *a, float dt, const float gyro[3], const float accel[3]);
+/* Body tilt against gravity, as in tc_motion: rx about +X (front up), ry about +Y (right side down). */
+void tc_attitude_tilt(const struct tc_attitude *a, float *rx, float *ry);
+
+struct tc_level_config { bool enabled; float kp, ki, max_tilt; };
+struct tc_level { float irx, iry, rx, ry; };
+/* Finds the tilt to add to the legs so that the measured tilt matches the wanted one. hold stops the integral. */
+void tc_level_update(struct tc_level *l, const struct tc_level_config *c, float dt, float want_rx, float want_ry, float is_rx, float is_ry, bool hold);

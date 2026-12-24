@@ -175,7 +175,7 @@ Every gait is the same data: `period`, `duty` and six phase offsets. Named gaits
 |:---|:---|:---|:---|:---|:---|
 | Tripod | 0.55 | 0, 1/2, 0, 1/2, 0, 1/2 | 0.8 s | 0.170 m/s | 3 |
 | Ripple | 0.70 | 0, 3/6, 5/6, 2/6, 4/6, 1/6 | 0.8 s | 0.146 m/s | 4 |
-| Wave | 0.86 | 0, 5/6, 4/6, 1/6, 2/6, 3/6 | 1.2 s | 0.084 m/s | 5 |
+| Wave | 0.84 | 0, 5/6, 4/6, 1/6, 2/6, 3/6 | 1.2 s | 0.086 m/s | 5 |
 
 Maximum speeds are **calculated** from leg reach and joint limits at the default 66 mm body height and 18 mm step. They ignore servo speed and
 load. The default speed limits stay lower. A lower body reduces them: at 50 mm the tripod reaches 0.073 m/s, and a 30 mm step does not fit.
