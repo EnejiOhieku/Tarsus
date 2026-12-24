@@ -1,6 +1,6 @@
 # Tarsus software design
 
-Status: **design approved by the owner in conversation, 2026-12-24. This written version awaits their review.**
+Status: **approved by the owner, 2026-12-24.** The simulator section was added the same day at the owner's request.
 It replaces the [2026-12-23 draft](2026-12-23-software-architecture-design.md). Nothing here has run on hardware.
 
 ## Intent
@@ -13,6 +13,7 @@ Later, a neural network must be able to drive it through the same interface, wit
 - Vision firmware: camera JPEG and raw 100 × 100 depth, passed through to ROS 2 with as little work as possible.
 - Tarsus Lair: operator app that is itself a Zenoh node and works without a laptop.
 - Nearly everything configurable at run time, including the gait.
+- A simulated robot that looks the same as the real one from the network: motion, video, depth, IMU and foot contacts.
 
 **Not goals:** training or running the neural network, navigation, mapping, over-the-air updates, encrypted control, iOS, the gas pod, foot-contact adaptation, board changes.
 
@@ -129,7 +130,8 @@ converts: `cad_vx = -ros_vy`, `cad_vy = ros_vx`, `wz` unchanged. IMU data is pub
 stateDiagram-v2
     [*] --> DISARMED
     DISARMED --> SEATED: arm
-    SEATED --> STANDING: stand
+    SEATED --> RISING: stand
+    RISING --> STANDING: up
     STANDING --> WALKING: velocity
     WALKING --> STANDING: zero velocity
     STANDING --> SITTING: sit, stop timeout, low battery
@@ -230,13 +232,18 @@ Target, to be shown in simulation: on a 5° slope the body settles within 1° of
 - `net.*` applies at the next connection.
 - Wi-Fi name and password, and servo trim and direction, are set over USB only. The password can never be read back.
 
+## Shared core
+
+`software/tarsus_core` is a portable C library with no operating system calls. Both firmwares and the simulator compile the same files:
+kinematics, gait, stabilisation, modes and safety, parameter tables, ROS message encoding, the link between the MCUs, and the depth-frame parser.
+
 ## Main firmware
 
 `software/tarsus_firmware`
 
 | Module | Runs | Job |
 |---|---|---|
-| `kinematics`, `gait`, `stabilise`, `authority` | called | Pure C, no Zephyr, tested on a computer |
+| `tarsus_core` | called | Everything that decides how the robot moves, tested on a computer |
 | `motion` | 50 Hz, highest application priority | The only writer of servo outputs |
 | `imu`, `feet` | 200 Hz | Read and filter |
 | `power` | 10 Hz | Battery voltage; buzzer and LED |
@@ -276,7 +283,7 @@ A small host node, `tarsus_depth`, turns it into a metric depth image and point 
 
 UART at 921,600 baud. Main MCU: TX GPIO15, RX GPIO16. Vision MCU: TX GPIO43, RX GPIO44. Net names are from the vision side.
 
-Frame: `type (1) | seq (1) | length (1) | payload | CRC-16`, COBS-encoded, zero byte between frames. One shared header, `software/interfaces/tarsus_link.h`.
+Frame: `type (1) | seq (1) | length (1) | payload | CRC-16`, COBS-encoded, zero byte between frames. The code is `tc_link` in `tarsus_core`.
 
 | Message | Direction | Rate |
 |:---|:---|:---|
@@ -299,6 +306,22 @@ Kivy, for desktop and Android, in `software/tarsus_lair`.
 
 Tested on a computer: one Python process in router mode passed a 50 kB message between two clients and answered a query. **Not tested on a phone.**
 The 1.9.0 Kotlin Android package contains the native libraries for phones; the 1.10.2 package does not, so check where they moved before upgrading.
+
+## Simulated robot
+
+`software/tarsus_sim/robot.py` runs the MuJoCo model with `tarsus_core` as its controller, and appears on the network as `/tarsus` and `/tarsus_vision`.
+Teleop, Lair, RViz and a policy connect to it exactly as to the robot, with the same topics, services and parameters.
+
+| Signal | How it is simulated |
+|:---|:---|
+| Motion | Commanded angles drive the servo model at 50 Hz |
+| Video | Rendered from the camera's position, sent as JPEG |
+| Depth | Rendered from the A010's position, reduced to 100 x 100 8-bit pixels in the sensor's packet format, then read by the firmware's own parser |
+| IMU | Accelerometer and gyro with noise and bias, into the firmware's own filter |
+| Foot contacts | Contact force turned into a voltage and back through the firmware's own conversion |
+| Battery | A simple discharge model, or a value set by hand to test low-battery behaviour |
+
+Noise levels, the force curve and the battery model are **assumed**, not measured. Network delay and Wi-Fi loss are not modelled.
 
 ## ROS 2 workspace
 
@@ -331,9 +354,10 @@ becomes the same command structure, so a policy could later run on the robot too
 2. **Safety core:** modes, ownership, timeouts.
 3. **Main firmware:** drivers, parameters, Zenbedded patch, ROS link on `native_sim`.
 4. **Vision firmware:** camera, depth, obstacle, UART link.
-5. **Lair:** network layer, controls, telemetry, video, settings, Android.
+5. **Simulated robot:** the core in MuJoCo with camera, depth, IMU, foot contacts and the ROS interface.
+6. **Lair:** network layer, controls, telemetry, video, settings, Android.
 
-Each step gets its own plan and leaves working, tested software. Fix the outdated scaffold comments and READMEs in the step that touches them.
+Each step leaves working, tested software. Fix the outdated scaffold comments and READMEs in the step that touches them.
 
 ## Settled while writing, for the owner to check
 
