@@ -1,44 +1,82 @@
 # tarsus_firmware
 
-Zephyr firmware for the main MCU (`U1`), which will move the robot.
+Zephyr firmware for the main MCU (`U1`). It moves the robot, keeps it safe, and is the ROS 2 node `/tarsus`.
 
-**State: scaffold.** It builds, logs a banner and runs an empty 50 Hz loop. It does not drive servos or read sensors yet.
+**State: complete in software, never run on hardware.** It builds for the ESP32-S3, and passes tests against real ROS 2 when built as a Linux program with simulated sensors.
+Loop timing under Wi-Fi load, memory use at run time, and every pin are still to be proven on the board.
+
+## What it does
+
+- Walks with tripod, ripple, wave or custom gaits, from `/cmd_vel` or `/tarsus/body_command`.
+- Keeps the body level with the IMU.
+- Reports commanded joint angles, IMU, foot loads, battery and status.
+- Offers every setting as a ROS 2 parameter, and saves it.
+- Stops and sits by itself when commands stop, the battery is low or the connection drops. No message can command a single joint.
+
+Interface, modes and safety limits: [software design](../../docs/superpowers/specs/2026-12-24-software-design.md).
 
 ## Build and flash
 
-See [Getting started: main firmware](../../docs/getting-started.md#main-firmware) for setup. Then, from this folder:
+Setup is in [Getting started](../../docs/getting-started.md#main-firmware). `west patch apply` is required: it adds ROS services to Zenbedded, which has none yet.
 
 ```bash
-west build -b esp32s3_devkitc/esp32s3/procpu .
+west build -b esp32s3_devkitc/esp32s3/procpu software/tarsus_firmware
 west flash
 west espressif monitor
 ```
 
-Set `SW_USB_MODE_1` to the main MCU before flashing the Tarsus board.
+Set `SW_USB_MODE_1` to the main MCU first. The console is on USB.
 
-`west.yml` pins Zephyr 4.1.0. The last build check used 4.4.2, the version the draft architecture spec proposes.
+> [!WARNING]
+> For the first tests keep the robot on a stand with its legs free, and use a current-limited supply. Follow the [bring-up guide](../../docs/bring-up.md).
 
-The build prints a warning that `LSM6DSO` was set to `y` but got `n`. This is expected until a board overlay describes the IMU.
+## First use
 
-## Pins
+All of this is typed into the USB console. `tarsus status` shows what the robot sees.
 
-All pins, I2C addresses and servo channels are in the [hardware reference](../../docs/hardware.md#main-mcu-pins-u1).
+1. **Wi-Fi.** `wifi cred add -s "<name>" -k 1 -p "<password>"`, then reset. It is stored on the robot and cannot be read back over the network.
+2. **Servos.** Arming is refused until this is done. For each of the 18:
+   - `tarsus servo move rf femur 0` powers only that servo and drives it to its zero pose. Zero is femur level, shin vertical, coxa straight out.
+   - `tarsus servo set rf femur 1500 + 1000` sets the pulse at zero in µs, the direction, and the pulse change for 90°. The defaults are assumed values.
+   - Check the direction with a small angle: positive femur raises the knee, positive tibia swings the foot outward.
+   - `tarsus servo off`, and when all are right, `tarsus servo calibrated yes`.
+3. **IMU.** Stabilisation stays off until this is done. With the robot flat and still, type `tarsus imu flat`. Lift the front by about 30°, hold it for 3 s and type `tarsus imu front_up`.
 
-## To do
+## Drive it
 
-- [ ] Devicetree overlay for the Tarsus board (I2C on GPIO8 and 9, IMU, ADC channels)
-- [ ] PCA9685 output with `SERVO_OE` held high until the legs are in a known pose
-- [ ] Port [`gait.py`](../tarsus_sim/gait.py): leg kinematics and tripod gait
-- [ ] IMU, foot sensors and battery voltage
-- [ ] Link to the vision MCU
-- [ ] Link to ROS 2
+Start a router with `ros2 run rmw_zenoh_cpp rmw_zenohd`, or let the Lair app be the router. The robot tries the `net.router` parameter, then the Wi-Fi gateway, then multicast.
 
-Modes, safety limits and message formats are proposed in the [software design](../../docs/superpowers/specs/2026-12-24-software-design.md).
+```bash
+export RMW_IMPLEMENTATION=rmw_zenoh_cpp
+ros2 service call /tarsus/arm std_srvs/srv/Trigger
+ros2 service call /tarsus/stand std_srvs/srv/Trigger
+ros2 run teleop_twist_keyboard teleop_twist_keyboard --ros-args -p repeat_rate:=10.0 -p speed:=0.08 -p turn:=0.5
+ros2 param set /tarsus gait.type wave
+ros2 service call /tarsus/stop std_srvs/srv/Trigger
+```
+
+- `repeat_rate` matters: without it teleop goes silent between key presses, and the robot sits down after 0.3 s.
+- After `stop`, call `stand` before walking again. `sit` sits down; a second `sit` switches the servos off.
+- Parameters are saved the next time the robot is switched off with `sit`, `sit`, or sits down by itself.
+
+## Test without hardware
+
+```bash
+west build -b native_sim/native/64 software/tarsus_firmware -d build_native
+TARSUS_FIRMWARE=build_native/zephyr/zephyr.exe pytest software/tarsus_firmware/tests     # in a sourced ROS 2 workspace
+```
+
+For a robot that visibly walks, use the [simulator](../tarsus_sim/README.md#the-simulated-robot).
 
 ## Files
 
 | File | What it is |
 |:---|:---|
-| `src/main.c` | Entry point and stubs |
-| `prj.conf` | Zephyr configuration |
-| `west.yml` | Zephyr version |
+| `../tarsus_core` | Kinematics, gait, stabilisation, safety, messages |
+| `src/robot.c` | The motion (50 Hz) and sensor (200 Hz) threads |
+| `src/ros_link.c` | ROS 2 topics, services, parameters, reconnection |
+| `src/board_tarsus.c`, `src/wifi.c`, `src/vision_link.c` | The real board |
+| `src/board_native.c` | A simulated board |
+| `src/store.c`, `src/console.c` | Saved settings, USB commands |
+| `boards/*.overlay` | Pins |
+| `zephyr/patches` | Changes to Zenbedded and zenoh-pico |

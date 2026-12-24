@@ -12,6 +12,10 @@ void tc_attitude_update(struct tc_attitude *a, float dt, const float gyro[3], co
 /* Body tilt against gravity, as in tc_motion: rx about +X (front up), ry about +Y (right side down). */
 void tc_attitude_tilt(const struct tc_attitude *a, float *rx, float *ry);
 
+/* How the IMU sits on the board, from two still readings of accel: robot flat, then with its front lifted.
+ * m turns a sensor vector into the CAD frame: out = m * in. False if the two readings do not differ clearly. */
+bool tc_imu_mount(const float flat[3], const float front_up[3], float m[3][3]);
+
 struct tc_level_config { bool enabled; float kp, ki, max_tilt; };
 struct tc_level { float irx, iry, rx, ry; };
 /* Finds the tilt to add to the legs so that the measured tilt matches the wanted one. hold stops the integral. */

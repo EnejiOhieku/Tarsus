@@ -1,17 +1,28 @@
+# Fetch everything: west init -l software/tarsus_firmware && west update && west patch apply
 manifest:
-  name: tarsus_firmware
   self:
-    path: software/tarsus_firmware
+    path: tarsus_firmware
 
   projects:
     - name: zephyr
       url: https://github.com/zephyrproject-rtos/zephyr
-      revision: v4.1.0
-      import: true
+      revision: v4.4.2
+      import:
+        name-allowlist:
+          - hal_espressif
+          - hal_st
+          - mbedtls
+          - tf-psa-crypto
+          - picolibc
 
-    # Zenoh-Pico — lightweight Zenoh client for embedded targets
-    # Uncomment when ready to enable telemetry transport
-    # - name: zenoh-pico
-    #   url: https://github.com/eclipse-zenoh/zenoh-pico
-    #   revision: 0.11.0
-    #   path: modules/zenoh-pico
+    # ROS 2 over Zenoh for Zephyr. patches/ adds services, which it does not have yet.
+    - name: zenbedded
+      url: https://github.com/ros-controls/zenbedded
+      revision: 5f12f89b16087efb38cb4eb783b2795626c914c4
+      path: modules/zenbedded
+
+    # The fork Zenbedded uses, at the commit it was tested with
+    - name: zenoh-pico
+      url: https://github.com/ros-controls/zenoh-pico
+      revision: 6d398c18f43f8f81cc76e03adf8d5804a4551d5b
+      path: modules/lib/zenoh-pico

@@ -134,7 +134,8 @@ bool tc_robot_request(struct tc_robot *r, enum tc_source from, enum tc_request w
         if (r->mode == TC_SEATED) r->stand_pending = true;
         return true;
     }
-    sit(r, TC_STOP_REQUEST, false);
+    if (r->mode == TC_SEATED) disarm(r);        /* already down: switch off and let go of control */
+    else sit(r, TC_STOP_REQUEST, false);
     return true;
 #undef REFUSE
 }

@@ -138,7 +138,7 @@ stateDiagram-v2
     WALKING --> SITTING: sit, commands lost, low battery
     SITTING --> SEATED: sit asked for
     SITTING --> DISARMED: lost, low battery
-    SEATED --> DISARMED: idle
+    SEATED --> DISARMED: sit again, idle
     DISARMED --> FAULT: fault
     SEATED --> FAULT: fault
     STANDING --> FAULT: fault
@@ -158,7 +158,7 @@ stateDiagram-v2
 3. `/tarsus/stop` always works, whoever calls it. It stops the robot standing. Velocity commands are then ignored until the owner calls `stand` again, so a teleop node that is still sending cannot restart it.
 4. **Walking and no valid command for 300 ms:** stop, sit, disarm.
 5. **Standing or seated with no command for 30 s:** sit and disarm. This gives a person time to start teleop after `stand`.
-6. Ownership never returns by itself. The operator must arm again.
+6. Ownership never returns by itself. The operator must arm again. Calling `sit` on a seated robot switches it off and releases control.
 7. The ROS side is one source. If teleop and a policy both publish, the user must choose between them, for example with `twist_mux`.
 
 `teleop_twist_keyboard` publishes only on key presses by default. Run it with a `repeat_rate` above 5 Hz, or rule 4 stops the robot.

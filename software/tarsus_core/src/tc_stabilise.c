@@ -57,6 +57,21 @@ void tc_attitude_tilt(const struct tc_attitude *a, float *rx, float *ry)
     *ry = atan2f(2 * (q[0] * q[2] - q[1] * q[3]), q[0] * q[0] - q[1] * q[1] - q[2] * q[2] + q[3] * q[3]);
 }
 
+bool tc_imu_mount(const float flat[3], const float front_up[3], float m[3][3])
+{
+    float *x = m[0], *y = m[1], *z = m[2], a = 0, b = 0;
+    for (int i = 0; i < 3; i++) { a += flat[i] * flat[i]; b += front_up[i] * front_up[i]; }
+    if (!(a > 64 && a < 144 && b > 64 && b < 144)) return false;        /* not still, or not a reading in m/s2 */
+    memcpy(z, flat, 3 * sizeof *z); normalise(z, 3);
+    memcpy(y, front_up, 3 * sizeof *y); normalise(y, 3);
+    float d = y[0] * z[0] + y[1] * z[1] + y[2] * z[2];
+    if (d > cosf(10 * TC_DEG) || d < 0.3f) return false;
+    for (int i = 0; i < 3; i++) y[i] -= d * z[i];       /* front up: "up" gains a part along +Y */
+    normalise(y, 3);
+    x[0] = y[1] * z[2] - y[2] * z[1]; x[1] = y[2] * z[0] - y[0] * z[2]; x[2] = y[0] * z[1] - y[1] * z[0];
+    return true;
+}
+
 static void axis(const struct tc_level_config *c, float dt, float e, bool hold, float *i, float *out)
 {
     if (!hold) *i = tc_clamp(*i + c->ki * e * dt, -c->max_tilt, c->max_tilt);

@@ -21,8 +21,8 @@ def call(f, *a, cap=4096): b = ffi.new('uint8_t[]', cap); n = f(b, cap, *a); ass
 
 
 def same(raw, cls):
-    """ROS 2 writes the same bytes, except that it leaves padding undefined where we write zero"""
-    m = load(raw, cls); again = dump(m); assert 0 <= len(again) - len(raw) < 4 and all(a == b or a == 0 for a, b in zip(raw[4:], again[4:])); return m
+    """ROS 2 writes the same bytes, except that it leaves padding undefined where we write zero, and may add some at the end"""
+    m = load(raw, cls); again = dump(m); assert 0 <= len(again) - len(raw) < 12 and all(a == b or a == 0 for a, b in zip(raw[4:], again[4:])); return m
 
 
 def telemetry(**k):

@@ -55,3 +55,12 @@ def test_correction_is_limited_and_releases():
     c.enabled = False
     for _ in range(60): C.tc_level_update(l, c, .02, 0, 0, .3, 0, False)
     assert l.rx == 0
+
+
+def test_mount_from_two_readings():
+    m, flat = ffi.new('float[3][3]'), up_in_body(0, 0)
+    turn = lambda v: (v[1], -v[0], v[2])                # a sensor turned a quarter on the board
+    lift = up_in_body(math.radians(30), 0)
+    assert C.tc_imu_mount([G * x for x in turn(flat)], [G * x for x in turn(lift)], m)
+    for v in ((1, 0, 0), (0, 1, 0), (.2, -.4, .9)): s = turn(v); assert [sum(m[i][k] * s[k] for k in range(3)) for i in range(3)] == pytest.approx(v, abs=1e-6)
+    assert not C.tc_imu_mount([0, 0, G], [0, 0, G], m) and not C.tc_imu_mount([0, 0, 1], [0, .5, .8], m)

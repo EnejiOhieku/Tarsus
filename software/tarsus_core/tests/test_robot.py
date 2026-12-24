@@ -56,6 +56,8 @@ def test_stand_walk_stop_sit():
     r.tick(1, (0,)); assert r.mode == 'standing'
     assert r.ask(SIT); r.tick(3, until=C.TC_SEATED); assert r.r.outputs_on
     r.ask(STAND); r.tick(2, until=C.TC_STANDING)
+    r.ask(SIT); r.tick(3, until=C.TC_SEATED); assert r.r.owner == C.TC_ROS
+    assert r.ask(SIT) and r.mode == 'disarmed' and r.r.owner == C.TC_NOBODY and not r.r.outputs_on       # a second sit switches off
 
 
 def test_stop_from_anyone_and_needs_stand_again():

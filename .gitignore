@@ -72,3 +72,7 @@ cad/*.sc.bak
 # ── MuJoCo sim ────────────────────────────────────────────────────────
 software/tarsus_sim/renders/*.gif
 software/tarsus_sim/__pycache__/
+
+# ── Test builds ───────────────────────────────────────────────────────
+build_native/
+**/.pytest_cache/
