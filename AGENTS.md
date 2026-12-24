@@ -56,5 +56,5 @@ Report any check you could not run.
 - The link between the MCUs is named from the vision side. On the main MCU, TX is GPIO15 (net `INTER_UART_RX`) and RX is GPIO16 (net `INTER_UART_TX`). Swapping them makes both chips drive the same wire.
 - Motion, safety, message and parameter code belongs in `software/tarsus_core`, not in a firmware. The simulation runs the same code.
 - Outside commands are body-level only. Never add a topic, service or parameter that moves a single joint.
-- A plain `rmw_zenohd` does not answer the robot's search for a router. The `tarsus_bringup` launch file does.
+- A plain `rmw_zenohd` does not answer the robot's search for a router. The `tarsus_bringup` launch files do.
 - Both ESP32 modules are N8R2: 2 MB quad PSRAM, not octal.

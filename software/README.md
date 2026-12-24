@@ -7,6 +7,6 @@
 | [`tarsus_ros`](tarsus_ros/README.md) | ROS 2 model, messages, depth, teleop, launch file | Works with the simulated robot |
 | [`tarsus_firmware`](tarsus_firmware/README.md) | Main MCU, Zephyr | Complete in software, never run on hardware |
 | [`tarsus_vision_firmware`](tarsus_vision_firmware/README.md) | Vision MCU, ESP-IDF | Complete in software, never run on hardware |
-| [`tarsus_lair`](tarsus_lair/README.md) | Control app, Kivy | Works on a computer with the simulated robot, Android package builds, never run on a phone |
+| [`tarsus_lair`](tarsus_lair/README.md) | Control app, Kivy | Works on a computer with the simulated robot, is its own router, Android package builds, never run on a phone |
 
 How they connect: [Architecture](../docs/architecture.md). How to install and run them: [Getting started](../docs/getting-started.md).

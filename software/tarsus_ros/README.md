@@ -7,9 +7,10 @@ ROS 2 workspace for Tarsus.
 | `tarsus_description` | Working | Robot model generated from the CAD, and an RViz launch file |
 | `tarsus_msgs` | Working | `BodyCommand`, `FootLoads`, `RobotStatus` |
 | `tarsus_depth` | Working | Raw depth to metres and a point cloud |
-| `tarsus_bringup` | Working | Launch file with router, model, depth and RViz; `teleop` for the keyboard |
+| `tarsus_slam` | Works in simulation | Odometry, a level scan from the depth image, and settings for slam_toolbox |
+| `tarsus_bringup` | Working | Launch files with router, model, depth, RViz and mapping; `teleop` for the keyboard |
 
-All of it was tested with the [simulated robot](../tarsus_sim/README.md#the-simulated-robot), never with the real one. RViz was not opened.
+All of it was tested with the [simulated robot](../tarsus_sim/README.md#the-simulated-robot), never with the real one.
 
 ## Build and run
 
@@ -26,9 +27,34 @@ With the robot, real or simulated. Set the first line in every terminal:
 
 ```bash
 export RMW_IMPLEMENTATION=rmw_zenoh_cpp
-ros2 launch tarsus_bringup tarsus.launch.py            # router:=false if Lair is the router, rviz:=false for no window
+ros2 launch tarsus_bringup tarsus.launch.py            # rviz:=false for no window. Lair may run too: the two routers link
 ros2 run tarsus_bringup teleop
 ```
+
+## Map a room
+
+```bash
+ros2 launch tarsus_bringup slam.launch.py              # everything above, plus SLAM and a map in RViz
+ros2 run tarsus_bringup teleop                         # second terminal: stand up, then drive slowly
+ros2 run nav2_map_server map_saver_cli -f my_room      # when the map looks good
+```
+
+No robot? `python3 ../tarsus_sim/robot.py --world room` has walls and boxes to map.
+
+| Topic or transform | What it is |
+|:---|:---|
+| `/odom`, `odom` to `base_footprint` | Where the robot thinks it is: its commanded speed and the gyro. It cannot see its feet slip |
+| `/scan` | One level line of distances, from the depth image, with the robot's tilt and its own legs taken out |
+| `/map`, `map` to `odom` | slam_toolbox's map, and its correction of the odometry |
+
+- It sees 70° and 2 m, so stay near walls and furniture. In a large empty space only odometry is left.
+- Things lower than 4 cm or higher than 20 cm are not mapped: `min_height` and `max_height` of `tarsus_scan`.
+- Start standing still for a few seconds, so that it can measure the gyro's drift.
+- SLAM only watches. It never moves the robot.
+
+**Tested in simulation only:** in five drives around a 2.6 × 2.8 m room, every wall cell in the map was within 8 cm of a real wall, and SLAM's position was at most about 6 cm off. The simulated feet hardly slip and the sensor noise is assumed, so expect worse from the real robot.
+
+## Control it from your own code
 
 A learned policy subscribes to `/imu`, `/joint_states`, `/foot_loads` and `/tarsus/status`, and publishes `tarsus_msgs/BodyCommand` on `/tarsus/body_command`. It chooses speed, posture and gait; the robot works out the joints and keeps its own limits.
 

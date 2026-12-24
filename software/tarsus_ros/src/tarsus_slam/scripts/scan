@@ -1,0 +1,75 @@
+#!/usr/bin/env python3
+"""Depth image to a level 2D scan, which is what slam_toolbox needs.
+
+Each image column becomes one ray: the nearest thing in it between min_height and max_height above the floor. The robot's
+tilt is taken out first, so the floor is not seen as a wall when it leans. The robot's own front legs are left out.
+
+in:  /depth/image, /depth/camera_info (from tarsus_depth), /tarsus/status
+out: /scan in the frame depth_level: under the lens, on the floor, level, +X forward
+Rays that meet no wall are left out (NaN). Sent as 'open for 2 m', slam_toolbox lost up to 16 cm on a straight walk in simulation.
+Parameters: min_height, max_height, max_range (m) and delay (s, from the sensor seeing something to it arriving here;
+0.02 fits the simulated robot, the real one is not measured).
+"""
+import math
+import numpy as np
+import rclpy
+from rclpy.duration import Duration
+from geometry_msgs.msg import TransformStamped
+from rclpy.executors import ExternalShutdownException
+from rclpy.node import Node
+from rclpy.qos import qos_profile_sensor_data
+from sensor_msgs.msg import CameraInfo, Image, LaserScan
+from tarsus_msgs.msg import RobotStatus
+from tf2_ros import StaticTransformBroadcaster
+
+LENS = (0.0546, 0.0, 0.0072)    # m in base_forward, from tarsus.urdf.xacro
+LEG = 0.12                      # m: closer than this, only the middle of the image counts (simulated, as in tarsus_core/tc_a010.c)
+RAYS = 90
+EDGE = 0.05                     # m: walls this close to max_range are left out
+
+
+def level_points(z, k, roll, pitch, height):
+    """rows x cols x 3: +X forward, +Y left, height above the floor, seen from under the lens"""
+    fx, fy, cx, cy = k; v, u = np.mgrid[:z.shape[0], :z.shape[1]]
+    p = np.stack([z, -(u - cx) / fx * z, -(v - cy) / fy * z], -1) + LENS
+    a, b, c, d = math.cos(roll), math.sin(roll), math.cos(pitch), math.sin(pitch)
+    R = np.array([[c, d * b, d * a], [0, a, -b], [-d, c * b, c * a]]); return p @ R.T + [-LENS[0], 0, height]
+
+
+def make_scan(z, k, roll, pitch, height, low, high, far, half_angle):
+    """RAYS ranges from -half_angle to +half_angle, counter-clockwise. NaN: no wall seen"""
+    z = z.copy(); cols = z.shape[1]; side = np.ones(cols, bool); side[cols * 40 // 100:cols * 58 // 100] = False; z[(z < LEG) & side[None, :]] = np.nan
+    p = level_points(z, k, roll, pitch, height); r, angle = np.hypot(p[..., 0], p[..., 1]), np.arctan2(p[..., 1], p[..., 0])
+    step = 2 * half_angle / (RAYS - 1); known = np.isfinite(z); ray = np.zeros(z.shape, int); ray[known] = np.rint((angle[known] + half_angle) / step); known &= (ray >= 0) & (ray < RAYS)
+    out = np.full(RAYS, np.nan, np.float32); hit = known & (p[..., 2] > low) & (p[..., 2] < high); i, d = ray[hit], r[hit]; order = np.lexsort((d, i)); i, d = i[order], d[order]
+    for j, part in zip(*(lambda u, at: (u, np.split(d, at[1:])))(*np.unique(i, return_index=True))):
+        near = np.median(part[part < part[0] * 1.08 + .02])                  # the nearest pixel alone is always the one noise pulled closest
+        if near < far - EDGE: out[j] = near       # walls at the very limit would be seen only when noise makes them nearer
+    return out
+
+
+class Scan(Node):
+    def __init__(s):
+        super().__init__('tarsus_scan'); s.k = s.status = None
+        for n, v in (('min_height', .04), ('max_height', .20), ('max_range', 2.0), ('delay', .02)): s.declare_parameter(n, v)
+        s.pub = s.create_publisher(LaserScan, 'scan', qos_profile_sensor_data); s.tf = StaticTransformBroadcaster(s); t = TransformStamped()
+        t.header.stamp = s.get_clock().now().to_msg(); t.header.frame_id, t.child_frame_id = 'base_footprint', 'depth_level'; t.transform.translation.x = LENS[0]; t.transform.rotation.w = 1.0; s.tf.sendTransform(t)
+        s.create_subscription(CameraInfo, 'depth/camera_info', lambda m: setattr(s, 'k', (m.k[0], m.k[4], m.k[2], m.k[5])), qos_profile_sensor_data)
+        s.create_subscription(RobotStatus, 'tarsus/status', lambda m: setattr(s, 'status', m), qos_profile_sensor_data); s.create_subscription(Image, 'depth/image', s.convert, qos_profile_sensor_data)
+
+    def convert(s, m):
+        st = s.status
+        if not s.k or not st or st.mode not in (RobotStatus.STANDING, RobotStatus.WALKING) or m.encoding != '32FC1': return      # sitting, the legs are up in front of the lens
+        far = s.get_parameter('max_range').value; half = math.atan(m.width / 2 / s.k[0]); z = np.frombuffer(bytes(m.data), np.float32).reshape(m.height, m.width)
+        r = make_scan(z, s.k, st.roll, st.pitch, st.height, s.get_parameter('min_height').value, s.get_parameter('max_height').value, far, half)
+        when = s.get_clock().now() - Duration(seconds=s.get_parameter('delay').value)
+        o = LaserScan(angle_min=-half, angle_max=half, angle_increment=2 * half / (RAYS - 1), range_min=.05, range_max=far, scan_time=1 / 15, ranges=r.tolist()); o.header.stamp = when.to_msg(); o.header.frame_id = 'depth_level'; s.pub.publish(o)
+
+
+def main():
+    rclpy.init(); n = Scan()
+    try: rclpy.spin(n)
+    except (KeyboardInterrupt, ExternalShutdownException): pass
+
+
+if __name__ == '__main__': main()

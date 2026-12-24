@@ -389,3 +389,5 @@ Left to the builder: filter type, thread stack sizes, exact parameter defaults i
 - **Own legs:** in simulation the front legs reach the depth image when the robot turns, at most 99 mm away and never in the middle fifth. Pixels closer than 120 mm therefore count as an obstacle only in the middle.
 - **ROS's stock router does not answer the search for a router.** The launch file turns that on.
 - **`router` command on both USB consoles**, for networks where searching does not work.
+- **Lair is always a router** and links to the other routers on the network, instead of looking for one first. It keeps working when a laptop comes or goes.
+- **Mapping was added:** `tarsus_slam`, with slam_toolbox. The robot's own software is unchanged.

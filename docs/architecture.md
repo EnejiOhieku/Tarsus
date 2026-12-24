@@ -15,7 +15,7 @@ flowchart LR
         CAM["Camera"] --> VIS
         TOF["Depth sensor"] -->|UART| VIS
     end
-    RT["Zenoh router<br/>in the app or on the laptop"]
+    RT["Zenoh routers<br/>in the app, on the laptop, or both linked"]
     MAIN <-.->|"Wi-Fi"| RT
     VIS -.->|"Wi-Fi"| RT
     RT <-.-> ROS["ROS 2 laptop"]
@@ -42,7 +42,7 @@ The [software design](superpowers/specs/2026-12-24-software-design.md) covers ro
 - Kinematics, gait, stabilisation and safety run on the main MCU, so the robot can stop without a network.
 - Teleop, the app and a later neural network send body-level commands. None can command a joint.
 - One owner commands the robot at a time, the app or ROS 2. A stop from either is always obeyed.
-- Both MCUs and the app are Zenoh nodes using ROS 2 messages. The app can run the router, so a laptop is optional.
+- Both MCUs and the app are Zenoh nodes using ROS 2 messages. The app is always a router, so a laptop is optional. It links to any other router on the network, such as a laptop's, and they share the robot.
 - Joint positions reported to ROS 2 are commanded angles, because the servos give no feedback.
 
 ## Conventions

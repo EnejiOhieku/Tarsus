@@ -72,6 +72,7 @@ ros2 launch tarsus_description view_robot.launch.py    # RViz with joint sliders
 
 export RMW_IMPLEMENTATION=rmw_zenoh_cpp                # in every terminal that talks to the robot
 ros2 launch tarsus_bringup tarsus.launch.py            # router, model, depth, RViz
+ros2 launch tarsus_bringup slam.launch.py              # the same, and maps the room while you drive
 ros2 run tarsus_bringup teleop                         # drive
 ```
 
@@ -105,6 +106,6 @@ python3 main.py
 |:---|:---|:---|
 | Simulation | Both check scripts, and the simulated robot with ROS 2 and the app, MuJoCo 4.2.0 | The `--view` window of `robot.py` |
 | Main firmware | Builds with Zephyr 4.4.2; tested with ROS 2 Lyrical as a Linux program | Flashing, and everything on the board |
-| ROS 2 | Workspace builds on ROS 2 Lyrical; launch file, depth and teleop work with the simulated robot | Opening RViz; Jazzy and Humble |
+| ROS 2 | Workspace builds on ROS 2 Lyrical; launch files, depth, teleop, RViz and mapping work with the simulated robot | Mapping with real sensors; Jazzy and Humble |
 | Vision firmware | Builds with ESP-IDF 5.5.7; network half tested with ROS 2 as a Linux program | Fetching `esp32-camera` from Espressif's registry (its GitHub copy was used), flashing, and everything on the board |
 | App | Runs on Linux and drives the simulated robot; Android package builds | Running on a phone, Windows and macOS |

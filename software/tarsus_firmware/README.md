@@ -44,7 +44,7 @@ All of this is typed into the USB console. `tarsus status` shows what the robot 
 
 ## Drive it
 
-Start a router with `ros2 launch tarsus_bringup tarsus.launch.py`, or let the Lair app be the router. A plain `rmw_zenohd` works only if you give the robot its address, because it does not answer the robot's search. The robot tries the `net.router` parameter, then the Wi-Fi gateway, then multicast.
+Start a router with `ros2 launch tarsus_bringup tarsus.launch.py`, or start the Lair app, which is a router too. With both, they link and it does not matter which one the robot picks. A plain `rmw_zenohd` works only if you give the robot its address, because it does not answer the robot's search. The robot tries the `net.router` parameter, then the Wi-Fi gateway, then multicast.
 If it finds none, type `tarsus router <address:port>` in the console; `auto` clears it.
 
 ```bash
