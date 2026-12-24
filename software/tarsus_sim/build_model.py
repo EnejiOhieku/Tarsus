@@ -16,6 +16,7 @@ ROTOR_INERTIA = 1e-4                 # ASSUMED kg.m2 at the output shaft (motor 
 FOOT_FRICTION = 0.8                  # ASSUMED TPU on a hard floor
 CAMERA_DIAGONAL_FOV = math.radians(120)     # OV2640 module; ASSUMED to be the diagonal, with a distortion-free lens
 CAMERA_SIZE = (1600, 1200)
+DEPTH_FOV, DEPTH_SIZE = 60, (121, 100)      # A010: 60 deg high, 70 wide (Sipeed). Taken as undistorted and upright; 121 columns are then squeezed to 100
 STAND = math.radians(35)             # femur up 35 deg, shin vertical
 
 
@@ -69,6 +70,7 @@ def build():
     # the OV2640, 2 mm in front of the camera plate (its glass); MuJoCo cameras look along -z, optical frames along +z
     fovy = 2 * math.atan(math.tan(CAMERA_DIAGONAL_FOV / 2) * CAMERA_SIZE[1] / math.hypot(*CAMERA_SIZE))
     s.body('camera_optical_frame').add_camera(name='ov2640', pos=[0, 0, 0.002], quat=[0, 1, 0, 0], fovy=math.degrees(fovy), resolution=CAMERA_SIZE)
+    s.body('depth_optical_frame').add_camera(name='a010', pos=[0, 0, 0.001], quat=[0, 1, 0, 0], fovy=DEPTH_FOV, resolution=DEPTH_SIZE)
     for n, t in (('accel', mujoco.mjtSensor.mjSENS_ACCELEROMETER), ('gyro', mujoco.mjtSensor.mjSENS_GYRO)):
         s.add_sensor(name=n, type=t, objtype=mujoco.mjtObj.mjOBJ_SITE, objname='imu')
 

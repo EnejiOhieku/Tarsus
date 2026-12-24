@@ -24,6 +24,7 @@ bool tc_a010_feed(struct tc_a010 *a, const uint8_t *data, size_t n, size_t *used
 struct tc_region { int top, bottom, left, right; int min_pixels; };     /* percent; pixels counted at 100 x 100 */
 
 /* Nearest distance in mm that at least min_pixels pixels agree on. False: nothing within range.
+ * The robot's own front legs are left out: closer than 120 mm, only the middle of the picture counts.
  * Pixel 0 (no echo) and 255 (beyond range) are ignored. Sipeed does not document either: ASSUMED, check on the sensor. */
 bool tc_a010_nearest(const struct tc_a010_frame *f, const struct tc_region *r, int unit_mm, uint16_t *mm);
 

@@ -8,7 +8,7 @@
   Sources   joint origins, limits, masses, inertias, meshes and part colours: urdf/cad_properties.xacro, generated from
             cad/spider_assembly.sc by scripts/build_from_cad.py. Mass assumptions are listed in that script.
   base_link CAD body frame: +Y forward, +X right, +Z up, z = 0 at the hip servo spline reference.
-            This is NOT REP-103 (+X forward). A navigation stack needs a yaw-offset base frame on top.
+            This is NOT REP-103 (+X forward). base_forward is the same point in that convention.
   Zero pose femur level, shin vertical, legs at their neutral heading (rf 60, rm 0, rr -60, lf 120, lm 180, lr -120 deg).
   Leg links share one axis convention at zero: +X outward along the leg, +Z up.
   Joints    coxa_*   parent base_link, axis +Z: positive is counter-clockwise seen from above.
@@ -99,6 +99,25 @@
   <joint name="camera_to_optical" type="fixed">
     <parent link="camera_link"/><child link="camera_optical_frame"/>
     <origin xyz="0 0 0" rpy="${-pi/2} 0 ${-pi/2}"/>
+  </joint>
+
+  <!-- A010 depth sensor, centre of its lens glass, looking forward (+Y) and level. Same axes as the camera frames. -->
+  <link name="depth_link"/>
+  <joint name="base_to_depth" type="fixed">
+    <parent link="base_link"/><child link="depth_link"/>
+    <origin xyz="0 0.0546 0.0072" rpy="0 0 ${pi/2}"/>
+  </joint>
+  <link name="depth_optical_frame"/>
+  <joint name="depth_to_optical" type="fixed">
+    <parent link="depth_link"/><child link="depth_optical_frame"/>
+    <origin xyz="0 0 0" rpy="${-pi/2} 0 ${-pi/2}"/>
+  </joint>
+
+  <!-- base_link turned to the ROS convention: +X forward, +Y left. The IMU, status and commands use it. -->
+  <link name="base_forward"/>
+  <joint name="base_to_forward" type="fixed">
+    <parent link="base_link"/><child link="base_forward"/>
+    <origin xyz="0 0 0" rpy="0 0 ${pi/2}"/>
   </joint>
 
   <xacro:macro name="servo_joint" params="name parent child xyz axis lower upper effort velocity yaw:=0">

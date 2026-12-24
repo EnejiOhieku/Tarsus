@@ -1,6 +1,6 @@
 # tarsus_sim
 
-MuJoCo model of Tarsus v1, with the leg kinematics and walking gait. Needs Python with `mujoco` and `numpy` (`pillow` for `--render`). ROS is only needed to regenerate the URDF.
+MuJoCo model of Tarsus v1, its walking gait, and a simulated robot you can drive over ROS 2 or from the app. Needs Python with `mujoco` and `numpy` (`pillow` for `--render`). ROS is only needed to regenerate the URDF.
 
 All results here are simulated. Run the commands from this folder.
 
@@ -14,11 +14,44 @@ python3 walk.py --view           # watch a tour, or give a command: --vy 0.08 --
 python3 walk.py --gif renders/walk.gif
 ```
 
+## The simulated robot
+
+`robot.py` puts a whole Tarsus on the network. ROS 2 tools, Lair and your own nodes connect to it exactly as to the real one: same topics, services and parameters.
+It runs the firmware's own C code (`../tarsus_core`) for walking, balance, safety and the obstacle stop.
+
+```bash
+pip install mujoco numpy pillow cffi eclipse-zenoh     # and gcc
+ros2 run rmw_zenoh_cpp rmw_zenohd                      # a router; Lair can be one instead
+python3 robot.py                # in a room with four boxes. --world flat, --slope 5
+python3 robot.py --view         # with a window
+python3 robot.py --volts 6.9    # as if the battery were nearly empty
+```
+
+Then drive it like the robot, see the [firmware README](../tarsus_firmware/README.md#drive-it).
+
+| Signal | How it is made |
+|:---|:---|
+| Video | Rendered from the camera's place, as JPEG |
+| Depth | Rendered from the A010's place, 70° × 60°, packed as the sensor does, read by the firmware's parser |
+| IMU, foot loads, battery | From the physics, with **assumed** noise, sensor curve and discharge |
+
+- Not simulated: Wi-Fi delay and loss, lens distortion, servo calibration, saved settings. The A010 is taken as upright, with distance measured along its view direction.
+- Without a graphics card video drops to a few frames per second. `--no-video` helps.
+- In a script, use `core.py` directly. It needs no network and runs faster than real time.
+
+| Check | Shows |
+|:---|:---|
+| `pytest test_core_walk.py -n auto` | Every gait within 10 % of the commanded speed, level within 1° on a 5° slope, stops for boxes and when commands or vision stop |
+| `pytest test_ros_robot.py` | Real ROS 2 drives it. Set `SIM_PYTHON` if MuJoCo is in another Python |
+
+## Files
+
 | File | What it is |
 |---|---|
+| `robot.py`, `core.py` | the simulated robot, with and without a network |
 | `tarsus.xml` | the model, **generated**, do not edit |
 | `build_model.py` | URDF to `tarsus.xml`: adds floor, servos, foot and IMU sensors, `stand` pose |
-| `gait.py` | leg IK and tripod gait, plain math with no libraries, meant to be ported to the Zephyr firmware |
+| `gait.py` | leg IK and tripod gait, plain math with no libraries. The firmware's version is `../tarsus_core`, and its tests compare the two |
 | `walk.py` | drives the gait at the 50 Hz servo rate and checks it |
 | `stand.py` | geometry checks against the CAD, standing, tripod and stand-up tests |
 
@@ -49,7 +82,7 @@ Commands are vx (right), vy (forward) in m/s and wz (counter-clockwise) in rad/s
 - Above about 0.15 m/s, shorten the cycle to 0.5-0.6 s. It reaches 0.2 m/s in simulation, but servos then sit at stall 23-25 % of the time.
 - Servos touch their torque limit only on legs in the air at normal speed, because targets jump every 20 ms. A 10 ms update cuts that from 8 % of the time to 1 % (22 mm lift, 0.08 m/s). Check that the servos accept 100 Hz before using it.
 - `leg_ik` raises `Unreachable` outside the joint limits, femur + tibia >= -60 deg included. Clamp commands before calling it.
-- Open loop on a flat floor: no IMU or foot-sensor feedback yet.
+- `walk.py` is open loop on a flat floor. `robot.py` adds the firmware's balancing.
 
 ## Assumptions to replace with measurements
 

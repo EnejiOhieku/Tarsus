@@ -55,18 +55,32 @@ bool tc_a010_feed(struct tc_a010 *a, const uint8_t *data, size_t n, size_t *used
     }
 }
 
+/* The front legs swing into the picture when the robot turns: at most 99 mm away, and never in the middle fifth
+ * (SIMULATED, all gaits, body heights 50 to 100 mm). So closer than this, only the middle counts. */
+#define LEG_MM 120
+#define LEG_FREE_LEFT 40
+#define LEG_FREE_RIGHT 58
+
 bool tc_a010_nearest(const struct tc_a010_frame *f, const struct tc_region *r, int unit_mm, uint16_t *mm)
 {
     uint16_t count[256] = {0};
     const int top = f->rows * r->top / 100, bottom = f->rows * r->bottom / 100, left = f->cols * r->left / 100, right = f->cols * r->right / 100;
     int need = r->min_pixels * f->rows * f->cols / TC_A010_MAX_PIXELS, seen = 0;
     if (need < 1) need = 1;
-    for (int y = top; y < bottom; y++) for (int x = left; x < right; x++) count[f->pixels[y * f->cols + x]]++;
+    for (int y = top; y < bottom; y++) for (int x = left; x < right; x++) {
+        const uint8_t p = f->pixels[y * f->cols + x];
+        const bool middle = x * 100 >= f->cols * LEG_FREE_LEFT && x * 100 < f->cols * LEG_FREE_RIGHT;
+        if (middle || p * unit_mm >= LEG_MM) count[p]++;
+    }
     for (int v = 1; v < 255; v++) {
         /* pixels within 8 steps of each other agree */
         seen += count[v];
         if (v > 8) seen -= count[v - 8];
-        if (seen >= need) { *mm = (uint16_t)((v > 8 ? v - 7 : 1) * unit_mm); return true; }
+        if (seen < need) continue;
+        int near = v > 8 ? v - 7 : 1;       /* the closest pixel of the group */
+        while (!count[near]) near++;
+        *mm = (uint16_t)(near * unit_mm);
+        return true;
     }
     return false;
 }

@@ -60,6 +60,14 @@ def nearest(px, unit=9, region=(25, 60, 25, 75, 12)):
     return mm[0] if C.tc_a010_nearest(f, ffi.new('struct tc_region *', region), unit, mm) else None
 
 
+def test_own_legs_are_ignored():
+    leg = bytearray([255] * 10000); box = bytearray([255] * 10000)
+    for y in range(30, 50):
+        for x in range(25, 37): leg[y * 100 + x] = 9
+        for x in range(45, 55): box[y * 100 + x] = 9
+    assert nearest(leg) is None and nearest(box) == 81
+
+
 def test_nearest_obstacle():
     px = bytearray([200] * 10000); assert nearest(px) == pytest.approx(1800, abs=70)
     assert nearest([0] * 10000) is None and nearest([255] * 10000) is None
