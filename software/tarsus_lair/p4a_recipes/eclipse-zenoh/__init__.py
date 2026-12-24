@@ -1,7 +1,9 @@
 """Zenoh's Python package for Android. It is written in Rust and PyPI has no Android version, so it is compiled here."""
+from glob import glob
+from os.path import join
 import sh
 from pythonforandroid.logger import shprint
-from pythonforandroid.recipe import RustCompiledComponentsRecipe
+from pythonforandroid.recipe import Recipe, RustCompiledComponentsRecipe
 from pythonforandroid.util import current_directory
 
 
@@ -18,6 +20,14 @@ class EclipseZenohRecipe(RustCompiledComponentsRecipe):
         # Zenoh names its own Rust version in rust-toolchain.toml, and that one needs the Android target too
         with current_directory(self.get_build_dir(arch.arch)): shprint(sh.rustup, 'target', 'add', self.RUST_ARCH_CODES[arch.arch])
         return env
+
+    def install_wheel(self, arch, built_wheels):
+        super().install_wheel(arch, built_wheels)
+        # PyO3 also links libpython3.so, which Android's Python does not have. Everything it needs is in libpython3.x.so.
+        patchelf = sh.Command(join(Recipe.get_recipe('hostpython3', self.ctx).local_bin, 'patchelf'))
+        libraries = glob(join(self.ctx.get_python_install_dir(arch.arch), 'zenoh', '*.so'))
+        assert libraries, 'the Zenoh library is missing'
+        for library in libraries: shprint(patchelf, '--remove-needed', 'libpython3.so', library)
 
 
 recipe = EclipseZenohRecipe()
