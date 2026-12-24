@@ -128,6 +128,9 @@ int ros_advertise(const char *topic, const char *type)
     return announce("MP", 10 + me, topic, type, "1") ? me : -1;
 }
 
+/* One message at a time over the shared connection: zenoh-pico drops a message, saying nothing, when another one is being sent. */
+static pthread_mutex_t sending = PTHREAD_MUTEX_INITIALIZER;
+
 bool ros_publish(int me, const uint8_t *head, size_t head_size, const uint8_t *body, size_t body_size)
 {
     if (me < 0 || !n.open) return false;
@@ -151,7 +154,9 @@ bool ros_publish(int me, const uint8_t *head, size_t head_size, const uint8_t *b
         z_publisher_put_options_t o;
         z_publisher_put_options_default(&o);
         o.attachment = z_move(tag);
+        pthread_mutex_lock(&sending);
         ok = z_publisher_put(z_loan(p->pub), z_move(message), &o) == Z_OK;
+        pthread_mutex_unlock(&sending);
     }
     pthread_mutex_unlock(&p->lock);
     return ok;
