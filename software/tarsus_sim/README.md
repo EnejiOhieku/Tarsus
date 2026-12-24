@@ -9,6 +9,9 @@ python3 stand.py                 # all checks, plus servo load as a share of sta
 python3 stand.py --view          # watch it stand up (--tripod lifts three legs)
 python3 stand.py --render renders
 
+python3 teleop.py                # drive it live with the keyboard and sliders
+python3 teleop.py --check        # test the controller without a window
+
 python3 walk.py                  # IK, walking, turning and speed checks
 python3 walk.py --view           # watch a tour, or give a command: --vy 0.08 --vx 0 --wz 0
 python3 walk.py --gif renders/walk.gif
@@ -53,11 +56,36 @@ Then drive it like the robot, see the [firmware README](../tarsus_firmware/READM
 | `build_model.py` | URDF to `tarsus.xml`: adds floor, servos, foot and IMU sensors, `stand` pose |
 | `gait.py` | leg IK and tripod gait, plain math with no libraries. The firmware's version is `../tarsus_core`, and its tests compare the two |
 | `walk.py` | drives the gait at the 50 Hz servo rate and checks it |
+| `teleop.py` | live control: walking, speed, body height and yaw, pitch, roll |
+| `emotes.py` | the emotes and dance that `teleop.py` plays |
 | `stand.py` | geometry checks against the CAD, standing, tripod and stand-up tests |
+
+## Driving it live
+
+`python3 teleop.py` opens a window with sliders for speed, height, yaw, pitch and roll. Hold a key to act, let go to stop.
+
+| Key | Does |
+|---|---|
+| `W` `S` / `A` `D` / `Q` `E` | walk forward, back / sidestep left, right / turn left, right |
+| `-` `=` | walking speed, 0.02 to 0.20 m/s (also sets the turning speed) |
+| `R` `F` | body up, down, 45 to 95 mm |
+| `Z` `X` / `Up` `Down` / `Left` `Right` | yaw left, right / pitch nose up, down / roll |
+| `1` to `9`, `0` | emotes: wave hello, bow, wiggle, push-ups, spider threat, leg ripple, hula, twist, stomp, and the full dance |
+| `Space` / `Backspace` | level the body at the default height and stop an emote / restart |
+| `C` / `H` / `Esc` | camera: chase, free, robot / hide the panel / quit |
+
+Mouse: drag a slider to set it, right-click it to reset it, drag elsewhere to orbit, scroll to zoom.
+
+- Yaw, pitch and roll move the body over its feet, up to 20° each. Walking directions do not change when the body yaws.
+- Commands the legs cannot reach are reduced and the window says so. The pose wins over speed. A blue mark on the slider shows where the body is commanded to be.
+- The gait cycle shortens from 0.8 to 0.5 s above 0.12 m/s. Servos are then near stall part of the time, see [Gait](#gait).
+- Emotes start from the level stance. Walking, `Space` or the same key again fades them out, another key switches. You can also click them in the list.
+- Emotes are open loop and tested in simulation only, where the busiest servo stays below half of stall torque. To add one, write a function in `emotes.py`, list it in `EMOTES` and run `teleop.py --check`.
+- Speed and servo load in the panel are simulated.
 
 ## Inside and camera view
 
-- In the viewer, press `1` to hide the lid and see the main board, and `0` to hide the body shell too and see the battery and hip servos.
+- In the `stand.py` and `walk.py` viewers, press `1` to hide the lid and see the main board, and `0` to hide the body shell too and see the battery and hip servos.
 - Press `]` to look through the robot's own camera, `ov2640`. Its 120° is taken as the diagonal of a distortion-free 4:3 image (108° × 92°).
 
 ## After a CAD change

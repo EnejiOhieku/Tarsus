@@ -49,6 +49,7 @@ It takes several minutes and stops if DRC finds a violation. If a pin, connector
 | Messages | `pytest software/tarsus_core/tests/ros software/tarsus_lair/tests_ros`, in a sourced workspace | All pass |
 | Simulated robot | `test_ros_robot.py` and `test_ros_tools.py` in `software/tarsus_sim`, in a sourced workspace | All pass |
 | App | `xvfb-run -a pytest software/tarsus_lair/tests` | All pass |
+| Live control, model or gait | `teleop.py --check` in `software/tarsus_sim` | `All checks passed` |
 | Board | `export_fab.sh` | 0 violations, 0 unconnected, 0 ERC errors |
 | ROS packages | `colcon build` in `software/tarsus_ros` | All packages finish |
 | Main firmware | `west build -b esp32s3_devkitc/esp32s3/procpu`, and [its tests](../software/tarsus_firmware/README.md#test-without-hardware) | Builds, all pass |
