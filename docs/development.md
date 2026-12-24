@@ -42,6 +42,7 @@ It takes several minutes and stops if DRC finds a violation. If a pin, connector
 |:---|:---|:---|
 | CAD legs | `python3 cad/scripts/check_leg.py "$(which solidcraft-cli)" femur_pitch 0 90 5` | No overlaps |
 | Model or gait | `stand.py` and `walk.py` in `software/tarsus_sim` | `All checks passed` |
+| Live control, model or gait | `teleop.py --check` in `software/tarsus_sim` | `All checks passed` |
 | Board | `export_fab.sh` | 0 violations, 0 unconnected, 0 ERC errors |
 | ROS packages | `colcon build` in `software/tarsus_ros` | All packages finish |
 | Main firmware | `west build -b esp32s3_devkitc/esp32s3/procpu` | Builds |

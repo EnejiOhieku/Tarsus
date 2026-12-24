@@ -30,7 +30,8 @@ The simulation needs only Python:
 
 ```bash
 pip install mujoco numpy
-python3 software/tarsus_sim/walk.py --view
+python3 software/tarsus_sim/walk.py --view     # watch it walk
+python3 software/tarsus_sim/teleop.py          # drive it with the keyboard
 ```
 
 See [Getting started](docs/getting-started.md) for every other tool.
