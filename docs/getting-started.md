@@ -108,4 +108,4 @@ python3 main.py
 | Main firmware | Builds with Zephyr 4.4.2; tested with ROS 2 Lyrical as a Linux program | Flashing, and everything on the board |
 | ROS 2 | Workspace builds on ROS 2 Lyrical; launch files, depth, teleop, RViz and mapping work with the simulated robot | Mapping with real sensors; Jazzy and Humble |
 | Vision firmware | Builds with ESP-IDF 5.5.7; network half tested with ROS 2 as a Linux program | Fetching `esp32-camera` from Espressif's registry (its GitHub copy was used), flashing, and everything on the board |
-| App | Runs on Linux and drives the simulated robot; Android package builds | Running on a phone, Windows and macOS |
+| App | Runs on Linux and drives the simulated robot; opens on a phone | Driving from a phone, Windows and macOS |

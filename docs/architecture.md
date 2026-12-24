@@ -32,7 +32,7 @@ Solid lines are wired on the board. Dotted lines are Wi-Fi.
 | Robot model for ROS 2 and MuJoCo | Working, generated from the CAD |
 | Servo output, IMU, foot sensors, camera, depth sensor, link between MCUs | Drivers written and built, **never run on hardware** |
 | ROS 2 link | Both firmwares tested against ROS 2 as Linux programs |
-| App | Drives the simulated robot from a computer. Android package builds, never run on a phone |
+| App | Drives the simulated robot from a computer. Opens on a phone, but has not driven a robot from one |
 | Simulated robot | Runs `tarsus_core` in MuJoCo, looks like the robot on the network |
 
 ## Software design

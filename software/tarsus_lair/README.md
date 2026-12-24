@@ -2,7 +2,7 @@
 
 Control app for Tarsus, for desktop and Android. It speaks ROS 2's own protocol directly, and is its own Zenoh router, so it needs neither ROS nor a laptop.
 
-**State: works on a computer, tested against the [simulated robot](../tarsus_sim/README.md#the-simulated-robot).** It has never met the real robot. The Android package builds, but has never run on a phone.
+**State: works on a computer, tested against the [simulated robot](../tarsus_sim/README.md#the-simulated-robot).** It has never met the real robot. On a phone it opens. The first try, version 0.4.0, could not start its router; 0.4.2 should fix that and has not been tried yet.
 
 ## Run on a computer
 
@@ -56,7 +56,7 @@ If it stops with `Aidl not found`, buildozer picked a preview of the build tools
 
 `splash.py` draws the moving logo. After changing it, run `python3 splash.py`: Android plays the `splash.json` it writes.
 
-On the phone the router runs in a foreground service, so it stays up when the screen is off. The simplest network is the phone's own hotspot: the robot looks for a router there first.
+On the phone the router runs in a foreground service, so it stays up when the screen is off. If that service does not start, the router runs inside the app instead, and stops with it. The Connection page says which. The simplest network is the phone's own hotspot: the robot looks for a router there first.
 
 ## Test
 

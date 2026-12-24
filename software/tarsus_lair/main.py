@@ -99,8 +99,13 @@ class Setting(BoxLayout):
 
     def done(s, v, ok, why):
         if ok: s.p.value = v; s.note = 'Saved'
-        else: s.note = why[:1].upper() + why[1:]
+        else: s.note = brief(why[:1].upper() + why[1:])
         old = s.p.value; s.value = ''; s.on = not (old is True); s.show(old)
+
+
+def brief(text, most=90):
+    """an error a person can read on a phone: its first line, not the whole report"""
+    line = (str(text).strip().splitlines() or [''])[0]; return line if len(line) <= most else line[:most - 1].rstrip() + '…'
 
 
 class Splash(Widget):
@@ -133,6 +138,9 @@ class Lair(BoxLayout):
 
 
 class LairApp(App):
+    camera = ListProperty([0, 0])           # pixels left and right that a phone's camera takes
+    small = BooleanProperty(False)          # a phone: less room, so shorter buttons and a scrolling list
+    phone = BooleanProperty(platform == 'android')
     title = 'Tarsus Lair'; icon = str(HERE / 'icon.png')
     pilot = ObjectProperty(None, allownone=True)
     headline, detail, message, battery, action, action_text = StringProperty('Looking for the robot'), StringProperty(), StringProperty(), StringProperty(), StringProperty(), StringProperty()
@@ -144,12 +152,21 @@ class LairApp(App):
     def build(s):
         try: s.store = json.loads(s.file().read_text())
         except (OSError, ValueError): s.store = {}
-        s.router_text = s.fixed_router or s.store.get('router', ''); s.joining = s.store.get('join', True); Builder.load_file(str(HERE / 'screens.kv')); s.view = Lair()
+        s.router_text = s.fixed_router or s.store.get('router', ''); s.joining = s.store.get('join', True); Builder.load_file(str(HERE / 'screens.kv')); s.fit(); s.view = Lair(); Window.bind(size=s.fit)
         for e in ('on_key_down', 'on_key_up'): Window.bind(**{e: getattr(s, e.replace('on_', '_'))})
         Window.bind(focus=lambda _, on: None if on else s.look_away()); Clock.schedule_interval(s.refresh, 1 / 30); Clock.schedule_interval(s.see_links, 2); s.connect()
         if platform != 'android': Clock.schedule_once(lambda _: Window.add_widget(Splash()))        # a phone has already shown it while Python was loading
         return s.view
 
+    def fill_screen(s, *_):
+        """again after every return to the app, because Android brings its bars back"""
+        if platform != 'android': return
+        try: android.full_screen(mainthread(lambda left, right: setattr(s, 'camera', [left, right])))
+        except Exception as e: print('full screen:', e)
+
+    def on_start(s): s.fill_screen(); Clock.schedule_once(s.fill_screen, 2)          # the second time the camera's place is known
+    def on_resume(s): s.fill_screen(); Clock.schedule_once(s.fill_screen, 1)
+    def fit(s, *_): s.small = Window.height < dp(480)
     def file(s): return pathlib.Path(s.user_data_dir) / 'lair.json'
 
     # work that waits for the network stays off the screen's thread
@@ -160,26 +177,47 @@ class LairApp(App):
             then and Clock.schedule_once(lambda _: then(r))
         threading.Thread(target=go, daemon=True).start()
 
+    def on_main(s, work, wait=10):
+        """runs work on the app's main thread and waits for it. Android finds the app's own Java classes only from there"""
+        done, out = threading.Event(), []
+        def go(_):
+            try: out.append((True, work()))
+            except Exception as e: out.append((False, e))
+            done.set()
+        Clock.schedule_once(go)
+        if not done.wait(wait): raise TimeoutError('the app was busy')
+        ok, r = out[0]
+        if not ok: raise r
+        return r
+
+    def phone_router(s, partner, join, again):
+        """in Android's background service if that works, so that it survives a dark screen; else inside the app"""
+        try:
+            if again: s.on_main(android.stop_router); time.sleep(1)         # new settings need a new router
+            s.on_main(lambda: android.start_router(partner, join))
+            for wait in range(24):          # the service needs a moment to start
+                try: return ZenohLink(f'127.0.0.1:{s.port}'), 'This phone is a router'
+                except Exception: time.sleep(.5)
+            why = 'the service did not answer'
+        except Exception as e: why = str(e)
+        print('router service:', why); return own_router(partner, join, s.port), 'This phone is a router while the app is open'
+
     def connect(s):
         if s.trying: return
         s.trying = True; old, s.pilot, s.where = s.pilot, None, 'Starting the router'; s.links = ''; wanted, join = s.router_text.strip(), s.joining; again = old is not None
         def work():
             if old: old.close()
-            if platform == 'android': android.allow_multicast()
+            if platform == 'android':
+                try: s.on_main(android.allow_multicast)
+                except Exception as e: print('multicast:', e)          # the robot can still use the address
             domain = int(s.store.get('domain', 0)); partner = f'{wanted}:{PORT}' if wanted and ':' not in wanted else wanted
             if platform != 'android': return Pilot(own_router(partner, join, s.port), domain), 'This computer is a router'
-            if again: android.stop_router(); time.sleep(1)          # new settings need a new router
-            android.start_router(partner, join)
-            for wait in range(20):          # the service needs a moment to start
-                try: return Pilot(ZenohLink(f'127.0.0.1:{PORT}'), domain), 'This phone is a router'
-                except Exception:
-                    if wait == 19: raise
-                    time.sleep(.5)
+            link, where = s.phone_router(partner, join, again); return Pilot(link, domain), where
         def done(r):
             s.trying = False
             if r[0] and not s.leaving: s.pilot, s.where = r
             elif r[0]: r[0].close()
-            else: s.where = f'The router did not start. {r[1]}'
+            else: print('router:', r[1]); s.where = 'Could not start the connection. Press Connect on the Connection page to try again.'
         s.background(work, done)
 
     def see_links(s, _):
@@ -253,12 +291,12 @@ class LairApp(App):
     def ask(s, what):
         p = s.pilot
         if not p: return
-        s.background(lambda: p.ask(what), lambda r: None if r[0] else s.say(f'{r[1][:1].upper()}{r[1][1:]}'))
+        s.background(lambda: p.ask(what), lambda r: None if r[0] else s.say(brief(r[1][:1].upper() + r[1][1:])))
 
     def play(s, title):
         """the same one again ends it"""
         p = s.pilot; name = EMOTES[title]
-        if p: s.background(lambda: p.emote('' if s.emote == name else name), lambda r: None if r[0] else s.say(f'{r[1][:1].upper()}{r[1][1:]}'))
+        if p: s.background(lambda: p.emote('' if s.emote == name else name), lambda r: None if r[0] else s.say(brief(r[1][:1].upper() + r[1][1:])))
 
     def stop_robot(s):
         """asks again until the robot confirms, for up to 3 s. The robot also stops by itself when it hears nothing"""

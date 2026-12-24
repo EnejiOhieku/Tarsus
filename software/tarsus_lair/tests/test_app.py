@@ -13,7 +13,7 @@ from kivy.config import Config
 Config.set('graphics', 'width', '1280'); Config.set('graphics', 'height', '720')
 from kivy.core.window import Window
 from kivy.tests.common import UnitTestTouch
-from main import LairApp
+from main import LairApp, brief
 
 
 class Hand:
@@ -79,14 +79,14 @@ def test_emotes_page(w):
 
 
 def test_settings_page(w):
-    a, h = w.app, w.h; h.tap(h.find('Robot settings')); box = a.view.ids.settings; h.go(until=lambda: len(box.children) > 25); h.shot('5_settings'); row = {r.name: r for r in box.children}
+    a, h = w.app, w.h; h.tap(h.find('Settings')); box = a.view.ids.settings; h.go(until=lambda: len(box.children) > 25); h.shot('5_settings'); row = {r.name: r for r in box.children}
     h.go(.5); assert all(r.note == '' for r in box.children), [r.name for r in box.children if r.note]           # opening the page changes nothing
     row['gait.type'].apply('wave'); h.go(until=lambda: row['gait.type'].note == 'Saved'); assert w.sim.main.robot.gait_type == 3
     row['limits.forward'].apply('9'); h.go(until=lambda: row['limits.forward'].note not in ('', 'Saving')); assert row['limits.forward'].value == '0.12' and row['limits.forward'].note != 'Saved'
     row['limits.forward'].apply('fast'); assert row['limits.forward'].note == 'That is not a number'
     row['stabilise.enabled'].apply(False); h.go(until=lambda: row['stabilise.enabled'].note == 'Saved'); assert not w.sim.main.robot.level.enabled
     row['stabilise.enabled'].apply(True); row['gait.type'].apply('tripod'); h.go(until=lambda: w.sim.main.robot.gait_type == 1 and w.sim.main.robot.level.enabled)
-    h.tap(h.find('Camera and depth')); h.go(until=lambda: any(r.name == 'depth.binning' for r in box.children)); h.shot('6_vision'); h.tap(h.find('Connection')); h.shot('7_connection'); h.tap(h.find('Drive'))
+    h.tap(h.find('Camera')); h.go(until=lambda: any(r.name == 'depth.binning' for r in box.children)); h.shot('6_vision'); h.tap(h.find('Connection')); h.shot('7_connection'); h.tap(h.find('Drive'))
 
 
 def test_switch_linking_off_and_on(w):
@@ -96,3 +96,51 @@ def test_switch_linking_off_and_on(w):
 
 def test_robot_disappears(w):
     a, h = w.app, w.h; w.net.stop.set(); h.go(until=lambda: not a.connected); h.go(.2); assert a.headline == 'No robot' and a.video is None and not a.action; h.shot('8_lost')
+
+
+PHONE = 804, 360        # dp: the first phone it ran on, whole screen, rounded so that screenshots come out straight. This display has one pixel per dp
+
+
+def overlaps(app, page):
+    """widgets on this page that a person touches or reads, and that leave the window or cover each other"""
+    seen = []
+    def visit(x, clip):
+        if x.__class__.__name__ in ('ScrollView',):
+            a, b = x.to_window(x.x, x.y); clip = (a, b, a + x.width, b + x.height)
+        if getattr(x, 'text', '') or x.__class__.__name__ in ('Stick', 'Slider', 'Switch', 'TextInput'):
+            if x.opacity and x.width > 1 and x.height > 1:
+                a, b = x.to_window(x.x, x.y); r = (max(a, clip[0]), max(b, clip[1]), min(a + x.width, clip[2]), min(b + x.height, clip[3])) if clip else (a, b, a + x.width, b + x.height)
+                if r[2] - r[0] > 1 and r[3] - r[1] > 1 and -1 < a < Window.width * 2: seen.append((getattr(x, 'text', '')[:20] or x.__class__.__name__, r))
+        elif x.__class__.__name__ != 'Spinner': [visit(c, clip) for c in x.children]
+    visit(app.view, None); bad = [(n, tuple(map(round, r))) for n, r in seen if r[0] < -1 or r[1] < -1 or r[2] > Window.width + 1 or r[3] > Window.height + 1]
+    for i, (n, a) in enumerate(seen):
+        for m, b in seen[i + 1:]:
+            if min(a[2], b[2]) - max(a[0], b[0]) > 2 and min(a[3], b[3]) - max(a[1], b[1]) > 2: bad.append((page, n, m))
+    return bad
+
+
+def test_everything_fits_on_a_phone(w):
+    a, h = w.app, w.h; old = Window.size; Window.size = PHONE; h.go(.6); assert a.small and tuple(Window.size) == PHONE, Window.size
+    a.where = 'Could not start the connection. Press Connect on the Connection page to try again.'; a.say(brief('JVM exception occurred: ' + 'java.lang.ClassNotFoundException: no such class on path ' * 6 + '\nmore')); bad = []
+    a.camera = [40, 0]      # the hole beside the screen, as on that phone
+    for page in ('drive', 'emotes', 'tarsus', 'tarsus_vision', 'connection'): a.page = page; h.go(.3); h.shot('phone_' + page); bad += overlaps(a, page)
+    stop = a.view.ids.stop; x, y = stop.to_window(*stop.pos); assert x >= 0 and x + stop.width <= Window.width and stop.width >= 120 and stop.height >= 44
+    a.page = 'drive'; h.go(.2); assert min(a.view.ids.move.size) >= 100 and a.view.ids.move.to_window(*a.view.ids.move.pos)[0] >= 40; a.camera = [0, 0]; Window.size = old; h.go(.3); assert not bad, bad
+
+
+@pytest.mark.parametrize('service', ['works', 'missing', 'silent'])
+def test_phone_router_survives_a_broken_service(w, monkeypatch, service):
+    """stands in for Android: the service starts, or its class is not found, or it never answers"""
+    import main, threading; a, h = w.app, w.h; ran, made, port = [], [], free_port(); old = a.port; a.port = port
+    def start(partner, join):
+        ran.append(threading.current_thread() is threading.main_thread())
+        if service == 'missing': raise RuntimeError("Didn't find class ServiceRouter")
+        if service == 'works': made.append(ZenohLink(listen=f'127.0.0.1:{port}'))
+    monkeypatch.setattr(main.android, 'start_router', start); out = []; t = threading.Thread(target=lambda: out.append(a.phone_router('', False, False))); t.start(); h.go(until=lambda: out); a.port = old; link, where = out[0]
+    assert ran == [True] and link.is_router == (service != 'works') and where == ('This phone is a router' if service == 'works' else 'This phone is a router while the app is open'); link.close(); [m.close() for m in made]
+
+
+def test_no_technical_words_when_nothing_works(w, monkeypatch):
+    import main; a, h = w.app, w.h; old = a.pilot; a.pilot = None
+    def broken(*k): raise RuntimeError("JVM exception occurred: Didn't find class")
+    monkeypatch.setattr(main, 'own_router', broken); a.connect(); h.go(until=lambda: not a.trying); assert a.where.startswith('Could not start') and 'JVM' not in a.where; a.pilot = old
