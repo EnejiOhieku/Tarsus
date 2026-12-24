@@ -12,9 +12,9 @@
   <xacro:property name="tibia_max" value="1.570796"/>
   <xacro:macro name="base_inertial">
     <inertial>
-      <origin xyz="3.76695e-06 0.00183034 -0.0158088" rpy="0 0 0"/>
-      <mass value="0.45768"/>
-      <inertia ixx="6.524015e-04" ixy="9.173864e-09" ixz="4.508539e-08" iyy="4.849171e-04" iyz="-2.366487e-05" izz="9.125261e-04"/>
+      <origin xyz="3.7643e-06 0.00182866 -0.0157828" rpy="0 0 0"/>
+      <mass value="0.45810"/>
+      <inertia ixx="6.533678e-04" ixy="9.177969e-09" ixz="4.511783e-08" iyy="4.855209e-04" iyz="-2.364307e-05" izz="9.134015e-04"/>
     </inertial>
   </xacro:macro>
   <xacro:macro name="coxa_inertial">

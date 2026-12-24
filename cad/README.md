@@ -12,7 +12,7 @@ everything in `exports/` is generated. Do not open and save these files with ano
 | `idler_bush.sc` | pivot sleeve, 3 per leg, with M3×8 and an M3 nut | PETG |
 | `lower_body.sc` | battery bay, six hip servo mounts, idler nuts | PETG, floor down; 36 mm bridges over the bay |
 | `upper_body.sc` | board bay on the servo deck, rocker switch, USB opening | PETG, deck down |
-| `lid.sc` | removable lid, two antenna holes, hood over the USB port | PETG, top face down |
+| `lid.sc` | lift-off lid held by magnets, two antenna holes, hood over the USB port | PETG, top face down |
 | `battery_door.sc` | rear battery door, two M2 screws | PETG |
 | `head.sc` | A010 upright, camera cable groove up the back | PETG, on its base, light supports |
 | `camera_plate.sc` | replaceable OV2640 plate, 8.5 mm module and Ø7.6 lens **assumed** | PETG, front face down |
@@ -53,6 +53,15 @@ The camera flex runs from the board up the back of the head: about 65 mm, so use
 
 **Body assembly:** M3 nuts in the six floor pockets → tilt each servo in, cable end first → M2 tab screws (a nut fits the
 relief at the cable end) → upper body, 4 × M3×10 from below and 2 × M3×8 inside the rear deck (the front pair holds the head) → board on 4 × M3×6 →
-lid, 4 × M3×10. Rocker switch cut-out 13.8 × 8.8 mm (KCD11 size); check its current rating. Antenna holes are Ø6.5 with one flat.
+lid, held by magnets (below). Rocker switch cut-out 13.8 × 8.8 mm (KCD11 size); check its current rating. Antenna holes are Ø6.5 with one flat.
+
+**Lid magnets:** 8 × disc magnets, 5 mm diameter × 2 mm thick, four in the body posts and four in the lid ears. Glue each one in, about 0.1 mm below flush.
+Check the polarity of every pair before gluing. The pockets are 5.2 × 2.1 mm (`mag_d`, `mag_t` in both `lid.sc` and `upper_body.sc`): print one
+corner first to test the fit. Lips on all four sides stop the lid sliding. Lift it with a fingernail in the notch on either side.
+Do not pick the robot up by the lid.
+
+**Internal antennas (optional):** both ESP32 modules have antenna connectors, so small stick-on 2.4 GHz antennas can replace the two in the lid holes.
+Stick them inside the front wall, one each side of the head, not on the lid, so no cable ties the lid down. Free wall is about
+24 × 14 mm on the right and 25 × 10 mm on the left. Keep them off the battery, servo wires and the A010. Range is not tested.
 
 **Check:** `python3 cad/scripts/check_leg.py <solidcraft-cli> femur_pitch 0 90 5`
