@@ -35,7 +35,7 @@
     <geom name="floor" size="5 5 0.05" type="plane" friction="0.8" material="grid"/>
     <light pos="0.3 0.5 1.5" dir="-0.188144 -0.282216 -0.940721" diffuse="0.45 0.45 0.45" specular="0.1 0.1 0.1"/>
     <body name="base_link">
-      <inertial pos="3.76695e-06 0.00183034 -0.0158088" quat="0.486056 0.513648 -0.513527 0.486009" mass="0.45768" diaginertia="0.000913832 0.000652401 0.000483611"/>
+      <inertial pos="3.7643e-06 0.00182866 -0.0157828" quat="0.486078 0.513628 -0.513507 0.48603" mass="0.4581" diaginertia="0.000914704 0.000653368 0.000484218"/>
       <joint name="root" type="free"/>
       <geom type="mesh" contype="0" conaffinity="0" group="2" rgba="0.2157 0.2784 0.3098 1" mass="0" mesh="base_link"/>
       <geom type="mesh" contype="0" conaffinity="0" group="2" rgba="1 0.4784 0.102 1" mass="0" mesh="base_link_upper_body"/>

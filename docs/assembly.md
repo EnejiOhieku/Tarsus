@@ -33,7 +33,8 @@ Print orientation is in the [CAD README](../cad/README.md#files). Files are in [
 | 2S LiPo, 2200 mAh (104 × 35 × 18 mm) or 3000 mAh (73.5 × 34 × 18.2 mm) | 1 |
 | MaixSense A010 depth sensor | 1 |
 | OV2640 camera, 120°, cable 75 mm or longer | 1 |
-| Threaded Wi-Fi antenna with IPEX lead | 2 |
+| Threaded Wi-Fi antenna with IPEX lead (or [internal antennas](../cad/README.md#internal-antennas-optional)) | 2 |
+| Disc magnet, 5 mm diameter × 2 mm | 8 |
 | Rocker switch | 1 |
 | M2 and M3 screws and nuts | see the steps |
 
@@ -56,13 +57,13 @@ The schematic labels the foot sensors FSR402. The foot is designed around the sm
 
 ## 3. Body
 
-1. Put M3 nuts in the six floor pockets of the lower body.
+1. Glue the [lid magnets](../cad/README.md#lid-magnets) into the upper body posts and the lid ears. Check the polarity of every pair first. Put M3 nuts in the six floor pockets of the lower body.
 2. Tilt each hip servo in, cable end first, and fix its tabs with M2 screws.
 3. Fit the upper body with 4 × M3×10 from below, then 2 × M3×8 inside the rear deck.
 4. Drop the A010 plug through the deck slot and run the camera cable up the back of the head.
 5. Fit the board on its four posts with 4 × M3×6.
 6. Connect servos, foot sensors, camera, depth sensor, antennas and power switch. Use the [servo channel table](hardware.md#servo-channels).
-7. Fit the lid with 4 × M3×10, then the battery door with 2 × M2. A lid held by magnets is being designed; if the [CAD README](../cad/README.md) describes it, follow that instead.
+7. Set the lid on its magnets, then fit the battery door with 2 × M2.
 
 Complete [board bring-up](bring-up.md) on the bench before closing the body.
 

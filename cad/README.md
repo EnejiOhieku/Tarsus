@@ -24,7 +24,7 @@ The current mechanical design of Tarsus, v1. `spider_assembly.sc` is the whole r
 | `idler_bush.sc` | Pivot sleeve, 3 per leg, with M3×8 and an M3 nut | PETG |
 | `lower_body.sc` | Battery bay, six hip servo mounts, idler nuts | PETG, floor down; 36 mm bridges over the bay |
 | `upper_body.sc` | Board bay on the servo deck, rocker switch, USB opening | PETG, deck down |
-| `lid.sc` | Removable lid, two antenna holes, hood over the USB port | PETG, top face down |
+| `lid.sc` | Lift-off lid held by magnets, two antenna holes, hood over the USB port | PETG, top face down |
 | `battery_door.sc` | Rear battery door, two M2 screws | PETG |
 | `head.sc` | Holds the A010 upright, camera cable groove up the back | PETG, on its base, light supports |
 | `camera_plate.sc` | Replaceable OV2640 plate | PETG, front face down |
@@ -80,7 +80,21 @@ Hole spacing (27.5 mm) and spline position are assumed equal to the MG90S.
 
 **Load:** in [simulation](../software/tarsus_sim/README.md), at 846 g on three legs, the femur servo runs at 29 to 37 % of stall torque depending on the pose. Keep the shin near vertical, because the knee is a weaker MG90S.
 
+## Lid magnets
+
+The lid is held by 8 disc magnets, 5 mm diameter × 2 mm thick: four in the body posts and four in the lid ears. Lips on all four sides stop it sliding.
+
+- The pockets are 5.2 × 2.1 mm (`mag_d` and `mag_t` in both `lid.sc` and `upper_body.sc`). Print one corner first to test the fit.
+- Check the polarity of every pair **before** gluing. Glue each magnet about 0.1 mm below flush.
+- Lift the lid with a fingernail in the notch on either side. Do not pick the robot up by the lid.
+
+## Internal antennas (optional)
+
+Small stick-on 2.4 GHz antennas can replace the two in the lid holes. Stick them inside the front wall, one each side of the head, not on the lid, so no cable ties the lid down. Free wall is about 24 × 14 mm on the right and 25 × 10 mm on the left. Keep them off the battery, servo wires and the A010. Range is not tested.
+
 ## Still assumed
+
+- Magnet pocket fit and holding force
 
 - Camera module 8.5 mm square with a Ø7.6 mm lens
 - A010 hole pitch 17.4 ± 0.5 mm and hole diameter, so the holes are slotted
