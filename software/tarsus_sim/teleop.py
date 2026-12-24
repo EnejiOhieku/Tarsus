@@ -4,12 +4,13 @@
 python3 teleop.py            open the window
 python3 teleop.py --check    test the controller without a window
 
-Hold W S to walk, A D to sidestep, Q E to turn. All keys are listed in the window.
+Hold W S to walk, A D to sidestep, Q E to turn, 0 to 9 for emotes. All keys are listed in the window.
 """
 import argparse, itertools, math, sys, time
 from concurrent.futures import ProcessPoolExecutor
 import mujoco, numpy as np
 from gait import DROP, FOOT_R, HIPS, L1, L2, L3, LEGS, LIMITS, MIN_FEMUR_PLUS_TIBIA, TripodGait, Unreachable, leg_ik
+from emotes import EMOTES, joints
 from stand import Sim, check
 from walk import SERVO_DT, Walker
 
@@ -114,6 +115,7 @@ class Teleop:
     def restart(self):
         self.set = {k: s[2] for k, s in SETTINGS.items()}; self.command = np.zeros(3); self.due = 0.0; self.path = []
         self.w = Walker(self.sim); self.w.g = self.g = PoseGait(); self.load = np.zeros(18); self.fell = False
+        self.emote = self.queued = None; self.clock, self.fade = 0.0, 1.0
 
     def change(self, name, value):
         lo, hi, *_ = SETTINGS[name]; self.set[name] = min(hi, max(lo, value))
@@ -121,13 +123,37 @@ class Teleop:
     def level(self):
         for k in POSE: self.set[k] = SETTINGS[k][2]
 
+    def play(self, i):
+        """start emote i once the robot stands level; the same one again stops it"""
+        if self.emote == i or self.queued == i: self.stop()
+        else: self.queued = i; self.level()
+
+    def stop(self):
+        self.queued = None
+        if self.emote is not None: self.fade = min(self.fade, 0.999)     # below 1: fading out
+
+    def act(self):
+        """the next joint targets of the emote, or None when there is none to play"""
+        if self.emote is None:
+            still = self.g.stepping == 0 and not any(self.g.v) and np.abs(self.g.pose - [HEIGHT, 0, 0, 0]).max() < 1e-9
+            if self.queued is None or not still: return None
+            self.emote, self.queued, self.clock, self.fade = self.queued, None, 0.0, 1.0
+        *_, move, length = EMOTES[self.emote]; self.clock += SERVO_DT
+        if self.fade < 1 or self.queued is not None: self.fade -= SERVO_DT / 0.5
+        if self.clock >= length or self.fade <= 0: self.emote = None; return None
+        k = self.fade * self.fade * (3 - 2 * self.fade); body, legs = move(self.clock)
+        return joints(self.g, [k * a for a in body], {l: (k * share, *q) for l, (share, *q) in legs.items()}, rotation, leg_ik)
+
     def tick(self):
         """20 ms: one servo update and the physics up to the next one"""
         s = self.sim; speed = self.set['speed']; x, y, turn = self.command; n = max(1.0, math.hypot(x, y))
         v = np.array([x / n * speed, y / n * speed, turn * min(TURN_MAX, speed * TURN_PER_SPEED)])
         if turn and (x or y): v *= 0.6      # walking and turning at once add up at the feet
         pose = [self.set['height'], *(math.radians(self.set[k]) for k in POSE[1:])]
-        try: s.d.ctrl[:] = self.g.drive(SERVO_DT, pose, v)
+        if v.any(): self.stop()     # walking always wins
+        if self.queued is not None or self.emote is not None: v[:] = 0; pose = [HEIGHT, 0, 0, 0]
+        try:
+            q = self.act(); s.d.ctrl[:] = self.g.drive(SERVO_DT, pose, v) if q is None else q
         except Unreachable: self.g.limited = 'pose'     # keep the last targets
         for _ in range(round(SERVO_DT / s.m.opt.timestep)): mujoco.mj_step(s.m, s.d)
         self.load += 0.1 * (np.abs(s.d.actuator_force) / s.stall - self.load)       # 0.2 s average
@@ -144,7 +170,8 @@ class Teleop:
 class App:
     HELP = (('W S', 'walk forward, back'), ('A D', 'sidestep left, right'), ('Q E', 'turn left, right'), ('- =', 'walking speed'),
             ('R F', 'body up, down'), ('Z X', 'yaw left, right'), ('Up Down', 'pitch nose up, down'), ('Left Right', 'roll'),
-            ('Mouse', 'drag a slider or the view'), ('Space', 'level the body'), ('Backspace', 'restart'), ('C', 'camera: chase, free, robot'), ('H', 'hide the panel'), ('Esc', 'quit'))
+            ('Mouse', 'drag a slider or the view'), ('Space', 'level, stop an emote'), ('Backspace', 'restart'), ('C', 'camera: chase, free, robot'), ('H', 'hide the panel'), ('Esc', 'quit'))
+    EMOTE_KEYS = ''.join(e[0] for e in EMOTES)
     CAMERAS = ('chase', 'free', 'robot')
     INK, DIM, ACCENT, WARN = (.93, .95, .97), (.62, .68, .74), (1., .757, .027), (1., .45, .35)
 
@@ -162,7 +189,7 @@ class App:
         fonts = (100, 150, 200, 250, 300); self.con = mujoco.MjrContext(m, min(fonts, key=lambda f: abs(f - 100 * self.scale)))
         self.keys, self.grab, self.drag, self.mouse, self.show, self.view = set(), None, None, (0, 0), True, 'chase'
         self.cam.distance, self.cam.elevation, self.cam.azimuth, self.cam.lookat[:] = 0.75, -28, 90, [0, 0, .04]; self.offset = 0.0
-        self.sliders = {}
+        self.sliders, self.buttons = {}, []
         g.set_key_callback(self.win, self.on_key); g.set_mouse_button_callback(self.win, self.on_button)
         g.set_cursor_pos_callback(self.win, self.on_move); g.set_scroll_callback(self.win, self.on_scroll)
         g.set_window_focus_callback(self.win, lambda w, on: on or self.keys.clear())        # never keep walking in the background
@@ -174,7 +201,8 @@ class App:
         if action != g.PRESS: return
         self.keys.add(key)
         if key == g.KEY_ESCAPE: g.set_window_should_close(win, True)
-        elif key == g.KEY_SPACE: self.t.level()
+        elif key == g.KEY_SPACE: self.t.level(); self.t.stop()
+        elif chr(key) in self.EMOTE_KEYS if key < 128 else False: self.t.play(self.EMOTE_KEYS.index(chr(key)))
         elif key == g.KEY_BACKSPACE: self.t.restart(); self.offset = 0.0
         elif key == g.KEY_H: self.show = not self.show
         elif key == g.KEY_C: self.view = self.CAMERAS[(self.CAMERAS.index(self.view) + 1) % 3]
@@ -189,6 +217,8 @@ class App:
         if action == g.RELEASE: self.grab = self.drag = None; return
         x, y = self.pixel(*g.get_cursor_pos(win)); self.mouse = x, y
         hit = next((k for k, (x0, y0, w, h) in self.sliders.items() if x0 <= x <= x0 + w and y0 <= y <= y0 + h), None) if self.show else None
+        push = next((i for i, (x0, y0, w, h) in enumerate(self.buttons) if x0 <= x <= x0 + w and y0 <= y <= y0 + h), None) if self.show else None
+        if push is not None: self.t.play(push); return
         if hit and button == g.MOUSE_BUTTON_RIGHT: self.t.change(hit, SETTINGS[hit][2])
         elif hit: self.grab = hit; self.slide(x)
         else: self.drag = button
@@ -257,7 +287,15 @@ class App:
             self.text(x, y, a, self.DIM); self.text(x + w, y, b, c, True); y -= line
         y -= line / 2
         for a, b in self.HELP: self.text(x, y, a, self.ACCENT); self.text(x + 100 * u, y, b, self.DIM); y -= line
-        vw, vh = self.glfw.get_framebuffer_size(self.win); mujoco.mjr_rectangle(mujoco.MjrRect(0, 0, vw, vh), 0, 0, 0, 0)     # text is placed as a share of the last viewport
+        vw, vh = self.glfw.get_framebuffer_size(self.win); width, line = 190 * u, 26 * u; self.buttons = []
+        tall = line * (len(EMOTES) + 1) + 1.5 * pad; x, y = vw - pad - width, h - pad; box(x, y - tall, width, tall, .09, .11, .14, .86)
+        y -= pad / 2 + line; self.text(x + pad, y + 8 * u, 'Emotes', self.DIM)
+        for i, (key, name, _, length) in enumerate(EMOTES):
+            y -= line; on = i == t.emote; self.buttons.append((x, y, width, line))
+            if on or i == t.queued: box(x + 6 * u, y + u, width - 12 * u, line - 2 * u, .27, .31, .36, 1)
+            if on: box(x + 6 * u, y + u, (width - 12 * u) * min(1, t.clock / length), 3 * u, *self.ACCENT, 1)       # progress
+            self.text(x + pad, y + 8 * u, key, self.ACCENT); self.text(x + pad + 24 * u, y + 8 * u, name, self.INK if on else self.DIM)
+        mujoco.mjr_rectangle(mujoco.MjrRect(0, 0, vw, vh), 0, 0, 0, 0)     # text is placed as a share of the last viewport
         for font, s, lx, ly, c in self.labels: mujoco.mjr_text(font, s, self.con, lx / vw, ly / vh, *c)
 
     def step(self, dt):
@@ -303,6 +341,22 @@ def random_trial(seed, seconds=30):
     return low, wide, bad, t.fell, rest, 1e3 * np.percentile(slow, 99)
 
 
+def emote_trial(i):
+    """play one emote from start to end, then once more and interrupt it by walking"""
+    t = Teleop(); t.play(i); bad, tilt, held, peak, low, wide = set(), 0.0, 0, 0.0, 9.0, 0.0; name, move, length = EMOTES[i][1:]
+    for n in range(20000):
+        x = n * 0.002       # finer than the servo rate, so nothing between two updates is missed
+        if x > length: break
+        try: q = np.reshape(joints(t.g, *move(x), rotation, leg_ik), (6, 3)); low = min(low, (q[:, 1] + q[:, 2]).min()); wide = max(wide, *(np.abs(q[:, 0]) / LIMITS[0][1]), *(np.abs(q[:, 1]) / LIMITS[1][1]))
+        except Unreachable: held += 1
+    while t.emote is not None or t.queued is not None:
+        bad |= run(t, SERVO_DT); tilt = max(tilt, t.sim.tilt()); peak = max(peak, t.load.max())
+    bad |= run(t, 1); drift = np.linalg.norm(t.sim.d.qpos[:2]); rest = len(t.sim.contacts()[0]) == 6 and t.sim.tilt() < 1
+    t.play(i); bad |= run(t, length * .4); started = t.emote == i; t.command[1] = 1; bad |= run(t, 4); walks = t.measured()[0]
+    return dict(name=name, bad=bad, tilt=tilt, held=held, peak=peak, inside=low >= MIN_FEMUR_PLUS_TIBIA - 1e-9 and wide <= 1 + 1e-9, drift=drift,
+                ok=rest and started and not t.fell and t.emote is None and abs(walks / .08 - 1) < .15)
+
+
 def main():
     """headless checks"""
     with ProcessPoolExecutor(4) as pool: return checks(pool)
@@ -314,6 +368,7 @@ def checks(pool):
     heights = [(h, pool.submit(trial, {'height': h}, (0, 0, 0), 3)) for h in (.05, .08, .09)]
     leans = [(i, n, a, pool.submit(trial, {n: a}, (0, 0, 0), 3)) for i, n in enumerate(POSE[1:]) for a in (-10, 10)]
     both = pool.submit(trial, {'pitch': 8, 'roll': 5}, (0, 1, 0), 5); wild = [pool.submit(random_trial, i) for i in range(4)]
+    emotes = [pool.submit(emote_trial, i) for i in range(len(EMOTES))]
 
     rng = np.random.default_rng(1); g = PoseGait(); same, yes = 0, 0
     for _ in range(1500):
@@ -335,6 +390,10 @@ def checks(pool):
         low, wide, bad, fell, rest, ms = job.result()
         check(low >= MIN_FEMUR_PLUS_TIBIA - 1e-9 and wide <= LIMITS[0][1] + 1e-9 and not bad and not fell and rest,
               f'30 s of random input: coxa within {math.degrees(wide):.1f} deg, femur + tibia above {math.degrees(low):.1f} deg, fell: {fell}, touches: {sorted(bad)[:3]}, then rests: {rest} ({ms:.0f} ms per update)')
+    for job in emotes:
+        r = job.result()
+        check(r['ok'] and r['inside'] and not r['held'] and not r['bad'] and r['drift'] < .02 and r['tilt'] < 20,
+              f'{r["name"]}: ends on six feet, walking interrupts it. Tilt {r["tilt"]:.0f} deg, drift {1e3 * r["drift"]:.0f} mm, busiest servo {100 * r["peak"]:.0f}% of stall, out of reach {r["held"]}, limits kept: {r["inside"]}, touches {sorted(r["bad"])[:3]}')
     print('\nAll checks passed' if not check.bad else f'\n{check.bad} check(s) FAILED'); return check.bad
 
 
