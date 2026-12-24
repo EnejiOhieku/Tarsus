@@ -2,7 +2,7 @@
 
 Control app for Tarsus, for desktop and Android. It speaks ROS 2's own protocol directly, so it needs neither ROS nor a laptop.
 
-**State: works on a computer, tested against the [simulated robot](../tarsus_sim/README.md#the-simulated-robot).** It has never met the real robot. The Android build is written but has never been built or run on a phone.
+**State: works on a computer, tested against the [simulated robot](../tarsus_sim/README.md#the-simulated-robot).** It has never met the real robot. The Android package builds, but has never run on a phone.
 
 ## Run on a computer
 
@@ -31,12 +31,14 @@ To try it without a robot, start `python3 ../tarsus_sim/robot.py` in a second te
 
 ## Build for Android
 
-Needs [buildozer](https://buildozer.readthedocs.io) and [rustup](https://rustup.rs), because Zenoh is compiled for the phone.
+Needs Linux, Java, [rustup](https://rustup.rs) because Zenoh is compiled for the phone, and `autoconf automake libtool libltdl-dev cmake zip unzip`. The first build downloads several gigabytes, including Google's Android tools, whose licence you have to accept.
 
 ```bash
 pip install buildozer
 buildozer android debug deploy run
 ```
+
+If it stops with `Aidl not found`, buildozer picked a preview of the build tools. Install a stable one with its own `sdkmanager "build-tools;36.0.0" "platforms;android-33"`, and set `android.skip_update = True` in `buildozer.spec`.
 
 On the phone the router runs in a foreground service, so it stays up when the screen is off. The simplest network is the phone's own hotspot: the robot looks for a router there first.
 

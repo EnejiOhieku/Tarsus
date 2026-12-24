@@ -384,7 +384,7 @@ Left to the builder: filter type, thread stack sizes, exact parameter defaults i
 
 ## Changed while building
 
-- **Android uses the same Python Zenoh package** as the desktop, compiled by python-for-android, instead of the Kotlin library. One code path, but not yet built.
+- **Android uses the same Python Zenoh package** as the desktop, compiled by python-for-android, instead of the Kotlin library. One code path. It builds, without Zenoh's shared memory, but has not run on a phone.
 - **A second `sit` while seated switches the servos off** and gives up control.
 - **Own legs:** in simulation the front legs reach the depth image when the robot turns, at most 99 mm away and never in the middle fifth. Pixels closer than 120 mm therefore count as an obstacle only in the middle.
 - **ROS's stock router does not answer the search for a router.** The launch file turns that on.
