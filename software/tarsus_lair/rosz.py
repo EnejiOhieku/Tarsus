@@ -1,6 +1,6 @@
 """A ROS 2 node over Zenoh, without ROS installed. Speaks the key format of rmw_zenoh (ROS 2 Lyrical).
 
-Used by Lair and by the simulated robot. Lair on a phone replaces ZenohLink with the class in android_zenoh.py.
+Used by Lair, on a computer and on a phone, and by the simulated robot.
 """
 import json, os, struct, threading, time
 from concurrent.futures import ThreadPoolExecutor

@@ -1,120 +1,277 @@
+"""Tarsus Lair: see through the robot, steer it, stop it, and change its settings. Desktop and Android.
+
+    python3 main.py                              find a router on the network, or be one
+    python3 main.py --router 192.168.1.5:7447
 """
-Tarsus Lair — Cross-platform control app for the Tarsus hexapod robot.
-
-Built with Kivy + KivyMD. Runs on:
-  - Linux / macOS / Windows (desktop)
-  - Android (via Buildozer)
-  - iOS (via kivy-ios)
-
-Features (planned):
-  - Live camera stream viewer (MJPEG / WebRTC from Vision ESP32-S3)
-  - ToF depth map visualization
-  - Joystick locomotion control (gaits, speed, direction)
-  - Servo position monitor
-  - Battery / telemetry dashboard
-  - ROS 2 topic bridge (via tarsus_ros Zenoh transport)
-
-Run:
-  pip install -r requirements.txt
-  python main.py
-"""
-
-import os
-os.environ.setdefault("KIVY_NO_ENV_CONFIG", "1")
-
+import argparse, io, json, math, os, pathlib, sys, threading, time
+os.environ.setdefault('KIVY_NO_ARGS', '1')
 from kivy.app import App
+from kivy.clock import Clock, mainthread
+from kivy.core.image import Image as CoreImage
+from kivy.core.text import LabelBase
+from kivy.core.window import Window
+from kivy.graphics import Color, Ellipse, Line, Mesh
+from kivy.graphics.texture import Texture
+from kivy.lang import Builder
+from kivy.metrics import dp
+from kivy.properties import BooleanProperty, ListProperty, NumericProperty, ObjectProperty, StringProperty
+from kivy.uix.behaviors import ButtonBehavior
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.label import Label
-from kivy.uix.button import Button
-from kivy.lang import Builder
-from kivy.clock import Clock
+from kivy.uix.textinput import TextInput
+from kivy.uix.widget import Widget
+from kivy.utils import platform
+import android_parts as android
+from pilot import BOOL, DOUBLE, DOUBLES, FAULTS, GAITS, INT, NAN, ROS, STRING, Pilot
+from rosz import PORT, ZenohLink, find_router
+
+HERE = pathlib.Path(__file__).resolve().parent
+LabelBase.register('B612', str(HERE / 'fonts/B612-Regular.ttf'), fn_bold=str(HERE / 'fonts/B612-Bold.ttf'))
+HIPS = ((32, 53, 60), (55.5, 0, 0), (32, -53, -60), (-32, 53, 120), (-55.5, 0, 180), (-32, -53, -120))      # mm, degrees; rf rm rr lf lm lr
+BODY = (32, 66, 60, 0, 32, -66, -32, -66, -60, 0, -32, 66)
+AMBER, STEEL, SHELL = (1, .478, .102), (.812, .847, .863), (.216, .278, .310)
+
+# depth colours: near is amber, far fades into the shell colour, unknown is darkest
+def _ramp(c):
+    lut = bytearray([round(255 * SHELL[c] * .4)]) * 256
+    for v in range(1, 255): k = (1 - v / 254) ** 1.5; lut[v] = round(255 * (AMBER[c] * k + SHELL[c] * .55 * (1 - k)))
+    return bytes(lut)
+RAMP = [_ramp(c) for c in range(3)]
 
 
-KV = """
-<TarsusRoot>:
-    orientation: "vertical"
-    padding: "16dp"
-    spacing: "12dp"
+class RobotView(Widget):
+    """The robot from above, legs where they are, each foot as bright as the load on it"""
+    joints, feet, live = ListProperty(), ListProperty([0] * 6), BooleanProperty(False)
+    def __init__(s, **k):
+        super().__init__(**k); s.bind(joints=s.draw, feet=s.draw, live=s.draw, pos=s.draw, size=s.draw)
 
-    Label:
-        id: status_label
-        text: "🦀 Tarsus Lair"
-        font_size: "28sp"
-        bold: True
-        size_hint_y: 0.15
-
-    Label:
-        id: telemetry_label
-        text: "Connecting to robot…"
-        font_size: "14sp"
-        color: 0.7, 0.7, 0.7, 1
-        size_hint_y: 0.1
-
-    BoxLayout:
-        id: stream_area
-        size_hint_y: 0.55
-        canvas.before:
-            Color:
-                rgba: 0.1, 0.1, 0.1, 1
-            Rectangle:
-                pos: self.pos
-                size: self.size
-        Label:
-            text: "Camera / ToF Stream"
-            color: 0.4, 0.4, 0.4, 1
-
-    BoxLayout:
-        orientation: "horizontal"
-        size_hint_y: 0.2
-        spacing: "8dp"
-
-        Button:
-            text: "▶ Connect"
-            on_release: app.on_connect()
-        Button:
-            text: "⏹ Stop"
-            on_release: app.on_stop_robot()
-        Button:
-            text: "⚙ Settings"
-            on_release: app.on_settings()
-"""
-
-Builder.load_string(KV)
+    def draw(s, *_):
+        s.canvas.clear(); u = min(s.width, s.height) / 400; X, Y = s.center; q = s.joints if len(s.joints) == 18 else [0, .6, -.6] * 6
+        with s.canvas:
+            for i, (x, y, a) in enumerate(HIPS):
+                a = math.radians(a) + q[3 * i]; r = lambda d: (X + u * (x + d * math.cos(a)), Y + u * (y + d * math.sin(a))); f, t = q[3 * i + 1], q[3 * i + 2]
+                knee, foot = 30 + 55 * math.cos(f), 30 + 55 * math.cos(f) + 80 * math.sin(f + t)
+                Color(*AMBER, 1 if s.live else .35); Line(points=[*r(0), *r(knee)], width=max(1, 6 * u), cap='round')
+                Color(*STEEL, 1 if s.live else .35); Line(points=[*r(knee), *r(foot)], width=max(1, 4 * u), cap='round')
+                load = max(0, min(1, s.feet[i])) if s.live else 0; k = 11 * u + 10 * u * load; c = r(foot)
+                Color(*[p + (w - p) * load for p, w in zip(SHELL, (1, 1, 1))]); Ellipse(pos=(c[0] - k, c[1] - k), size=(2 * k, 2 * k)); Color(*STEEL, .5); Line(circle=(*c, k), width=1)
+            pts = [p for i in range(0, 12, 2) for p in (X + u * BODY[i], Y + u * BODY[i + 1], 0, 0)]
+            Color(*(AMBER if s.live else [c * .45 for c in AMBER])); Mesh(vertices=pts, indices=range(6), mode='triangle_fan')
+            Color(*SHELL); Mesh(vertices=[p for x, y in ((-20, 56), (20, 56), (20, 37), (-20, 37)) for p in (X + u * x, Y + u * y, 0, 0)], indices=range(4), mode='triangle_fan')     # the head: this way is forward
 
 
-class TarsusRoot(BoxLayout):
-    pass
+class Stick(Widget):
+    """Springs back when released. x and y are -1..1"""
+    x_, y_ = NumericProperty(0), NumericProperty(0); sideways_only = BooleanProperty(False); enabled = BooleanProperty(False)
+    def on_touch_down(s, t):
+        if not s.enabled or not s.collide_point(*t.pos): return False
+        t.grab(s); s._to(t); return True
+    def on_touch_move(s, t):
+        if t.grab_current is s: s._to(t); return True
+    def on_touch_up(s, t):
+        if t.grab_current is s: t.ungrab(s); s.x_ = s.y_ = 0; return True
+    def on_enabled(s, *_):
+        if not s.enabled: s.x_ = s.y_ = 0
+    def reach(s): return max(1, (s.width if s.sideways_only else min(s.size)) / 2 - dp(30))
+    def _to(s, t):
+        x, y = (t.x - s.center_x) / s.reach(), 0 if s.sideways_only else (t.y - s.center_y) / s.reach(); r = max(1, math.hypot(x, y)); x, y = x / r, y / r
+        s.x_, s.y_ = (0 if abs(v) < .1 else v for v in (x, y))      # a small dead zone at the centre
 
 
-class TarsusLairApp(App):
-    title = "Tarsus Lair"
+class Setting(BoxLayout):
+    """one parameter, with an editor that fits its type"""
+    name, text, limits, note, kind, value = StringProperty(), StringProperty(), StringProperty(), StringProperty(), StringProperty(), StringProperty()
+    choices, on = ListProperty(), BooleanProperty(False)
+    def __init__(s, node, p, **k):
+        s.node, s.p = node, p; super().__init__(**k); s.name, s.text, s.choices = p.name, p.text, p.choices
+        s.kind = 'switch' if p.type == BOOL else 'choice' if p.choices else 'text'; s.show(p.value)
+        if p.low is not None and p.type != DOUBLES: s.limits = f'{p.low:.4g} to {p.high:.4g}'
 
-    def build(self):
-        self.root_widget = TarsusRoot()
-        # Poll telemetry every second (placeholder)
-        Clock.schedule_interval(self._update_telemetry, 1.0)
-        return self.root_widget
+    def show(s, v):
+        s.on = v is True; s.value = ', '.join(f'{x:.4g}' for x in v) if isinstance(v, list) else f'{v:.4g}' if isinstance(v, float) else str(v)
 
-    def _update_telemetry(self, dt):
-        """Placeholder telemetry update — replace with real ROS/Zenoh data."""
-        lbl = self.root_widget.ids.get("telemetry_label")
-        if lbl:
-            lbl.text = "Status: Not connected | Battery: -- V | IMU: --"
+    def apply(s, raw):
+        try: v = {BOOL: bool, INT: int, DOUBLE: float, STRING: str}[s.p.type](raw) if s.p.type != DOUBLES else [float(x) for x in raw.split(',')]
+        except ValueError: s.note = 'That is not a number'; return
+        if v == s.p.value or raw == s.value: return
+        s.note = 'Saving'; App.get_running_app().background(lambda: App.get_running_app().pilot.change(s.node, s.p.name, s.p.type, v), lambda r: s.done(v, *r))
 
-    def on_connect(self):
-        """TODO: Establish WebSocket / Zenoh connection to tarsus_firmware."""
-        lbl = self.root_widget.ids.get("status_label")
-        if lbl:
-            lbl.text = "🦀 Tarsus Lair — Connecting…"
-
-    def on_stop_robot(self):
-        """TODO: Send emergency stop command."""
-        pass
-
-    def on_settings(self):
-        """TODO: Open settings screen (robot IP, port, stream quality)."""
-        pass
+    def done(s, v, ok, why):
+        if ok: s.p.value = v; s.note = 'Saved'
+        else: s.note = why[:1].upper() + why[1:]
+        old = s.p.value; s.value = ''; s.on = not (old is True); s.show(old)
 
 
-if __name__ == "__main__":
-    TarsusLairApp().run()
+class Press(ButtonBehavior, Label): fill = ListProperty([.216, .278, .310, 1])
+class Tab(Press): page = StringProperty()
+class Lair(BoxLayout):
+    def on_touch_down(s, t):
+        """Stop comes first, whatever else is on the screen"""
+        b = s.ids.stop; return b.on_touch_down(t) if b.collide_point(*t.pos) else super().on_touch_down(t)
+
+
+class LairApp(App):
+    title = 'Tarsus Lair'; icon = str(HERE / 'icon.png')
+    pilot = ObjectProperty(None, allownone=True)
+    headline, detail, message, battery, action, action_text = StringProperty('Looking for the robot'), StringProperty(), StringProperty(), StringProperty(), StringProperty(), StringProperty()
+    page = StringProperty('drive'); steering = BooleanProperty(False); connected = BooleanProperty(False); depth_on = BooleanProperty(True); blocked = BooleanProperty(False); low = BooleanProperty(False); alarm = BooleanProperty(False)
+    video, depth = ObjectProperty(None, allownone=True), ObjectProperty(None, allownone=True); gait = StringProperty('robot setting'); router_text = StringProperty(); where = StringProperty()
+
+    def __init__(s, router='', **k): super().__init__(**k); s.fixed_router = router; s.jobs = 0; s.seen_jpeg = s.seen_depth = 0; s.keys = set(); s.trying = s.leaving = False; s.said = 0
+
+    def build(s):
+        try: s.store = json.loads(s.file().read_text())
+        except (OSError, ValueError): s.store = {}
+        s.router_text = s.fixed_router or s.store.get('router', ''); Builder.load_file(str(HERE / 'screens.kv')); s.view = Lair()
+        for e in ('on_key_down', 'on_key_up'): Window.bind(**{e: getattr(s, e.replace('on_', '_'))})
+        Window.bind(focus=lambda _, on: None if on else s.look_away()); Clock.schedule_interval(s.refresh, 1 / 30); s.connect(); return s.view
+
+    def file(s): return pathlib.Path(s.user_data_dir) / 'lair.json'
+
+    # work that waits for the network stays off the screen's thread
+    def background(s, work, then=None):
+        def go():
+            try: r = work()
+            except Exception as e: r = (False, str(e) or type(e).__name__)
+            then and Clock.schedule_once(lambda _: then(r))
+        threading.Thread(target=go, daemon=True).start()
+
+    def connect(s):
+        if s.trying: return
+        s.trying = True; old, s.pilot, s.where = s.pilot, None, 'Looking for a router'; wanted = s.router_text.strip()
+        def work():
+            if old: old.close()
+            if platform == 'android': android.allow_multicast()
+            domain = int(s.store.get('domain', 0)); at = wanted or find_router()
+            if at: at = at if ':' in at else f'{at}:{PORT}'; return Pilot(ZenohLink(at), domain), f'Joined the router at {at}'
+            if platform != 'android': return Pilot(ZenohLink(), domain), f'This app is the router, on port {PORT}'
+            android.start_router()
+            for wait in range(20):          # the service needs a moment to start
+                try: return Pilot(ZenohLink(f'127.0.0.1:{PORT}'), domain), 'This phone is the router'
+                except Exception:
+                    if wait == 19: raise
+                    time.sleep(.5)
+        def done(r):
+            s.trying = False
+            if r[0] and not s.leaving: s.pilot, s.where = r
+            elif r[0]: r[0].close()
+            else: s.where = f'Cannot connect to {wanted or "a router"}. Check the address and the Wi-Fi.'
+        s.background(work, done)
+
+    def use_router(s, text):
+        s.router_text = text.strip(); s.store['router'] = s.router_text
+        try: s.file().write_text(json.dumps(s.store))
+        except OSError as e: s.say(f'Could not save the address: {e}')
+        s.connect()
+
+    # the main button always offers the next sensible step
+    def next_step(s, p):
+        if not p or not p.connected: return '', ''
+        m = p.mode
+        if m == 'fault': return 'clear_fault', 'Clear fault'
+        if not p.in_control: return 'arm', 'Take over from ROS' if p.status.owner == ROS else 'Switch servos on'
+        if m == 'seated': return 'stand', 'Stand up'
+        if m in ('standing', 'walking') and p.status.stop_reason: return 'stand', 'Continue'
+        if m in ('standing', 'walking'): return 'sit', 'Sit down'
+        return '', ''
+
+    def refresh(s, _):
+        p = s.pilot; st = p.status if p else None; s.connected = bool(p and p.connected); s.action, s.action_text = s.next_step(p); robot = s.view.ids.robot; robot.live = s.connected
+        s.steering = bool(s.connected and p.in_control and p.mode in ('standing', 'walking') and not st.stop_reason)
+        if s.message and time.monotonic() - s.said > 5: s.message = ''
+        if not s.connected:
+            s.headline, s.detail = 'No robot', ('The robot stopped sending. It stops by itself.' if st else 'Switch it on. It joins by itself when it is on this Wi-Fi.') if p else s.where
+            s.battery = ''; s.blocked = s.low = s.alarm = False
+        else:
+            faults = [t for b, t in FAULTS.items() if st.faults & b]; s.alarm = p.mode == 'fault'; s.low = bool(st.faults & 24); s.battery = f'{st.battery_voltage:.1f} V' if st.battery_voltage == st.battery_voltage else ''
+            s.headline = {'disarmed': 'Servos off', 'seated': 'Seated', 'rising': 'Standing up', 'standing': 'Standing', 'walking': 'Walking', 'sitting': 'Sitting down', 'fault': 'Fault'}.get(p.mode, p.mode)
+            tilt = math.degrees(math.hypot(st.roll, st.pitch)); s.blocked = st.forward_blocked and p.mode in ('standing', 'walking')
+            owner = 'ROS is driving. ' if st.owner == ROS else ''; why = f'{st.stop_reason[:1].upper()}{st.stop_reason[1:]}. ' if st.stop_reason else ''
+            see = '' if not s.blocked else f'Something is {st.obstacle_distance * 100:.0f} cm ahead. ' if st.obstacle_distance == st.obstacle_distance else 'Cannot see ahead. '
+            s.detail = (owner + why + see + (', '.join(faults).capitalize() + '. ' if faults else '') + (f'Tilted {tilt:.0f}°.' if tilt >= 2 else 'Level.')).strip()
+            robot.feet = p.feet
+            if p.joints: robot.joints = p.joints
+        s.steer(); s.pictures(p)
+
+    def steer(s):
+        if not s.pilot: return
+        i = s.view.ids; down = lambda *k: any(x in s.keys for x in k); fwd, left = i.move.y_, -i.move.x_; turn = -i.turn.x_
+        if s.steering and s.page == 'drive':
+            fwd += down('w', 'up') - down('s', 'down'); left += down('a', 'left') - down('d', 'right'); turn += down('q') - down('e')
+        else: fwd = left = turn = 0
+        n = max(1, math.hypot(fwd, left)); l = s.pilot.limits; s.pilot.drive(fwd / n * l['forward'], left / n * l['sideways'], max(-1, min(1, turn)) * l['turn'])
+
+    def pictures(s, p):
+        if p and p.jpeg_n != s.seen_jpeg and p.jpeg:
+            s.seen_jpeg = p.jpeg_n
+            try: s.video = CoreImage(io.BytesIO(p.jpeg), ext='jpg', nocache=True).texture
+            except Exception: pass          # a damaged picture: wait for the next one
+        if p and s.depth_on and p.depth_n != s.seen_depth and p.depth:
+            s.seen_depth = p.depth_n; w, h, px = p.depth
+            if len(px) != w * h: return
+            rgb = bytearray(3 * w * h)
+            for c in range(3): rgb[c::3] = px.translate(RAMP[c])
+            t = s.depth if s.depth and s.depth.size == (w, h) else Texture.create(size=(w, h), colorfmt='rgb'); t.mag_filter = 'nearest'
+            if t is not s.depth: t.flip_vertical()
+            t.blit_buffer(bytes(rgb), colorfmt='rgb', bufferfmt='ubyte'); s.depth = t; s.view.ids.depth.canvas.ask_update()
+        if not s.connected and s.video: s.video = None; s.depth = None      # never show an old picture as if it were live
+
+    @mainthread
+    def say(s, text): s.message, s.said = text, time.monotonic()
+
+    def ask(s, what):
+        p = s.pilot
+        if not p: return
+        s.background(lambda: p.ask(what), lambda r: None if r[0] else s.say(f'{r[1][:1].upper()}{r[1][1:]}'))
+
+    def stop_robot(s):
+        """asks again until the robot confirms, for up to 3 s. The robot also stops by itself when it hears nothing"""
+        p = s.pilot; s.keys.clear(); s.say('Stopping')
+        if not p: return
+        p.drive()
+        def work():
+            for _ in range(6):
+                r = p.ask('stop', .5)
+                if r[0]: return r
+            return r
+        s.background(work, lambda r: s.say('Stopped' if r[0] else f'No confirmation: {r[1]}'))
+
+    def look_away(s):
+        s.keys.clear(); p = s.pilot
+        if p and p.in_control and p.mode in ('standing', 'walking', 'rising') and p.status.stop_reason == '': s.background(p.let_go, lambda r: s.say('Stopped, because the app was not in front'))
+
+    def set_gait(s, g): s.gait = g; s.pilot and s.pilot.pose(gait=g)
+    def set_height(s, mm): s.pilot and s.pilot.pose(height=mm / 1000)
+
+    def open_settings_page(s, node):
+        s.page = node; box = s.view.ids.settings; box.clear_widgets(); p = s.pilot
+        if node == 'connection': return
+        s.where_settings = node; s.view.ids.settings_note.text = 'Reading the settings' if p and p.connected else 'No robot. Settings appear when it is connected.'
+        if not p or not p.connected: return
+        def done(r):
+            if s.page != node: return
+            if isinstance(r, tuple): s.view.ids.settings_note.text = f'Could not read the settings: {r[1]}'; return
+            s.view.ids.settings_note.text = 'Changes apply at once, and the robot keeps them.'
+            for q in r: box.add_widget(Setting(node, q))
+            s.view.ids.scroll.scroll_y = 1
+        s.background(lambda: p.settings(node), done)
+
+    # keyboard: W A S D or arrows, Q and E to turn, space to stop
+    def _key(s, code, char): return {273: 'up', 274: 'down', 275: 'right', 276: 'left', 32: 'space'}.get(code) or (chr(code) if 97 <= code <= 122 else '')
+    def _typing(s): return any(isinstance(w, TextInput) and w.focus for w in s.view.walk())
+    def _key_down(s, _, code, scan, char, mods):
+        if s._typing(): return False
+        k = s._key(code, char)
+        if k == 'space': 'space' in s.keys or s.stop_robot(); s.keys.add(k); return True
+        if k: s.keys.add(k)
+    def _key_up(s, _, code, *a): s.keys.discard(s._key(code, ''))
+
+    def on_pause(s): s.look_away(); return True
+    def on_stop(s): s.leaving = True; s.pilot and s.pilot.close(); platform == 'android' and android.stop_router()
+
+
+def main():
+    p = argparse.ArgumentParser(); p.add_argument('--router', default='', help='ip:port. Default: find one, else be one'); LairApp(p.parse_args().router if platform != 'android' else '').run()
+
+
+if __name__ == '__main__': main()

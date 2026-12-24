@@ -67,6 +67,19 @@ static int cmd_wifi(int argc, char **argv)
     return e != ESP_OK;
 }
 
+static int cmd_router(int argc, char **argv)
+{
+    if (argc != 2) { printf("router <address:port | auto>\n"); return 1; }
+    const char *at = strcmp(argv[1], "auto") ? argv[1] : "";
+    if ((at[0] && !strchr(at, ':')) || strlen(at) >= sizeof vision_config.net.router) { printf("give address:port, or auto\n"); return 1; }
+    pthread_mutex_lock(&vision_lock);
+    strcpy(vision_config.net.router, at);
+    pthread_mutex_unlock(&vision_lock);
+    settings_save();
+    printf("stored, used at the next connection: reset, or restart the router\n");
+    return 0;
+}
+
 static int cmd_status(int argc, char **argv)
 {
     printf("camera %s, %u fps\ndepth %s, %u fps\nZenoh router %s\n", camera_ok ? "ok" : "NOT RUNNING", camera_fps, depth_ok ? "ok" : "NOT RUNNING", depth_fps, network_ok ? "connected" : "not connected");
@@ -84,6 +97,8 @@ void console_start(void)
     const esp_console_cmd_t status = {.command = "status", .help = "what is running", .func = cmd_status};
     if (esp_console_new_repl_usb_serial_jtag(&dev, &c, &repl)) return;
     esp_console_cmd_register(&wifi);
+    const esp_console_cmd_t router = {.command = "router", .help = "router <address:port | auto>: Zenoh router to join", .func = cmd_router};
+    esp_console_cmd_register(&router);
     esp_console_cmd_register(&status);
     esp_console_start_repl(repl);
 }

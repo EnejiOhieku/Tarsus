@@ -114,6 +114,18 @@ static int cmd_front_up(const struct shell *sh, size_t argc, char **argv)
     return 0;
 }
 
+static int cmd_router(const struct shell *sh, size_t argc, char **argv)
+{
+    const char *at = strcmp(argv[1], "auto") ? argv[1] : "";
+    if ((at[0] && !strchr(at, ':')) || strlen(at) >= sizeof app.config.net.router) { shell_error(sh, "give address:port, or auto"); return -EINVAL; }
+    k_mutex_lock(&app.lock, K_FOREVER);
+    strcpy(app.config.net.router, at);
+    app.params_dirty = true;
+    k_mutex_unlock(&app.lock);
+    shell_print(sh, "used at the next connection: reset, or restart the router");
+    return 0;
+}
+
 SHELL_STATIC_SUBCMD_SET_CREATE(sub_servo,
     SHELL_CMD_ARG(move, NULL, "<leg> <joint> <deg>: power one servo and hold this joint angle", cmd_move, 4, 0),
     SHELL_CMD_ARG(off, NULL, "end the servo test", cmd_off, 1, 0),
@@ -125,6 +137,7 @@ SHELL_STATIC_SUBCMD_SET_CREATE(sub_imu,
     SHELL_CMD_ARG(front_up, NULL, "front lifted by about 30 deg", cmd_front_up, 1, 0), SHELL_SUBCMD_SET_END);
 SHELL_STATIC_SUBCMD_SET_CREATE(sub_tarsus,
     SHELL_CMD(status, NULL, "what the robot is doing", cmd_status),
+    SHELL_CMD_ARG(router, NULL, "<address:port | auto>: Zenoh router to join", cmd_router, 2, 0),
     SHELL_CMD(servo, &sub_servo, "servo calibration", NULL),
     SHELL_CMD(imu, &sub_imu, "IMU direction", NULL), SHELL_SUBCMD_SET_END);
 SHELL_CMD_REGISTER(tarsus, &sub_tarsus, "Tarsus status and calibration", NULL);

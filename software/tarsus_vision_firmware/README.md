@@ -33,7 +33,7 @@ Set `SW_USB_MODE_1` to the vision MCU first. The console is on USB, because GPIO
 
 In the console: `wifi "<name>" "<password>"` stores the network. `status` shows what is running.
 
-The robot looks for the router at `net.router`, then at the Wi-Fi gateway (a phone hotspot running Lair), then by multicast.
+The robot looks for the router at `net.router`, then at the Wi-Fi gateway (a phone hotspot running Lair), then by multicast. `router <address:port>` in the console sets `net.router`; `router auto` clears it.
 
 ## See it
 

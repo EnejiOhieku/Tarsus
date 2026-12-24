@@ -45,17 +45,18 @@ All of this is typed into the USB console. `tarsus status` shows what the robot 
 ## Drive it
 
 Start a router with `ros2 run rmw_zenoh_cpp rmw_zenohd`, or let the Lair app be the router. The robot tries the `net.router` parameter, then the Wi-Fi gateway, then multicast.
+If it finds none, type `tarsus router <address:port>` in the console; `auto` clears it.
 
 ```bash
 export RMW_IMPLEMENTATION=rmw_zenoh_cpp
 ros2 service call /tarsus/arm std_srvs/srv/Trigger
 ros2 service call /tarsus/stand std_srvs/srv/Trigger
-ros2 run teleop_twist_keyboard teleop_twist_keyboard --ros-args -p repeat_rate:=10.0 -p speed:=0.08 -p turn:=0.5
+ros2 run tarsus_bringup teleop
 ros2 param set /tarsus gait.type wave
 ros2 service call /tarsus/stop std_srvs/srv/Trigger
 ```
 
-- `repeat_rate` matters: without it teleop goes silent between key presses, and the robot sits down after 0.3 s.
+- `tarsus_bringup teleop` sends commands all the time a key is held. `teleop_twist_keyboard` sends one per key press, and the robot stops and sits after 0.3 s of silence, so it works only with a fast keyboard repeat.
 - After `stop`, call `stand` before walking again. `sit` sits down; a second `sit` switches the servos off.
 - Parameters are saved the next time the robot is switched off with `sit`, `sit`, or sits down by itself.
 

@@ -42,7 +42,7 @@ def test_telemetry(w):
 
 
 def test_drive_with_cmd_vel_then_go_silent(w):
-    """also what teleop_twist_keyboard does without repeat_rate"""
+    """also what teleop_twist_keyboard does between key presses"""
     d = w.d; r = d.ask('/tarsus/stand'); assert not r.success and r.message == 'not armed'
     d.up(); d.spin(2, send=lambda: d.twist(.08)); assert d.st.mode == St.WALKING and d.st.vx == pytest.approx(.08, abs=.001) and d.st.owner == St.ROS
     t = time.time(); d.spin(until=lambda: d.st.vx == 0); assert time.time() - t < 1.1

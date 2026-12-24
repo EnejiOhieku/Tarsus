@@ -56,7 +56,8 @@ class Networked:
 
     def _loop(s, f):
         try:
-            for wait in f(): s.stop.wait(wait) if wait > 0 else None; s.stop.is_set() and sys.exit()
+            for wait in f():
+                if s.stop.wait(max(0, wait)): return
         except Exception: traceback.print_exc(); s.stop.set()
 
     def _telemetry(s):
