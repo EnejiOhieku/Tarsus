@@ -10,6 +10,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from ros_robot import BodyCommand, Driver, Router, St, free_port
 from sensor_msgs.msg import BatteryState, Imu, JointState
 from tarsus_msgs.msg import FootLoads
+from tarsus_msgs.srv import Emote
 
 EXE = os.environ.get('TARSUS_FIRMWARE')
 pytestmark = pytest.mark.skipif(not EXE, reason='set TARSUS_FIRMWARE to a native_sim build')
@@ -47,6 +48,13 @@ def test_drive_with_cmd_vel_then_go_silent(w):
     d.up(); d.spin(2, send=lambda: d.twist(.08)); assert d.st.mode == St.WALKING and d.st.vx == pytest.approx(.08, abs=.001) and d.st.owner == St.ROS
     t = time.time(); d.spin(until=lambda: d.st.vx == 0); assert time.time() - t < 1.1
     d.spin(until=d.mode(St.DISARMED)); assert time.time() - t < 2.6 and d.st.stop_reason == 'commands lost'
+
+
+def test_emotes(w):
+    d = w.d; r = lambda name, who='/tarsus': d.call(Emote, who + '/emote', Emote.Request(name=name))
+    assert r('bow').message == 'not armed'; d.up(); assert r('bow', '/tarsus/app').message == 'ROS is in control' and 'no such emote' in r('backflip').message
+    assert r('threat').success; d.spin(until=lambda: d.st.emote == 'threat'); d.spin(2); assert max(d.last['/joint_states'].position) > 1.1; d.spin(until=lambda: not d.st.emote)
+    assert r('dance').success; d.spin(until=lambda: d.st.emote == 'dance'); d.spin(1, send=lambda: d.twist(.05)); d.spin(until=lambda: not d.st.emote and d.st.mode == St.WALKING, send=lambda: d.twist(.05), timeout=2); rest(d)
 
 
 def test_gait_command_and_app_takeover(w):

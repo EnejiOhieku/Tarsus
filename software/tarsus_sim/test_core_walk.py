@@ -1,7 +1,8 @@
 """The firmware's C core walking the MuJoCo model. pytest software/tarsus_sim -n auto"""
 import math, os, pathlib, shutil, subprocess, sys
 import numpy as np, pytest
-from core import C, Eyes, SimRobot
+from core import C, Eyes, SimRobot         # before mujoco: it chooses how pictures are drawn
+import mujoco
 
 
 def set_param(s, **k):
@@ -78,3 +79,17 @@ def test_cameras_work_with_a_display():
     """two threads draw at once, as in robot.py"""
     code = "import threading; from core import SimRobot, Eyes; s = SimRobot('flat'); t = [threading.Thread(target=lambda: [Eyes(s).jpeg() for _ in range(3)]) for _ in range(2)]; [x.start() for x in t]; [x.join() for x in t]; print('drawn')"
     r = subprocess.run(['xvfb-run', '-a', sys.executable, '-c', code], cwd=pathlib.Path(__file__).parent, env={k: v for k, v in os.environ.items() if k != 'MUJOCO_GL'}, capture_output=True, text=True, timeout=60); assert 'drawn' in r.stdout, r.stderr[-500:]
+
+
+@pytest.mark.parametrize('name', ['hello', 'bow', 'wiggle', 'pushups', 'threat', 'ripple', 'hula', 'twist', 'stomp', 'dance'])
+def test_emotes_on_the_simulated_body(name):
+    """through the firmware's own code, levelling included: stays up, touches nothing, ends where it began on six feet"""
+    s = SimRobot('flat'); s.stand_up(); s.run(1, s.clear); start = s.position(); ok, why = s.emote(name); assert ok, why
+    peak, load, tilt, held, played = 0.0, np.zeros(18), 0.0, False, 0.0; stall = s.m.actuator_forcerange[:, 1]
+    while s.robot.emote or s.robot.emote_next or not played:
+        s.run(.02, s.clear); played += .02 * bool(s.robot.emote); load += .1 * (np.abs(s.d.actuator_force) / stall - load); peak = max(peak, load.max()); tilt = max(tilt, s.tilt()); held |= s.robot.command_limited
+        for c in s.d.contact[:s.d.ncon]:
+            names = [mujoco.mj_id2name(s.m, mujoco.mjtObj.mjOBJ_GEOM, g) or '' for g in c.geom]; assert 'floor' in names and any(n.startswith('foot') for n in names), names
+        assert s.mode == 'standing', s.mode
+    s.run(1, s.clear); print(f'\n{name}: simulated tilt {tilt:.0f} deg, busiest servo {100 * peak:.0f} % of stall, moved {1000 * math.dist(start[:2], s.position()[:2]):.0f} mm')
+    assert not held and tilt < 20 and peak < .8 and math.dist(start[:2], s.position()[:2]) < .02 and s.tilt() < 1.5

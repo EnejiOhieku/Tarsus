@@ -54,6 +54,7 @@ ros2 service call /tarsus/stand std_srvs/srv/Trigger
 ros2 run tarsus_bringup teleop
 ros2 param set /tarsus gait.type wave
 ros2 service call /tarsus/stop std_srvs/srv/Trigger
+ros2 service call /tarsus/emote tarsus_msgs/srv/Emote "{name: hula}"
 ```
 
 - `tarsus_bringup teleop` sends commands all the time a key is held. `teleop_twist_keyboard` sends one per key press, and the robot stops and sits after 0.3 s of silence, so it works only with a fast keyboard repeat.

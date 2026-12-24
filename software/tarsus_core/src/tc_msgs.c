@@ -119,6 +119,7 @@ size_t tc_msg_status(uint8_t *buf, size_t cap, struct tc_stamp t, const struct t
     tc_write_u8(&w, m->clock_ok);
     tc_write_u32(&w, m->servo_errors);
     tc_write_u32(&w, r->gait.ik_errors);
+    tc_write_str(&w, tc_emote_name(r->emote));
     return tc_write_end(&w);
 }
 
@@ -181,6 +182,14 @@ bool tc_msg_read_body_command(const uint8_t *buf, size_t len, struct tc_command 
     if (!r.ok) return false;
     *out = c;
     return true;
+}
+
+const char *tc_msg_read_emote(const uint8_t *buf, size_t len, size_t *n)
+{
+    struct tc_reader r;
+    tc_read_begin(&r, buf, len);
+    const char *s = tc_read_str(&r, n);
+    return r.ok ? s : NULL;
 }
 
 float tc_foot_load(float share)

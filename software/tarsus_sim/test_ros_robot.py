@@ -10,6 +10,7 @@ sys.path.insert(0, str(HERE.parent / 'tarsus_firmware/tests'))
 from ros_robot import BodyCommand, Driver, Router, St, free_port
 from sensor_msgs.msg import BatteryState, CompressedImage, Image, Imu, JointState
 from tarsus_msgs.msg import FootLoads
+from tarsus_msgs.srv import Emote
 VIDEO, DEPTH = '/camera/image/compressed', '/depth/image_raw'
 
 
@@ -46,3 +47,11 @@ def test_parameters_of_both_nodes(w):
     d = w.d; assert d.set('gait.type', 'wave').successful and d.get('gait.type').string_value == 'wave' and d.set('gait.type', 'tripod').successful
     assert d.set('camera.size', '320x240', '/tarsus_vision').successful and d.set('depth.binning', 2, '/tarsus_vision').successful; d.spin(1.5); assert d.last[DEPTH].width == 50
     assert d.set('depth.binning', 1, '/tarsus_vision').successful
+
+
+def test_emotes(w):
+    d = w.d; r = lambda name, who='/tarsus': d.call(Emote, who + '/emote', Emote.Request(name=name))
+    assert r('bow').message == 'not armed'; d.up(); assert r('bow', '/tarsus/app').message == 'ROS is in control' and 'no such emote' in r('backflip').message
+    assert r('threat').success; d.spin(until=lambda: d.st.emote == 'threat'); d.spin(2); assert max(d.last['/joint_states'].position) > 1.1; d.spin(until=lambda: not d.st.emote); assert d.st.mode == St.STANDING
+    assert r('dance').success; d.spin(until=lambda: d.st.emote == 'dance'); d.spin(1); assert r('').success; d.spin(until=lambda: not d.st.emote, timeout=1.5)
+    assert r('hula').success; d.spin(until=lambda: d.st.emote == 'hula'); assert d.ask('/tarsus/stop').success; d.spin(until=lambda: not d.st.emote, timeout=1.5)

@@ -43,6 +43,15 @@ static size_t on_trigger(const uint8_t *req, size_t len, uint8_t *resp, size_t c
     return tc_msg_trigger_reply(resp, cap, ok, why);
 }
 
+static size_t on_emote(const uint8_t *req, size_t len, uint8_t *resp, size_t cap, void *arg)
+{
+    const char *why = "broken request";
+    size_t n;
+    const char *name = tc_msg_read_emote(req, len, &n);
+    bool ok = name && robot_emote((enum tc_source)(uintptr_t)arg, name, n, &why);
+    return tc_msg_trigger_reply(resp, cap, ok, why);
+}
+
 static size_t on_param(const uint8_t *req, size_t len, uint8_t *resp, size_t cap, void *arg)
 {
     bool changed;
@@ -83,6 +92,8 @@ static bool declare(void)
             ok &= !!zenbedded_transport_declare_service(name, T(std_srvs, srv, Trigger), on_trigger, (void *)(uintptr_t)(s << 8 | triggers[i].what));
         }
     }
+    ok &= !!zenbedded_transport_declare_service("tarsus/emote", T(tarsus_msgs, srv, Emote), on_emote, (void *)TC_ROS);
+    ok &= !!zenbedded_transport_declare_service("tarsus/app/emote", T(tarsus_msgs, srv, Emote), on_emote, (void *)TC_APP);
     for (int i = 0; i < TC_PARAM_SERVICES; i++) {
         snprintf(name, sizeof name, "tarsus/%s", tc_param_service_names[i]);
         snprintf(type, sizeof type, "rcl_interfaces::srv::dds_::%s_", tc_param_service_types[i]);

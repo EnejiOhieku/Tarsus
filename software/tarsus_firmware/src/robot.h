@@ -36,6 +36,7 @@ extern struct app app;
 
 void robot_start(void);
 bool robot_request(enum tc_source from, enum tc_request what, const char **why);
+bool robot_emote(enum tc_source from, const char *name, size_t n, const char **why);
 bool robot_command(enum tc_source from, const struct tc_command *c);
 /* Call with the lock held after a parameter changed. */
 void robot_params_changed(void);

@@ -9,6 +9,7 @@ from tarsus_msgs.msg import BodyCommand, FootLoads, RobotStatus
 from rcl_interfaces.msg import Parameter, ParameterType as T, ParameterValue
 from rcl_interfaces.srv import DescribeParameters, GetParameters, GetParameterTypes, ListParameters, SetParameters, SetParametersAtomically
 from std_srvs.srv import Trigger
+from tarsus_msgs.srv import Emote
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from tarsus_core import C, ffi
 from test_protocols import Params
@@ -43,6 +44,12 @@ def test_published_messages():
     jpeg = b'\xff\xd8' + bytes(range(200)); m = load(call(C.tc_msg_compressed_image_head, NOW, b'cam', len(jpeg)) + jpeg, CompressedImage); assert bytes(m.data) == jpeg and m.format == 'jpeg'
     px = bytes(10000); m = load(call(C.tc_msg_depth_image_head, NOW, b'tof', 100, 100) + px, Image); assert (m.height, m.width, m.step, m.encoding, len(m.data)) == (100, 100, 100, '8UC1', 10000)
     assert same(call(C.tc_msg_trigger_reply, False, b'no'), Trigger.Response).message == 'no'
+
+
+def test_emote():
+    d = dump(Emote.Request(name='hula')); n = ffi.new('size_t *'); assert ffi.unpack(C.tc_msg_read_emote(d, len(d), n), n[0]) == b'hula'; assert C.tc_msg_read_emote(d, 6, n) == ffi.NULL
+    assert same(call(C.tc_msg_trigger_reply, True, b'ok'), Emote.Response).message == 'ok'
+    r = Robot().standing(); r.r.emote = C.TC_EMOTE_HULA; assert same(call(C.tc_msg_status, NOW, r.r, telemetry()), RobotStatus).emote == 'hula'
 
 
 def test_constants_match():

@@ -172,6 +172,19 @@ static float off_centre(const struct tc_gait *g)
     return worst;
 }
 
+bool tc_gait_centred(const struct tc_gait *g) { return off_centre(g) < 0.0045f; }      /* closer than recentring cares about */
+
+bool tc_gait_lean(const struct tc_gait *g, const float m[6], float q[TC_JOINTS])
+{
+    const struct pose p = {g->height + m[2], g->rx + m[4], g->ry + m[5]};
+    const float c = cosf(m[3]), s = sinf(m[3]);
+    for (int i = 0; i < TC_LEGS; i++) {
+        float x = g->foot[i].x - m[0], y = g->foot[i].y - m[1];
+        if (!reach_ik(i, &p, c * x + s * y, -s * x + c * y, 0, &q[3 * i])) return false;
+    }
+    return true;
+}
+
 /* Will the other feet on the ground hold the body, now and until this foot is back? */
 static bool may_lift(const struct tc_gait *g, int leg)
 {

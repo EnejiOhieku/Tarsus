@@ -8,6 +8,9 @@
 #define SETTLE_LIMIT 1.5f       /* s, sit down anyway if the feet have not settled by then */
 #define OBSTACLE_CLEAR 0.05f    /* m beyond the stop distance */
 #define BACK_AWAY 0.10f         /* m to drive back after an obstacle vanished at close range */
+#define EMOTE_FADE 0.5f         /* s */
+#define EMOTE_WAIT 5.0f         /* s to reach the starting stance before giving up */
+#define EMOTE_RATE 8.0f         /* rad/s, above what any emote asks for: only a safeguard */
 #define DEG30 (30 * TC_DEG)
 
 static const float seated[3] = {0, 75 * TC_DEG, -45 * TC_DEG};      /* belly on the floor, feet clear of it */
@@ -46,6 +49,7 @@ void tc_robot_init(struct tc_robot *r, const struct tc_robot_config *cfg)
 static void disarm(struct tc_robot *r)
 {
     set_mode(r, TC_DISARMED);
+    r->emote = r->emote_next = TC_EMOTE_NONE;
     r->owner = TC_NOBODY; r->legs_on = 0; r->outputs_on = false;
     r->stand_pending = r->halted = r->disarm_after = r->obstacle_latched = false;
     r->cmd = tc_command_velocity(0, 0, 0);
@@ -75,6 +79,7 @@ static void fault(struct tc_robot *r, uint32_t bit)
     if (r->mode == TC_FAULT) return;
     r->stop_reason = TC_STOP_FAULT;
     r->stand_pending = false;
+    r->emote = r->emote_next = TC_EMOTE_NONE;
     set_mode(r, TC_FAULT);
 }
 
@@ -136,6 +141,30 @@ bool tc_robot_request(struct tc_robot *r, enum tc_source from, enum tc_request w
     }
     if (r->mode == TC_SEATED) disarm(r);        /* already down: switch off and let go of control */
     else sit(r, TC_STOP_REQUEST, false);
+    return true;
+#undef REFUSE
+}
+
+bool tc_robot_emote(struct tc_robot *r, enum tc_source from, const char *name, size_t n, uint32_t now, const char **why)
+{
+    const char *unused;
+    if (!why) why = &unused;
+#define REFUSE(text) do { *why = text; return false; } while (0)
+    if (r->owner == TC_NOBODY) REFUSE("not armed");
+    if (r->owner != from) REFUSE(r->owner == TC_APP ? "the app is in control" : "ROS is in control");
+    const uint8_t id = tc_emote_find(name, n);
+    if (id == TC_EMOTE_NONE && n) REFUSE("no such emote. Try hello, bow, wiggle, pushups, threat, ripple, hula, twist, stomp or dance");
+    if (id != TC_EMOTE_NONE) {
+        if (r->mode == TC_WALKING) REFUSE("walking: stop first");
+        if (r->mode != TC_STANDING) REFUSE("not standing");
+        if (r->halted) REFUSE("stopped: ask to stand first");
+        if (r->faults & TC_FAULT_IMU) REFUSE("the IMU does not answer");
+        if (r->faults & (TC_FAULT_BATTERY_LOW | TC_FAULT_BATTERY_CRITICAL)) REFUSE("battery low");
+    }
+    *why = "ok";
+    r->last_active_ms = now;
+    r->emote_next = id; r->emote_wait = 0;
+    if (r->emote) r->emote_fade = fminf(r->emote_fade, 0.999f);     /* below 1: fading out */
     return true;
 #undef REFUSE
 }
@@ -238,6 +267,7 @@ static void watch_obstacle(struct tc_robot *r, const struct tc_inputs *in, float
 static void walk(struct tc_robot *r, const struct tc_inputs *in, float dt, bool stopping)
 {
     struct tc_motion m = resolve(r, !stopping && !r->halted && in->imu_ok);
+    if (r->emote_next && !stopping) { m.vx = m.vy = m.wz = m.rx = m.ry = 0; m.height = TC_EMOTE_HEIGHT; }     /* get into the starting stance */
     if (stopping) { m.rx = r->gait.rx - r->gait.level_rx; m.ry = r->gait.ry - r->gait.level_ry; m.height = r->gait.height; }
     struct tc_level_config level = r->cfg.level;
     level.enabled = level.enabled && in->imu_ok && !stopping;
@@ -247,6 +277,43 @@ static void walk(struct tc_robot *r, const struct tc_inputs *in, float dt, bool 
     tc_gait_tick(&r->gait, dt, &m, stopping || r->halted, !stopping && !r->halted);
     r->command_limited |= r->gait.limited;
     memcpy(r->q, r->gait.q, sizeof r->q);
+}
+
+/* True while an emote sets the joints. The gait stands still underneath, so its stance is where every emote ends. */
+static bool perform(struct tc_robot *r, float dt, bool leave)
+{
+    if (leave) { r->emote_next = TC_EMOTE_NONE; r->emote_fade = fminf(r->emote_fade, 0.999f); }
+    if (!r->emote) {
+        if (!r->emote_next) return false;
+        bool ready = tc_gait_still(&r->gait) && !r->gait.active && tc_gait_centred(&r->gait) && fabsf(r->gait.height - TC_EMOTE_HEIGHT) < 1e-4f
+            && fabsf(r->gait.rx - r->gait.level_rx) < 0.01f && fabsf(r->gait.ry - r->gait.level_ry) < 0.01f;
+        if (!ready) {
+            r->emote_wait += dt;
+            if (r->emote_wait > EMOTE_WAIT) r->emote_next = TC_EMOTE_NONE;
+            return false;
+        }
+        r->emote = r->emote_next; r->emote_next = TC_EMOTE_NONE;
+        r->emote_time = 0; r->emote_fade = 1;
+    }
+    r->emote_time += dt;
+    if (r->emote_fade < 1) r->emote_fade -= dt / EMOTE_FADE;
+    const bool over = r->emote_fade <= 0 || r->emote_time >= tc_emote_length(r->emote);
+    float q[TC_JOINTS], far = 0;
+    if (over) memcpy(q, r->gait.q, sizeof q);
+    else {
+        struct tc_emote_pose p;
+        tc_emote_at(r->emote, r->emote_time, &p);
+        const float k = r->emote_fade * r->emote_fade * (3 - 2 * r->emote_fade);
+        const float move[6] = {k * p.right, k * p.forward, k * p.up, k * p.yaw, k * p.pitch, k * p.roll};
+        if (!tc_gait_lean(&r->gait, move, q)) { r->command_limited = true; return true; }        /* wait here for a moment that fits */
+        /* The joint limits form a convex set, so a blend of two legal poses is legal. */
+        for (int i = 0; i < TC_LEGS; i++) for (int j = 0; j < 3; j++) q[3 * i + j] += k * p.share[i] * (p.goal[i][j] - q[3 * i + j]);
+    }
+    for (int i = 0; i < TC_JOINTS; i++) far = fmaxf(far, fabsf(q[i] - r->q[i]));
+    const float u = far > EMOTE_RATE * dt ? EMOTE_RATE * dt / far : 1;
+    for (int i = 0; i < TC_JOINTS; i++) r->q[i] += u * (q[i] - r->q[i]);
+    if (over && u >= 1) r->emote = TC_EMOTE_NONE;
+    return true;
 }
 
 void tc_robot_tick(struct tc_robot *r, const struct tc_inputs *in, uint32_t now)
@@ -267,6 +334,7 @@ void tc_robot_tick(struct tc_robot *r, const struct tc_inputs *in, uint32_t now)
     watch_battery(r, in, dt);
     watch_obstacle(r, in, dt);
 
+    if (r->emote || r->emote_next) r->last_active_ms = now;     /* the dance is longer than the idle limit */
     const float quiet = (float)(now - r->last_command_ms) * 1e-3f, idle = (float)(now - r->last_active_ms) * 1e-3f;
     const bool wants_motion = r->cmd.vx != 0 || r->cmd.vy != 0 || r->cmd.wz != 0;
     if ((r->mode == TC_WALKING || (r->mode == TC_STANDING && wants_motion)) && quiet > r->cfg.command_timeout && !r->halted) sit(r, TC_STOP_COMMANDS_LOST, true);
@@ -299,6 +367,7 @@ void tc_robot_tick(struct tc_robot *r, const struct tc_inputs *in, uint32_t now)
         break;
     case TC_STANDING:
     case TC_WALKING: {
+        if (perform(r, dt, wants_motion || r->halted || !in->imu_ok)) { if (r->mode != TC_STANDING) set_mode(r, TC_STANDING); break; }
         walk(r, in, dt, false);
         bool walking = r->gait.v[0] != 0 || r->gait.v[1] != 0 || r->gait.v[2] != 0;
         if (walking != (r->mode == TC_WALKING)) set_mode(r, walking ? TC_WALKING : TC_STANDING);
@@ -306,6 +375,7 @@ void tc_robot_tick(struct tc_robot *r, const struct tc_inputs *in, uint32_t now)
     }
     case TC_SITTING:
         if (!r->sit_settled) {              /* finish the stop first, so all six feet are down */
+            if (perform(r, dt, true)) break;
             walk(r, in, dt, true);
             if (!tc_gait_still(&r->gait) && r->mode_time < SETTLE_LIMIT) break;
             r->sit_settled = true;

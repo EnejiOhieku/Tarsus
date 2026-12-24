@@ -37,6 +37,7 @@ class Networked:
         for t in TRIGGERS:
             n.serve(f'tarsus/{t}', 'std_srvs/Trigger', lambda _, t=t: s._trigger(t, False))
             if t != 'stop': n.serve(f'tarsus/app/{t}', 'std_srvs/Trigger', lambda _, t=t: s._trigger(t, True))
+        for app in (False, True): n.serve('tarsus/app/emote' if app else 'tarsus/emote', 'tarsus_msgs/Emote', lambda d, app=app: s._emote(d, app))
         for i, (name, type_) in enumerate(zip(PARAM_NAMES, PARAMS)):
             for node, vision in ((s.main, False), (s.vision, True)): node.serve(f'{node.name}/{name}', f'rcl_interfaces/{type_}', lambda d, i=i, v=vision: sim.params(v, i, d))
         s.video, s.depth = s.vision.publish('camera/image/compressed', 'sensor_msgs/CompressedImage'), s.vision.publish('depth/image_raw', 'sensor_msgs/Image')
@@ -47,6 +48,10 @@ class Networked:
 
     def _trigger(s, what, app):
         ok, why = s.sim.request(what, app); print(f'{"app" if app else "ROS"}: {what}: {why}', flush=True)
+        return message(C.tc_msg_trigger_reply, ok, why.encode())
+
+    def _emote(s, data, app):
+        n = ffi.new('size_t *'); name = C.tc_msg_read_emote(data, len(data), n); ok, why = s.sim.emote(ffi.unpack(name, n[0]).decode('utf-8', 'replace') if name != ffi.NULL else '?', app)
         return message(C.tc_msg_trigger_reply, ok, why.encode())
 
     def start(s, video=True):

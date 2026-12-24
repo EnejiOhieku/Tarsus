@@ -5,7 +5,7 @@ ROS 2 workspace for Tarsus.
 | Package | State | What it does |
 |:---|:---|:---|
 | `tarsus_description` | Working | Robot model generated from the CAD, and an RViz launch file |
-| `tarsus_msgs` | Working | `BodyCommand`, `FootLoads`, `RobotStatus` |
+| `tarsus_msgs` | Working | `BodyCommand`, `FootLoads`, `RobotStatus`, `Emote` |
 | `tarsus_depth` | Working | Raw depth to metres and a point cloud |
 | `tarsus_slam` | Works in simulation | Odometry, a level scan from the depth image, and settings for slam_toolbox |
 | `tarsus_bringup` | Working | Launch files with router, model, depth, RViz and mapping; `teleop` for the keyboard |
@@ -30,6 +30,19 @@ export RMW_IMPLEMENTATION=rmw_zenoh_cpp
 ros2 launch tarsus_bringup tarsus.launch.py            # rviz:=false for no window. Lair may run too: the two routers link
 ros2 run tarsus_bringup teleop
 ```
+
+## Emotes
+
+`hello`, `bow`, `wiggle`, `pushups`, `threat`, `ripple`, `hula`, `twist`, `stomp`, and the 34 s `dance`. Number keys in `teleop`, the Emotes page in the app, or:
+
+```bash
+ros2 service call /tarsus/emote tarsus_msgs/srv/Emote "{name: hula}"      # an empty name ends it
+```
+
+- The robot must be standing, and the one who asks must be in control. It first gets level at its normal height.
+- Walking, stop, sitting, an empty battery or a lost IMU ends an emote within about half a second, by way of the normal stance. A low battery refuses new ones.
+- `RobotStatus.emote` names the one playing.
+- Tested in simulation only: tilt up to 13°, busiest servo at about half of stall torque, nothing but feet on the floor. Try them on a real robot one at a time, with room around it and a hand near the power switch.
 
 ## Map a room
 

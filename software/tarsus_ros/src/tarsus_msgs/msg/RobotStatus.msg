@@ -43,3 +43,5 @@ bool clock_synchronised     # false: time stamps count from boot
 
 uint32 servo_errors         # failed servo bus writes since boot
 uint32 ik_errors            # control steps where a pose had to be held
+
+string emote                # the one playing, empty if none

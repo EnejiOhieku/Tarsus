@@ -67,6 +67,13 @@ bool tc_gait_reset(struct tc_gait *g, const struct tc_gait_config *cfg, const st
  * recentre lets a standing robot step its feet back to neutral. Result in g->q; always inside the joint limits. */
 void tc_gait_tick(struct tc_gait *g, float dt, const struct tc_motion *goal, bool fast_stop, bool recentre);
 
+/* The joints for a body moved away from g's stance while the feet stay: right, forward and up in m, then yaw, pitch
+ * and roll in rad. False, and q partly written, if a leg cannot reach. */
+bool tc_gait_lean(const struct tc_gait *g, const float move[6], float q[TC_JOINTS]);
+
+/* Every foot at its neutral place. */
+bool tc_gait_centred(const struct tc_gait *g);
+
 /* Body not moving and all six feet down. */
 bool tc_gait_still(const struct tc_gait *g);
 int tc_gait_feet_down(const struct tc_gait *g);

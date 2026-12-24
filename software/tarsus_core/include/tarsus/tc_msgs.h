@@ -33,5 +33,8 @@ size_t tc_msg_trigger_reply(uint8_t *buf, size_t cap, bool success, const char *
 bool tc_msg_read_twist(const uint8_t *buf, size_t len, struct tc_command *out);
 bool tc_msg_read_body_command(const uint8_t *buf, size_t len, struct tc_command *out);
 
+/* The name in an Emote request, inside buf. NULL if broken. The reply is the same as a Trigger's. */
+const char *tc_msg_read_emote(const uint8_t *buf, size_t len, size_t *n);
+
 /* Voltage across a foot sensor, as a share of full scale, to load 0..1. Pressing lowers the voltage. */
 float tc_foot_load(float share);

@@ -125,6 +125,11 @@ class SimRobot:
         with s.lock: ok = C.tc_robot_request(s.robot, C.TC_APP if app else C.TC_ROS, getattr(C, 'TC_REQ_' + what.upper()), s.ms(), why)
         return bool(ok), ffi.string(why[0]).decode()
 
+    def emote(s, name, app=False):
+        b, why = name.encode(), ffi.new('char const **')
+        with s.lock: ok = C.tc_robot_emote(s.robot, C.TC_APP if app else C.TC_ROS, b, len(b), s.ms(), why)
+        return ok, ffi.string(why[0]).decode()
+
     def command(s, cmd, app=False):
         with s.lock: return C.tc_robot_command(s.robot, C.TC_APP if app else C.TC_ROS, cmd, s.ms())
 

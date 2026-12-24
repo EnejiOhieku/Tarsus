@@ -42,6 +42,7 @@ def test_teleop(w):
     for _ in range(20): key('w'); d.spin(.08)
     assert d.st.vx == pytest.approx(.08, abs=.002) and d.st.owner == St.ROS; d.spin(until=lambda: d.st.vx == 0, timeout=1.2); d.spin(1.5); assert d.st.mode == St.STANDING      # let go: stops, stays up
     key('q'); d.spin(.4); assert d.st.wz > .2; key(' '); d.spin(until=lambda: d.st.stop_reason == 'stopped by the operator'); key('r'); d.spin(1); key('f'); d.spin(until=d.mode(St.SEATED)); key('f'); d.spin(until=d.mode(St.DISARMED))
+    key('r'); d.spin(until=d.mode(St.STANDING)); key('8'); d.spin(until=lambda: d.st.emote == 'twist'); d.spin(until=lambda: not d.st.emote and d.st.vx > .05, send=lambda: key('w'), timeout=3)
     p.send_signal(signal.SIGINT); assert 'stand: ok' in p.communicate(timeout=5)[0]; os.close(us); os.close(them)
 
 

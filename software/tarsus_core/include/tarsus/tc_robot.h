@@ -2,6 +2,7 @@
  * Nothing here knows about hardware, threads or the network. Calls must not overlap. */
 #pragma once
 #include <stdint.h>
+#include "tarsus/tc_emote.h"
 #include "tarsus/tc_gait.h"
 #include "tarsus/tc_stabilise.h"
 
@@ -64,7 +65,10 @@ struct tc_robot {
     bool outputs_on;                                /* false: SERVO_OE high */
     bool buzzer;
     bool command_limited, gait_rejected, forward_blocked;
+    uint8_t emote;                                  /* enum tc_emote_id, the one playing */
     /* internal */
+    uint8_t emote_next;                             /* waits until the robot stands still and level */
+    float emote_time, emote_wait, emote_fade;       /* s, s, 1 playing to 0 gone */
     struct tc_gait_def good_gait;
     float from[TC_JOINTS], to[TC_JOINTS], move;     /* joint move between seated and standing, 0..1 */
     float mode_time, arm_time, warn_time, critical_time, tilt_time, backed;
@@ -78,6 +82,9 @@ void tc_robot_init(struct tc_robot *r, const struct tc_robot_config *cfg);
 bool tc_robot_request(struct tc_robot *r, enum tc_source from, enum tc_request what, uint32_t now_ms, const char **why);
 /* False if ignored: wrong owner, or a value that is not a number. An ignored command does not keep the robot moving. */
 bool tc_robot_command(struct tc_robot *r, enum tc_source from, const struct tc_command *cmd, uint32_t now_ms);
+/* Plays an emote once the robot stands still. name is a tc_emote_name; "" ends the one playing. Walking, stop, sit, a new
+ * emote, no IMU and an empty battery end it too, always by way of the normal stance. */
+bool tc_robot_emote(struct tc_robot *r, enum tc_source from, const char *name, size_t n, uint32_t now_ms, const char **why);
 /* Results in r->q, legs_on, outputs_on, buzzer. */
 void tc_robot_tick(struct tc_robot *r, const struct tc_inputs *in, uint32_t now_ms);
 bool tc_robot_may_save(const struct tc_robot *r);   /* flash writes are safe now */

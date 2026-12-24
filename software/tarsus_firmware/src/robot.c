@@ -128,6 +128,14 @@ bool robot_request(enum tc_source from, enum tc_request what, const char **why)
     return ok;
 }
 
+bool robot_emote(enum tc_source from, const char *name, size_t n, const char **why)
+{
+    k_mutex_lock(&app.lock, K_FOREVER);
+    bool ok = tc_robot_emote(&app.robot, from, name, n, k_uptime_get_32(), why);
+    k_mutex_unlock(&app.lock);
+    return ok;
+}
+
 bool robot_command(enum tc_source from, const struct tc_command *c)
 {
     k_mutex_lock(&app.lock, K_FOREVER);

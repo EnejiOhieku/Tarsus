@@ -44,7 +44,7 @@ Then drive it like the robot, see the [firmware README](../tarsus_firmware/READM
 
 | Check | Shows |
 |:---|:---|
-| `pytest test_core_walk.py -n auto` | Every gait within 10 % of the commanded speed, level within 1° on a 5° slope, stops for boxes and when commands or vision stop |
+| `pytest test_core_walk.py -n auto` | Every gait within 10 % of the commanded speed, level within 1° on a 5° slope, stops for boxes and when commands or vision stop, and every emote stays balanced |
 | `pytest test_ros_robot.py test_ros_tools.py` | Real ROS 2, the launch file and teleop drive it. Set `SIM_PYTHON` if MuJoCo is in another Python |
 
 ## Files
@@ -57,7 +57,7 @@ Then drive it like the robot, see the [firmware README](../tarsus_firmware/READM
 | `gait.py` | leg IK and tripod gait, plain math with no libraries. The firmware's version is `../tarsus_core`, and its tests compare the two |
 | `walk.py` | drives the gait at the 50 Hz servo rate and checks it |
 | `teleop.py` | live control: walking, speed, body height and yaw, pitch, roll |
-| `emotes.py` | the emotes and dance that `teleop.py` plays |
+| `emotes.py` | the emotes and dance that `teleop.py` plays, and the reference for those in the robot |
 | `stand.py` | geometry checks against the CAD, standing, tripod and stand-up tests |
 
 ## Driving it live
@@ -81,6 +81,7 @@ Mouse: drag a slider to set it, right-click it to reset it, drag elsewhere to or
 - The gait cycle shortens from 0.8 to 0.5 s above 0.12 m/s. Servos are then near stall part of the time, see [Gait](#gait).
 - Emotes start from the level stance. Walking, `Space` or the same key again fades them out, another key switches. You can also click them in the list.
 - Emotes are open loop and tested in simulation only, where the busiest servo stays below half of stall torque. To add one, write a function in `emotes.py`, list it in `EMOTES` and run `teleop.py --check`.
+- The robot, real or simulated, plays the same emotes: see [Emotes](../tarsus_ros/README.md#emotes). For a new one there too, copy the function to `../tarsus_core/src/tc_emote.c`. The tests compare every joint of both.
 - Speed and servo load in the panel are simulated.
 
 ## Inside and camera view
