@@ -20,6 +20,7 @@
   <exec_depend>std_srvs</exec_depend>
   <exec_depend>tarsus_depth</exec_depend>
   <exec_depend>tarsus_slam</exec_depend>
+  <exec_depend>tarsus_walk</exec_depend>
   <exec_depend>slam_toolbox</exec_depend>
   <exec_depend>tarsus_description</exec_depend>
   <exec_depend>tarsus_msgs</exec_depend>
