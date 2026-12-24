@@ -134,6 +134,10 @@
             page: 'drive'
             on_release: app.page = 'drive'
         Tab:
+            text: 'Posture'
+            page: 'posture'
+            on_release: app.page = 'posture'
+        Tab:
             text: 'Emotes'
             page: 'emotes'
             on_release: app.page = 'emotes'
@@ -150,7 +154,7 @@
             page: 'connection'
             on_release: app.open_settings_page('connection')
         Label:
-            text: app.message
+            text: '' if app.small else app.message
             color: AMBER
             font_size: '14sp'
             text_size: self.size
@@ -270,20 +274,6 @@
                             background_normal: ''
                             background_color: SHELL
                             on_text: app.set_gait(self.text)
-                        Text:
-                            text: 'Body height %d mm' % height.value
-                        Slider:
-                            id: height
-                            min: 50
-                            max: 100
-                            value: 66
-                            size_hint_y: None
-                            height: dp(36)
-                            cursor_size: dp(26), dp(26)
-                            value_track: True
-                            value_track_color: AMBER
-                            on_touch_move: self.collide_point(*args[1].pos) and app.set_height(self.value)
-                            on_touch_up: self.collide_point(*args[1].pos) and app.set_height(self.value)
                         Press:
                             text: 'Hide depth' if app.depth_on else 'Show depth'
                             size_hint_y: None
@@ -314,6 +304,136 @@
                     height: self.minimum_height
                     padding: 0, 0, dp(16), 0
 
+        BoxLayout:
+            spacing: dp(16)
+            pos_hint: {'x': 0 if app.page == 'posture' else 5, 'y': 0}
+            BoxLayout:
+                orientation: 'vertical'
+                spacing: dp(6)
+                Horizon:
+                    yaw: app.yaw
+                    pitch: app.pitch
+                    roll: app.roll
+                    live: app.connected
+                BoxLayout:
+                    size_hint_y: None
+                    height: dp(50)
+                    Label:
+                        text: 'Yaw\n[b][size=%dsp]%s[/size][/b]' % (20, '%+.0f°' % app.yaw if app.connected else '–')
+                        markup: True
+                        halign: 'center'
+                        font_size: '13sp'
+                    Label:
+                        text: 'Pitch\n[b][size=%dsp]%s[/size][/b]' % (20, '%+.0f°' % app.pitch if app.connected else '–')
+                        markup: True
+                        halign: 'center'
+                        font_size: '13sp'
+                    Label:
+                        text: 'Roll\n[b][size=%dsp]%s[/size][/b]' % (20, '%+.0f°' % app.roll if app.connected else '–')
+                        markup: True
+                        halign: 'center'
+                        font_size: '13sp'
+            BoxLayout:
+                orientation: 'vertical'
+                spacing: dp(2) if app.small else dp(8)
+                BoxLayout:
+                    size_hint_y: None
+                    height: dp(30)
+                    Text:
+                        text: 'Body height'
+                        size_hint_y: 1
+                        height: dp(30)
+                        text_size: self.size
+                        valign: 'middle'
+                    Label:
+                        text: '%d mm' % height.value
+                        bold: True
+                        size_hint_x: None
+                        width: dp(80)
+                        text_size: self.size
+                        halign: 'right'
+                        valign: 'middle'
+                Slider:
+                    id: height
+                    min: 50
+                    max: 100
+                    value: 66
+                    size_hint_y: None
+                    height: dp(36)
+                    cursor_size: dp(26), dp(26)
+                    value_track: True
+                    value_track_color: AMBER
+                    on_value: app.set_height(self.value)
+                BoxLayout:
+                    size_hint_y: None
+                    height: dp(30)
+                    Text:
+                        text: 'Pitch, nose up'
+                        size_hint_y: 1
+                        height: dp(30)
+                        text_size: self.size
+                        valign: 'middle'
+                    Label:
+                        text: '%+d°' % round(pitch.value)
+                        bold: True
+                        size_hint_x: None
+                        width: dp(80)
+                        text_size: self.size
+                        halign: 'right'
+                        valign: 'middle'
+                Slider:
+                    id: pitch
+                    min: -15
+                    max: 15
+                    value: 0
+                    size_hint_y: None
+                    height: dp(36)
+                    cursor_size: dp(26), dp(26)
+                    value_track: True
+                    value_track_color: AMBER
+                    on_value: app.lean()
+                BoxLayout:
+                    size_hint_y: None
+                    height: dp(30)
+                    Text:
+                        text: 'Roll, right side down'
+                        size_hint_y: 1
+                        height: dp(30)
+                        text_size: self.size
+                        valign: 'middle'
+                    Label:
+                        text: '%+d°' % round(roll.value)
+                        bold: True
+                        size_hint_x: None
+                        width: dp(80)
+                        text_size: self.size
+                        halign: 'right'
+                        valign: 'middle'
+                Slider:
+                    id: roll
+                    min: -15
+                    max: 15
+                    value: 0
+                    size_hint_y: None
+                    height: dp(36)
+                    cursor_size: dp(26), dp(26)
+                    value_track: True
+                    value_track_color: AMBER
+                    on_value: app.lean()
+                BoxLayout:
+                    size_hint_y: None
+                    height: dp(42)
+                    spacing: dp(8)
+                    Press:
+                        text: 'Level'
+                        fill: AMBER
+                        color: DEEP
+                        bold: True
+                        on_release: app.level()
+                    Press:
+                        text: 'Zero yaw'
+                        on_release: app.zero_yaw()
+                Widget:
         BoxLayout:
             orientation: 'vertical'
             spacing: dp(12)
@@ -406,3 +526,22 @@
                     color: AMBER
                 Text:
                     text: '' if app.phone else 'Keyboard: W A S D to walk, Q and E to turn, space to stop.'
+        Label:          # on a phone the bar has no room for a message, so it lies over the page. Touches go through it
+            id: toast
+            text: app.message if app.small else ''
+            opacity: 1 if self.text else 0
+            color: DEEP
+            bold: True
+            font_size: '15sp'
+            size_hint: .4, None
+            height: self.texture_size[1] + dp(12)
+            text_size: self.width - dp(20), None
+            halign: 'center'
+            pos_hint: {'center_x': .5, 'top': 1}
+            canvas.before:
+                Color:
+                    rgba: AMBER
+                RoundedRectangle:
+                    pos: self.pos
+                    size: self.size
+                    radius: [dp(6)]

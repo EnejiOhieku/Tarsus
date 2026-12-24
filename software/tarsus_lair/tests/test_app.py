@@ -1,6 +1,6 @@
 """The real app window against the simulated robot. Needs a display: xvfb-run -s "-screen 0 1280x720x24" pytest ...
 LAIR_SHOTS=folder saves pictures of each page."""
-import os, pathlib, sys, threading, time
+import math, os, pathlib, sys, threading, time
 import pytest
 from conftest import free_port
 os.environ['KIVY_NO_CONSOLELOG'] = '1'; os.environ['KIVY_NO_ARGS'] = '1'; os.environ.setdefault('MUJOCO_GL', 'egl')
@@ -70,6 +70,14 @@ def test_stop_and_continue(w):
     h.tap(h.find('Continue')); h.go(until=lambda: a.steering); h.tap(h.find('Sit down')); h.go(until=lambda: a.headline == 'Seated'); h.tap(h.find('Switch servos off')); h.go(until=lambda: a.headline == 'Servos off')
 
 
+def test_posture_page(w):
+    a, h, i = w.app, w.h, w.app.view.ids; h.tap(h.find('Switch servos on')); h.go(until=lambda: a.headline == 'Seated'); h.tap(h.find('Stand up')); h.go(until=lambda: a.steering); h.tap(h.find('Posture')); h.tap(h.find('Zero yaw')); assert abs(a.pilot.angles()[0]) < 1
+    i.pitch.value, i.roll.value, i.height.value = 10, -6, 80; h.go(3); assert a.pitch == pytest.approx(10, abs=1.5) and a.roll == pytest.approx(-6, abs=1.5) and a.pilot.status.height == pytest.approx(.08, abs=.002); h.shot('11_posture')
+    R = w.sim.d.body('base_link').xmat.reshape(3, 3); assert R[2, 1] > .1 and R[2, 0] > .05                # in the simulated body too: the nose, +Y, is up, and so is the right side, +X
+    before = w.sim.heading(); a.page = 'drive'; a._key_down(None, 113, 0, 'q', []); h.go(1.5); a._key_up(None, 113); a.page = 'posture'; h.go(1); assert a.yaw == pytest.approx(math.degrees(w.sim.heading() - before), abs=4) and a.yaw > 15
+    h.tap(h.find('Level')); i.height.value = 66; h.go(2); assert abs(a.pitch) < 1.5 and abs(a.roll) < 1.5; h.tap(h.find('Drive')); h.tap(h.find('Sit down')); h.go(until=lambda: a.headline == 'Seated'); h.tap(h.find('Switch servos off')); h.go(until=lambda: a.headline == 'Servos off')
+
+
 def test_emotes_page(w):
     a, h = w.app, w.h; h.tap(h.find('Emotes')); h.shot('9_emotes_off'); assert h.find('Hula').disabled
     h.tap(h.find('Drive')); h.tap(h.find('Switch servos on')); h.go(until=lambda: a.headline == 'Seated'); h.tap(h.find('Stand up')); h.go(until=lambda: a.steering); h.tap(h.find('Emotes'))
@@ -105,6 +113,7 @@ def overlaps(app, page):
     """widgets on this page that a person touches or reads, and that leave the window or cover each other"""
     seen = []
     def visit(x, clip):
+        if x is app.view.ids.toast.__self__: return           # lies over the page on purpose, for five seconds
         if x.__class__.__name__ in ('ScrollView',):
             a, b = x.to_window(x.x, x.y); clip = (a, b, a + x.width, b + x.height)
         if getattr(x, 'text', '') or x.__class__.__name__ in ('Stick', 'Slider', 'Switch', 'TextInput'):
@@ -123,7 +132,8 @@ def test_everything_fits_on_a_phone(w):
     a, h = w.app, w.h; old = Window.size; Window.size = PHONE; h.go(.6); assert a.small and tuple(Window.size) == PHONE, Window.size
     a.where = 'Could not start the connection. Press Connect on the Connection page to try again.'; a.say(brief('JVM exception occurred: ' + 'java.lang.ClassNotFoundException: no such class on path ' * 6 + '\nmore')); bad = []
     a.camera = [40, 0]      # the hole beside the screen, as on that phone
-    for page in ('drive', 'emotes', 'tarsus', 'tarsus_vision', 'connection'): a.page = page; h.go(.3); h.shot('phone_' + page); bad += overlaps(a, page)
+    for page in ('drive', 'posture', 'emotes', 'tarsus', 'tarsus_vision', 'connection'): a.page = page; h.go(.3); h.shot('phone_' + page); bad += overlaps(a, page)
+    a.page = 'drive'; a.say('The robot must stand before it can do that.'); h.go(.3); h.shot('phone_message'); toast = a.view.ids.toast; assert toast.opacity == 1 and toast.is_shortened is False and toast.texture_size[0] <= toast.width and toast.top <= a.view.ids.stop.y; s = a.view.ids.move; assert toast.y > s.to_window(*s.pos)[1] + s.height
     stop = a.view.ids.stop; x, y = stop.to_window(*stop.pos); assert x >= 0 and x + stop.width <= Window.width and stop.width >= 120 and stop.height >= 44
     a.page = 'drive'; h.go(.2); assert min(a.view.ids.move.size) >= 100 and a.view.ids.move.to_window(*a.view.ids.move.pos)[0] >= 40; a.camera = [0, 0]; Window.size = old; h.go(.3); assert not bad, bad
 

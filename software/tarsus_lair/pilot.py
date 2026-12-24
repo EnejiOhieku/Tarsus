@@ -2,7 +2,7 @@
 
     p = Pilot(ZenohLink('192.168.1.5:7447')); p.ask('arm'); p.ask('stand'); p.drive(forward=.05)
 """
-import threading, time
+import math, threading, time
 from types import SimpleNamespace
 from cdr import decode, encode
 from rosz import Node
@@ -21,9 +21,10 @@ class Pilot:
     def __init__(s, link, domain=0):
         s.node = Node(link, 'tarsus_lair', domain); s.closed = threading.Event(); s.lock = threading.Lock()
         s.status, s.seen, s.battery, s.feet, s.imu, s.jpeg, s.depth = None, 0.0, NAN, [0.0] * 6, None, None, None      # the newest of each
-        s.joints = None; s.jpeg_n = s.depth_n = 0; s.want = SimpleNamespace(forward=0.0, left=0.0, turn=0.0, height=NAN, gait=0); s.limits = dict(forward=.12, sideways=.10, turn=.8)
+        s.joints = None; s.jpeg_n = s.depth_n = 0; s.want = SimpleNamespace(forward=0.0, left=0.0, turn=0.0, height=NAN, pitch=0.0, roll=0.0, gait=0); s.heading = s.north = 0.0; s.limits = dict(forward=.12, sideways=.10, turn=.8)
         def on(topic, type_, use): s.node.subscribe(topic, type_, lambda d: use(decode(type_.split('/')[1], d)))
         on('tarsus/status', 'tarsus_msgs/RobotStatus', s._status); on('foot_loads', 'tarsus_msgs/FootLoads', lambda m: setattr(s, 'feet', m.load))
+        on('imu', 'sensor_msgs/Imu', s._imu)
         on('joint_states', 'sensor_msgs/JointState', lambda m: setattr(s, 'joints', m.position))
         on('camera/image/compressed', 'sensor_msgs/CompressedImage', s._jpeg); on('depth/image_raw', 'sensor_msgs/Image', s._depth)
         s._body = s.node.publish('tarsus/app/body_command', 'tarsus_msgs/BodyCommand')
@@ -34,6 +35,14 @@ class Pilot:
         s.thread = threading.Thread(target=s._send, daemon=True); s.thread.start()
 
     def _status(s, m): s.status, s.seen = m, time.monotonic()
+    def _imu(s, m): q = m.orientation; s.imu = m; s.heading = math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z))
+
+    def angles(s):
+        """yaw, pitch, roll in degrees: turned left, nose up and right side down are positive. Measured by the robot's IMU. It has
+        no compass, so yaw counts from zero_yaw() and drifts slowly"""
+        return math.degrees(math.remainder(s.heading - s.north, 2 * math.pi)), -math.degrees(s.status.pitch), math.degrees(s.status.roll)
+    def zero_yaw(s): s.north = s.heading
+
     def _jpeg(s, m): s.jpeg = bytes(m.data); s.jpeg_n += 1
     def _depth(s, m): s.depth = (m.width, m.height, bytes(m.data)); s.depth_n += 1
 
@@ -48,8 +57,11 @@ class Pilot:
         """m/s and rad/s. Sent 20 times a second until changed, but only while the app is in control"""
         with s.lock: s.want.forward, s.want.left, s.want.turn = forward, left, turn
 
-    def pose(s, height=None, gait=None):
+    def pose(s, height=None, gait=None, pitch=None, roll=None):
+        """m, a name from GAITS, and degrees: nose up and right side down are positive"""
         with s.lock:
+            if pitch is not None: s.want.pitch = -math.radians(pitch)      # ROS counts nose down
+            if roll is not None: s.want.roll = math.radians(roll)
             if height is not None: s.want.height = height
             if gait is not None: s.want.gait = GAITS[gait]
 
@@ -57,7 +69,7 @@ class Pilot:
         while not s.closed.wait(.05):
             if not s.in_control or s.mode not in ('standing', 'walking'): continue
             with s.lock: w = SimpleNamespace(**vars(s.want))
-            s._body(encode('BodyCommand', vx=w.forward, vy=w.left, wz=w.turn, height=w.height, roll=NAN, pitch=NAN, gait=w.gait, step_height=NAN, period=NAN, duty=NAN, phase=[NAN] * 6))
+            s._body(encode('BodyCommand', vx=w.forward, vy=w.left, wz=w.turn, height=w.height, roll=w.roll, pitch=w.pitch, gait=w.gait, step_height=NAN, period=NAN, duty=NAN, phase=[NAN] * 6))
 
     def ask(s, what, timeout=2.0):
         """arm, stand, sit, stop or clear_fault. Waits; returns (done, reason)"""

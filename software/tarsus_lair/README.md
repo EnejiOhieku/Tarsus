@@ -2,7 +2,7 @@
 
 Control app for Tarsus, for desktop and Android. It speaks ROS 2's own protocol directly, and is its own Zenoh router, so it needs neither ROS nor a laptop.
 
-**State: works on a computer, tested against the [simulated robot](../tarsus_sim/README.md#the-simulated-robot).** It has never met the real robot. On a phone it opens. The first try, version 0.4.0, could not start its router; 0.4.2 should fix that and has not been tried yet.
+**State: works on a computer, tested against the [simulated robot](../tarsus_sim/README.md#the-simulated-robot).** It has never met the real robot. On a phone it opens. The first try, version 0.4.0, could not start its router; 0.4.4 should fix that and has not been tried yet.
 
 ## Run on a computer
 
@@ -33,6 +33,7 @@ Two robots on linked networks need different ROS domains (`net.domain` on the ro
 2. Left stick walks, right stick turns. Let go and the robot stops. Keyboard: `W A S D`, `Q` and `E`, space to stop.
 3. **Sit down**, then **Switch servos off**.
 
+- The **Posture** page shows yaw, pitch and roll from the robot's IMU, and has sliders for height, pitch and roll. They also hold while it walks. Yaw starts at zero and drifts slowly, because the robot has no compass.
 - The **Emotes** page has nine short moves and a dance, once the robot stands.
 - **Stop** is on every page. After it, press **Continue** to walk again.
 - The robot also stops if you switch to another window, close the app, or lose Wi-Fi.

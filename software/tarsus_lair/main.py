@@ -61,6 +61,24 @@ class RobotView(Widget):
             Color(*SHELL); Mesh(vertices=[p for x, y in ((-20, 56), (20, 56), (20, 37), (-20, 37)) for p in (X + u * x, Y + u * y, 0, 0)], indices=range(4), mode='triangle_fan')     # the head: this way is forward
 
 
+class Horizon(Widget):
+    """The robot from behind against the horizon, with a compass ring. Leans as the robot does"""
+    yaw, pitch, roll, live = NumericProperty(0), NumericProperty(0), NumericProperty(0), BooleanProperty(False)
+    def __init__(s, **k): super().__init__(**k); s.bind(yaw=s.draw, pitch=s.draw, roll=s.draw, live=s.draw, pos=s.draw, size=s.draw)
+
+    def draw(s, *_):
+        s.canvas.clear(); R = max(1, min(s.width, s.height) / 2 - dp(4)); X, Y = s.center; r = R * .80; a = math.radians(-s.roll if s.live else 0); up = max(-1, min(1, (s.pitch if s.live else 0) / 30)) * r; k = 1 if s.live else .35
+        turn = lambda x, y: (X + x * math.cos(a) - y * math.sin(a), Y + x * math.sin(a) + y * math.cos(a))
+        with s.canvas:
+            Color(*SHELL); Ellipse(pos=(X - r, Y - r), size=(2 * r, 2 * r))
+            Color(*STEEL, .35 * k)
+            for tick in range(12): t = math.radians(30 * tick); l = R * (.86 if tick % 3 else .83); Line(points=[X + l * math.sin(t), Y + l * math.cos(t), X + R * .94 * math.sin(t), Y + R * .94 * math.cos(t)], width=1.2)
+            t = -math.radians(s.yaw if s.live else 0); Color(*AMBER, k); Line(points=[X + R * .82 * math.sin(t), Y + R * .82 * math.cos(t), X + R * .98 * math.sin(t), Y + R * .98 * math.cos(t)], width=dp(3), cap='round')
+            Color(*STEEL, .5 * k); Line(points=[X - r * .92, Y, X + r * .92, Y], width=1)                                   # level ground
+            Color(*AMBER, k); Line(points=[*turn(-r * .62, up), *turn(-r * .2, up)], width=dp(3), cap='round'); Line(points=[*turn(r * .2, up), *turn(r * .62, up)], width=dp(3), cap='round')
+            c = turn(0, up); Ellipse(pos=(c[0] - dp(6), c[1] - dp(6)), size=(dp(12), dp(12)))
+
+
 class Stick(Widget):
     """Springs back when released. x and y are -1..1"""
     x_, y_ = NumericProperty(0), NumericProperty(0); sideways_only = BooleanProperty(False); enabled = BooleanProperty(False)
@@ -138,6 +156,7 @@ class Lair(BoxLayout):
 
 
 class LairApp(App):
+    yaw, pitch, roll = NumericProperty(0), NumericProperty(0), NumericProperty(0)      # degrees
     camera = ListProperty([0, 0])           # pixels left and right that a phone's camera takes
     small = BooleanProperty(False)          # a phone: less room, so shorter buttons and a scrolling list
     phone = BooleanProperty(platform == 'android')
@@ -257,7 +276,7 @@ class LairApp(App):
             owner = 'ROS is driving. ' if st.owner == ROS else ''; why = f'{st.stop_reason[:1].upper()}{st.stop_reason[1:]}. ' if st.stop_reason else ''
             see = '' if not s.blocked else f'Something is {st.obstacle_distance * 100:.0f} cm ahead. ' if st.obstacle_distance == st.obstacle_distance else 'Cannot see ahead. '
             s.detail = (owner + why + see + (', '.join(faults).capitalize() + '. ' if faults else '') + (f'Tilted {tilt:.0f}°.' if tilt >= 2 else 'Level.')).strip()
-            robot.feet = p.feet
+            robot.feet = p.feet; s.yaw, s.pitch, s.roll = p.angles()
             if p.joints: robot.joints = p.joints
         s.emote = st.emote if s.connected else ''
         s.steer(); s.pictures(p)
@@ -316,6 +335,9 @@ class LairApp(App):
 
     def set_gait(s, g): s.gait = g; s.pilot and s.pilot.pose(gait=g)
     def set_height(s, mm): s.pilot and s.pilot.pose(height=mm / 1000)
+    def lean(s): i = s.view.ids; s.pilot and s.pilot.pose(pitch=i.pitch.value, roll=i.roll.value)
+    def level(s): i = s.view.ids; i.pitch.value = i.roll.value = 0; s.lean()
+    def zero_yaw(s): s.pilot and s.pilot.zero_yaw()
 
     def open_settings_page(s, node):
         s.page = node; box = s.view.ids.settings; box.clear_widgets(); p = s.pilot

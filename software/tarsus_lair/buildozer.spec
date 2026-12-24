@@ -5,7 +5,7 @@ package.domain = com.enejiohieku.tarsus
 source.dir = .
 source.include_exts = py,png,kv,ttf,txt
 source.exclude_dirs = tests, tests_ros, p4a_recipes, bin
-version = 0.4.2
+version = 0.4.4
 requirements = python3,kivy==2.3.1,pyjnius,eclipse-zenoh
 icon.filename = %(source.dir)s/icon.png
 android.presplash_lottie = %(source.dir)s/splash.json
