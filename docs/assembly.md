@@ -20,7 +20,7 @@ These sizes are assumed. Measure the real parts first:
 | `foot_cap` | 6 | TPU |
 | `idler_bush` | 18 | PETG |
 | `lower_body`, `upper_body`, `lid`, `battery_door` | 1 each | PETG |
-| `head`, `camera_plate` | 1 each | PETG |
+| `head`, `camera_plate`, `camera_cover` | 1 each | PETG |
 
 Print orientation is in the [CAD README](../cad/README.md#files). Files are in [`cad/exports`](../cad/exports).
 
@@ -60,7 +60,7 @@ The schematic labels the foot sensors FSR402. The foot is designed around the sm
 1. Glue the [lid magnets](../cad/README.md#lid-magnets) into the upper body posts and the lid ears. Check the polarity of every pair first. Put M3 nuts in the six floor pockets of the lower body.
 2. Tilt each hip servo in, cable end first, and fix its tabs with M2 screws.
 3. Fit the upper body with 4 × M3×10 from below, then 2 × M3×8 inside the rear deck.
-4. Drop the A010 plug through the deck slot and run the camera cable up the back of the head.
+4. Drop the A010 plug through the deck slot and run the camera cable up the back of the head. Lay the cable flat in its groove, then fit `camera_cover` over it with 4 × M2×4. Longer screws can reach the A010. The cover hides the A010 nuts, so tighten those first.
 5. Fit the board on its four posts with 4 × M3×6.
 6. Connect servos, foot sensors, camera, depth sensor, antennas and power switch. Use the [servo channel table](hardware.md#servo-channels).
 7. Set the lid on its magnets, then fit the battery door with 2 × M2.

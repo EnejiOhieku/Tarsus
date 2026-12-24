@@ -132,9 +132,10 @@ def render(folder):
     s = Sim(); s.m.vis.global_.offwidth, s.m.vis.global_.offheight = 1280, 800; r = mujoco.Renderer(s.m, 800, 1280)
     cam = mujoco.MjvCamera(); cam.lookat[:] = [0, 0, 0.04]; cam.distance, cam.azimuth, cam.elevation = 0.55, 215, -30
     opt = mujoco.MjvOption(); down = [l for l in LEGS if l not in TRIPOD]; folder = pathlib.Path(folder); folder.mkdir(parents=True, exist_ok=True)
-    for name, lift, g3 in (('stand', (), 0), ('tripod', down, 0), ('collision', (), 1), ('lid_off', (), 0), ('ov2640', (), 0)):
+    for name, lift, g3 in (('stand', (), 0), ('tripod', down, 0), ('collision', (), 1), ('lid_off', (), 0), ('shell_off', (), 0), ('ov2640', (), 0)):
         s.place(pose(35), 0.07); s.run(1); s.run(1, pose(35, lift=lift), 0.3)
-        opt.geomgroup[1] = name not in ('collision', 'lid_off'); opt.geomgroup[2], opt.geomgroup[3] = 1 - g3, g3
+        opt.geomgroup[0] = name not in ('collision', 'shell_off'); opt.geomgroup[1] = name not in ('collision', 'lid_off', 'shell_off')
+        s.m.geom('floor').group = 2 + g3; opt.geomgroup[2], opt.geomgroup[3] = 1 - g3, g3
         r.update_scene(s.d, name if name == 'ov2640' else cam, opt); Image.fromarray(r.render()).save(folder / f'{name}.png')
 
 

@@ -36,11 +36,12 @@ def build():
     for g in s.geoms:
         if g.type == mujoco.mjtGeom.mjGEOM_MESH: g.contype = g.conaffinity = 0; g.group = 2; g.mass = 0
         else: g.group = 3
-        if g.meshname == 'base_link_lid': g.group = 1        # its own group: press 1 in the viewer to see the main board
+        if g.meshname == 'base_link_lid': g.group = 1        # press 1 in the viewer to see the main board
+        if g.meshname in ('base_link', 'base_link_upper_body'): g.group = 0      # body shell: press 0 to see the battery and servos
     s.add_texture(name='grid', type=mujoco.mjtTexture.mjTEXTURE_2D, builtin=mujoco.mjtBuiltin.mjBUILTIN_CHECKER,
                   rgb1=[.74, .77, .82], rgb2=[.68, .71, .77], width=256, height=256)
     grid = s.add_material(name='grid', texrepeat=[10, 10], texuniform=True); grid.textures[mujoco.mjtTextureRole.mjTEXROLE_RGB] = 'grid'   # 5 cm squares
-    s.worldbody.add_geom(name='floor', material='grid', type=mujoco.mjtGeom.mjGEOM_PLANE, size=[5, 5, 0.05],
+    s.worldbody.add_geom(name='floor', material='grid', group=2, type=mujoco.mjtGeom.mjGEOM_PLANE, size=[5, 5, 0.05],
                          friction=[FOOT_FRICTION, 0.005, 0.0001])
     s.worldbody.add_light(pos=[0.3, 0.5, 1.5], dir=[-0.2, -0.3, -1], diffuse=[.45, .45, .45], specular=[.1, .1, .1])
     # soft, even light and a pale sky, so the CAD colours read as they do in SolidCraft
