@@ -13,7 +13,6 @@ electronics/**/*.kicad_pro.bak
 software/tarsus_firmware/build/
 software/tarsus_firmware/.west/
 software/tarsus_firmware/modules/
-software/tarsus_firmware/zephyr/
 software/tarsus_firmware/bootloader/
 software/tarsus_firmware/tools/
 # west puts its workspace one level above the manifest repository

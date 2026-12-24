@@ -1,0 +1,50 @@
+diff --git a/src/transport/unicast/lease.c b/src/transport/unicast/lease.c
+index b72faf0..795fcab 100644
+--- a/src/transport/unicast/lease.c
++++ b/src/transport/unicast/lease.c
+@@ -179,6 +179,11 @@ void *_zp_unicast_lease_task(void *ztu_arg) {
+             }
+         }
+ 
++        // Wake often enough that stopping this task is quick even with a long lease
++        if (interval > 500) {
++            interval = 500;
++        }
++
+         // The keep alive and lease intervals are expressed in milliseconds
+         z_sleep_ms((size_t)interval);
+ 
+diff --git a/src/transport/unicast/read.c b/src/transport/unicast/read.c
+index d7e8856..2e66820 100644
+--- a/src/transport/unicast/read.c
++++ b/src/transport/unicast/read.c
+@@ -78,7 +78,13 @@ static bool _z_unicast_client_read(_z_transport_unicast_t *ztu, _z_transport_pee
+     switch (ztu->_common._link->_cap._flow) {
+         case Z_LINK_CAP_FLOW_STREAM:
+             if (_z_zbuf_len(&ztu->_common._zbuf) < _Z_MSG_LEN_ENC_SIZE) {
+-                _z_link_socket_recv_zbuf(ztu->_common._link, &ztu->_common._zbuf, peer->_socket);
++                // Zero bytes means closed, unless there was no room to read into
++                bool had_room = _z_zbuf_space_left(&ztu->_common._zbuf) > 0;
++                if (_z_link_socket_recv_zbuf(ztu->_common._link, &ztu->_common._zbuf, peer->_socket) == 0 && had_room) {
++                    _Z_INFO("Connection closed by the router");
++                    ztu->_common._read_task_running = false;
++                    return false;
++                }
+                 if (_z_zbuf_len(&ztu->_common._zbuf) < _Z_MSG_LEN_ENC_SIZE) {
+                     _z_zbuf_compact(&ztu->_common._zbuf);
+                     return false;
+@@ -88,7 +94,13 @@ static bool _z_unicast_client_read(_z_transport_unicast_t *ztu, _z_transport_pee
+             *to_read = _z_read_stream_size(&ztu->_common._zbuf);
+             // Read data
+             if (_z_zbuf_len(&ztu->_common._zbuf) < *to_read) {
+-                _z_link_socket_recv_zbuf(ztu->_common._link, &ztu->_common._zbuf, peer->_socket);
++                // Zero bytes means closed, unless there was no room to read into
++                bool had_room = _z_zbuf_space_left(&ztu->_common._zbuf) > 0;
++                if (_z_link_socket_recv_zbuf(ztu->_common._link, &ztu->_common._zbuf, peer->_socket) == 0 && had_room) {
++                    _Z_INFO("Connection closed by the router");
++                    ztu->_common._read_task_running = false;
++                    return false;
++                }
+                 if (_z_zbuf_len(&ztu->_common._zbuf) < *to_read) {
+                     _z_zbuf_set_rpos(&ztu->_common._zbuf, _z_zbuf_get_rpos(&ztu->_common._zbuf) - _Z_MSG_LEN_ENC_SIZE);
+                     _z_zbuf_compact(&ztu->_common._zbuf);

@@ -1,0 +1,18 @@
+# Applied by "west patch apply" after "west update"
+patches:
+  - path: zenbedded-services.patch
+    sha256sum: 18631c052b611011e9cb46f93fd8ee5e5047d41ed689e530fa86f9882bfdacf6
+    module: modules/zenbedded
+    author: Tarsus
+    email: noreply@github.com
+    date: 2026-12-24
+    upstreamable: true
+    comments: ROS 2 service servers on Zenoh queryables, application type hashes, a check for a lost session
+  - path: zenoh-pico-closed-connection.patch
+    sha256sum: 07294eaa826d887d727b1d16fe37af840a9fd3becd95aff528c93881878ef673
+    module: modules/lib/zenoh-pico
+    author: Tarsus
+    email: noreply@github.com
+    date: 2026-12-24
+    upstreamable: true
+    comments: Stop at once when the router closes the connection
