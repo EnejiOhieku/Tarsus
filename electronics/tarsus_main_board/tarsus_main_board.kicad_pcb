@@ -40891,7 +40891,7 @@
 			)
 		)
 	)
-	(gr_text "REV 3.0"
+	(gr_text "REV 1.0"
 		(at 8 59.25 0)
 		(layer "F.SilkS")
 		(uuid "267146ce-de6e-456d-b142-9a323ecd08e7")
@@ -40947,7 +40947,7 @@
 			)
 		)
 	)
-	(gr_text "MAIN BOARD  REV 3.0  2026"
+	(gr_text "MAIN BOARD  REV 1.0  2026"
 		(at 43 33.6 0)
 		(layer "B.SilkS")
 		(uuid "17be9d02-263a-41a2-a654-e8d312f30a39")

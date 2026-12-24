@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 export_fabrication.py
-Automated fabrication & manufacturing export pipeline for Hexapod Robot Board Rev 2.0.
+Automated fabrication & manufacturing export pipeline for an early version of the board (superseded by export_fab.sh).
 
 Exports:
 1. DRC & ERC verification reports (to reports/)
