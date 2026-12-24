@@ -5,7 +5,8 @@ usage: python3 scripts/build_from_cad.py        (needs numpy only)
 
 Part placement and joint limits come from cad/spider_assembly.sc, part shapes from cad/exports/*.stl, and colours from
 each part's own .sc file. A URDF mesh has one colour, so every link gets one mesh per colour. A part whose bodies differ in
-colour is exported body by body, as <part>_<body>.stl. The lid is a mesh of its own, so a viewer can hide it.
+colour is exported body by body, as <part>_<body>.stl. The lid and the body shell are meshes of their own, so a viewer can
+hide them.
 The main board comes from cad/scripts/export_board.py.
 Run it after the CAD changes, then regenerate urdf/tarsus.urdf (see the package README section in tarsus_ros).
 """
@@ -29,12 +30,12 @@ WIRING = 18.0           # g, ASSUMED: body screws, nuts, leads, switch, spread o
 CAMERA = 1.0            # g, ASSUMED: OV2640 module with its flex
 ANTENNA = 8.0           # g each, ASSUMED: 108 mm 2.4 GHz stick antenna, bulkhead and lead
 BOXES = [  # name, mass, min corner, max corner (mm, body frame)
-    ('battery', BATTERY, (-17.5, -50, -34.2), (17.5, 54, -16.2)),     # cad/body_assembly.sc
     ('main_board', BOARD, (-43, -34, -4), (43, 34, 0)),               # outline from the PCB, placed as in the assembly
     ('wiring', WIRING, (-45, -60, -36.2), (45, 60, 14.4)),
 ]
 PART_MASS = {'mg90s_ref': MG90S, 'mg92b_ref': MG92B, 'horn_ref': HORN, 'a010_ref': A010,
-             'camera_ref': CAMERA, 'antenna_ref': ANTENNA}
+             'camera_ref': CAMERA, 'antenna_ref': ANTENNA, 'battery_ref': BATTERY}
+OPENS = {'lid': 'lid', 'lower_body': 'shell', 'upper_body': 'shell', 'battery_door': 'shell'}    # meshes a viewer can hide
 BOARD_COLORS = {'green': (80, 124, 105), 'black': (34, 34, 36), 'grey': (125, 125, 125), 'silver': (205, 203, 190),
                 'gold': (220, 182, 120), 'yellow': (255, 206, 129), 'white': (250, 250, 250)}     # main board meshes
 
@@ -101,14 +102,14 @@ def main():
     shapes = {p: part_shapes(p) for p in {p for p, _ in occ.values()} - {'main_board_ref'}}
 
     def build(parts, frame):
-        inv, b, look = np.linalg.inv(frame), Body(), {}     # look: (colour, is lid) -> (part name, triangles)
+        inv, b, look = np.linalg.inv(frame), Body(), {}     # look: (colour, lid or shell) -> (part name, triangles)
         for name in parts:
             p, T = occ[name]; T = inv @ T; t = move(T, np.vstack([x for *_, x in shapes[p]]))
             assert np.linalg.det(T[:3, :3]) > 0.999, name
             if p in PART_MASS: b.mesh(t, mass=PART_MASS[p])
             else: b.mesh(t, density=TPU if p == 'foot_cap' else PETG)
             if p == 'idler_bush': b.point(PIVOT_HW, T[:3, 3])
-            for n, rgb, x in shapes[p]: look.setdefault((rgb, p == 'lid'), (n, []))[1].append(move(T, x))
+            for n, rgb, x in shapes[p]: look.setdefault((rgb, OPENS.get(p)), (n, []))[1].append(move(T, x))
         return b, look
 
     vis = PKG / 'meshes' / 'visual'; props, visuals = {}, {}
@@ -121,7 +122,8 @@ def main():
             assert name not in [n for n, _ in visuals[link]], name
             visuals[link].append((name, rgb))
 
-    base_parts = ['lower_body', 'upper_body', 'lid', 'battery_door', 'head', 'camera_plate', 'a010_ref', 'camera', 'antenna_r', 'antenna_l'] + \
+    base_parts = ['lower_body', 'upper_body', 'lid', 'battery_door', 'head', 'camera_plate', 'a010_ref', 'camera', 'camera_cover',
+                  'antenna_r', 'antenna_l', 'battery'] + \
         [f'{l}_{k}' for l in LEGS for k in ('servo_yaw', 'bush_yaw')]
     b, look = build(base_parts, np.eye(4))
     for name, rgb in BOARD_COLORS.items():      # looks only, its mass is in BOXES
