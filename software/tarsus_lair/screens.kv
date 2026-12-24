@@ -296,13 +296,25 @@
             padding: 0, dp(6)
             pos_hint: {'x': 0 if app.page == 'connection' else 5, 'y': 0}
             Text:
-                text: app.where
+                text: app.where + ('. Linked with ' + app.links if app.links else '')
                 font_size: '20sp'
                 bold: True
             Text:
-                text: 'The robot, this app and a laptop with ROS 2 meet at a Zenoh router. The app looks for one on this Wi-Fi, and becomes one if there is none. If the robot does not find it, connect the robot by USB and type the router command from its README, or make this phone the Wi-Fi hotspot.'
+                text: 'The robot connects to this app, so no laptop is needed. If a laptop or another device on this Wi-Fi is a router too, they link up and share the robot. If the robot does not find the app, connect the robot by USB and type the router command from its README, or make this phone the Wi-Fi hotspot.'
+            BoxLayout:
+                size_hint_y: None
+                height: dp(44)
+                Label:
+                    text: 'Link with other routers on this Wi-Fi'
+                    text_size: self.size
+                    valign: 'middle'
+                Switch:
+                    size_hint_x: None
+                    width: dp(140)
+                    active: app.joining
+                    on_active: self.active != app.joining and app.use_router(router.text, self.active)
             Text:
-                text: 'Router address'
+                text: 'Router on another network, or one that is not found by itself'
             BoxLayout:
                 size_hint_y: None
                 height: dp(44)
@@ -310,7 +322,7 @@
                 TextInput:
                     id: router
                     text: app.router_text
-                    hint_text: 'Find one, for example 192.168.1.5:7447'
+                    hint_text: 'For example 192.168.1.5:7447'
                     multiline: False
                     font_name: 'B612'
                     background_normal: ''

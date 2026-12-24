@@ -1,4 +1,5 @@
 """What only a phone needs. Not tested on a phone yet."""
+import json
 _lock = None
 SERVICE = 'com.enejiohieku.tarsus.tarsuslair.ServiceRouter'     # package.domain, package.name, and the service's name in buildozer.spec
 
@@ -17,10 +18,10 @@ def allow_multicast():
     _lock = wifi.createMulticastLock('tarsus_lair'); _lock.setReferenceCounted(False); _lock.acquire()
 
 
-def start_router():
+def start_router(partner='', join=True):
     """in a foreground service, so that it lives on when the screen is off"""
     from jnius import autoclass
-    autoclass(SERVICE).start(autoclass('org.kivy.android.PythonActivity').mActivity, '')
+    autoclass(SERVICE).start(autoclass('org.kivy.android.PythonActivity').mActivity, json.dumps([partner, join]))
 
 
 def stop_router():

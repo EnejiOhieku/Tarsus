@@ -7,7 +7,11 @@ from concurrent.futures import ThreadPoolExecutor
 from ros_types import TYPES
 
 PORT = 7447
+GROUP = '224.0.0.224:7446'      # where Zenoh programs look for each other. Zenoh's default
 ATTACHMENT = struct.Struct('<qqB16s')       # sequence, time in ns, 16, sender id: rmw_zenoh sends it with every message
+
+
+def _config(zenoh): c = zenoh.Config(); c.insert_json5('scouting/multicast/address', json.dumps(GROUP)); return c
 
 
 def find_router(seconds=1.5):
@@ -17,20 +21,27 @@ def find_router(seconds=1.5):
     def hello(h):
         for l in map(str, h.locators):
             if l.startswith('tcp/') and '[' not in l: at.append(l[4:]); found.set()
-    try: s = zenoh.scout(hello, what='router', config=zenoh.Config())
+    try: s = zenoh.scout(hello, what='router', config=_config(zenoh))
     except zenoh.ZError: return None
     found.wait(seconds); s.stop(); return at[0] if at else None
 
 
 class ZenohLink:
-    """Zenoh itself, from the eclipse-zenoh package. router='ip:port' joins one; router=None is one, on listen."""
-    def __init__(s, router=None, listen=f'0.0.0.0:{PORT}'):
+    """Zenoh itself, from the eclipse-zenoh package. 
+
+    router='ip:port' joins that router and is nothing itself. router=None is a router, on listen. Then
+    partner='ip:port' also links to that router, and keeps trying; join=True links to every router on this network, now or later.
+    Linked routers pass everything on, so it does not matter which one the robot, a laptop or a phone is connected to.
+    """
+    def __init__(s, router=None, listen=f'0.0.0.0:{PORT}', partner='', join=False):
         import zenoh
-        s.z = zenoh; c = zenoh.Config(); put = lambda k, v: c.insert_json5(k, json.dumps(v))
+        s.z = zenoh; c = _config(zenoh); put = lambda k, v: c.insert_json5(k, json.dumps(v))
         put('mode', 'client' if router else 'router')
         if router: put('connect/endpoints', [f'tcp/{router}']); put('scouting/multicast/enabled', False)
-        else: put('listen/endpoints', [f'tcp/{listen}']); put('timestamping/enabled', True)
-        s.session = zenoh.open(c); s.id = str(s.session.zid()); s.kept = []
+        else: put('listen/endpoints', [f'tcp/{listen}']); put('timestamping/enabled', True); put('adminspace/enabled', True)
+        if not router and partner: put('connect/endpoints', [f'tcp/{partner}'])
+        if not router and join: put('scouting/multicast/autoconnect', {'router': ['router'], 'peer': ['router', 'peer'], 'client': ['router']})
+        s.session = zenoh.open(c); s.is_router = not router; s.id = str(s.session.zid()); s.kept = []
 
     def publisher(s, key):
         p = s.session.declare_publisher(key, congestion_control=s.z.CongestionControl.DROP); s.kept.append(p)
@@ -51,7 +62,22 @@ class ZenohLink:
                 if r: q.reply(q.key_expr, r, attachment=a[:8] + struct.pack('<q', time.time_ns()) + a[16:])
         s.kept.append(s.session.declare_queryable(key, query, complete=True))
 
+    def linked(s):
+        """addresses of the routers that this router, or the one we joined, is linked to"""
+        me = s.id if s.is_router else next(iter(map(str, s.session.info.routers_zid())), None)
+        for r in s.session.get(f'@/{me}/router', timeout=1.0) if me else ():
+            if r.ok is not None: return sorted({l['dst'].split('/')[-1].rsplit(':', 1)[0] for x in json.loads(r.ok.payload.to_string())['sessions'] if x['whatami'] == 'router' for l in x['links'][:1]})
+        return []
+
     def close(s): s.session.close()
+
+
+def own_router(partner='', join=True, port=PORT):
+    """a router on this device. If another program here already is one on this port, take a free port and link to that program"""
+    try: return ZenohLink(listen=f'0.0.0.0:{port}', partner=partner, join=join)
+    except Exception as e:
+        if 'in use' not in str(e): raise
+        return ZenohLink(listen='0.0.0.0:0', partner=partner or f'127.0.0.1:{port}', join=join)
 
 
 class Node:

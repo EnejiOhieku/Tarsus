@@ -6,16 +6,17 @@ if not importlib.util.find_spec('mujoco'): pytest.skip('needs mujoco', allow_mod
 from core import SimRobot
 from pilot import BOOL, DOUBLE, STRING, Pilot
 from robot import Networked, run
-from rosz import ZenohLink
+from rosz import ZenohLink, own_router
 import threading
 
 
-@pytest.fixture(scope='module', params=['app is the router', 'app joins a router'])
+@pytest.fixture(scope='module', params=['app is the router', 'app joins a router', 'app and robot at linked routers'])
 def w(request):
     class World: pass
     x = World(); at = f'127.0.0.1:{free_port()}'; other = None
     if request.param == 'app is the router': link = ZenohLink(listen=at)
-    else: other = ZenohLink(listen=at); link = ZenohLink(at)
+    elif request.param == 'app joins a router': other = ZenohLink(listen=at); link = ZenohLink(at)
+    else: link = own_router(port=free_port()); other = ZenohLink(listen=at); wait(link.linked)       # the app was there first
     x.p = Pilot(link); x.sim = SimRobot('flat'); x.net = Networked(x.sim, at); x.net.start(video=False)
     t = threading.Thread(target=run, args=(x.sim, x.net)); t.start()
     try: wait(lambda: x.p.connected and x.p.status.vision_ok); yield x

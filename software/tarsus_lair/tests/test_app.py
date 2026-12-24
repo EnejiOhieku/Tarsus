@@ -40,9 +40,9 @@ class Hand:
 @pytest.fixture(scope='module')
 def w(tmp_path_factory):
     class World: pass
-    x = World(); at = f'127.0.0.1:{free_port()}'; x.at = at; x.router = ZenohLink(listen=at); app = LairApp(at); x.app = app
+    x = World(); at = f'127.0.0.1:{free_port()}'; x.at = at; x.router = ZenohLink(listen=at); app = LairApp(at, free_port()); x.app = app
     app.file = lambda f=tmp_path_factory.mktemp('app') / 'lair.json': f
-    app._run_prepare(); x.h = Hand(app); x.h.go(1); x.h.shot('1_no_robot'); assert app.headline == 'No robot' and not app.steering and not app.action
+    app._run_prepare(); x.h = Hand(app); x.h.go(1); x.h.shot('0_splash'); x.h.go(until=lambda: len(Window.children) == 1); x.h.go(until=lambda: app.links == '127.0.0.1'); x.h.shot('1_no_robot'); assert app.headline == 'No robot' and not app.steering and not app.action
     x.sim = SimRobot('obstacles'); x.net = Networked(x.sim, at); x.net.start(); t = threading.Thread(target=run, args=(x.sim, x.net)); t.start()
     try: x.h.go(until=lambda: app.connected and app.video and app.depth and app.pilot.status.vision_ok); yield x
     finally: x.net.stop.set(); t.join(); app.on_stop(); x.net.close(); x.router.close()
@@ -79,6 +79,11 @@ def test_settings_page(w):
     row['stabilise.enabled'].apply(False); h.go(until=lambda: row['stabilise.enabled'].note == 'Saved'); assert not w.sim.main.robot.level.enabled
     row['stabilise.enabled'].apply(True); row['gait.type'].apply('tripod'); h.go(until=lambda: w.sim.main.robot.gait_type == 1 and w.sim.main.robot.level.enabled)
     h.tap(h.find('Camera and depth')); h.go(until=lambda: any(r.name == 'depth.binning' for r in box.children)); h.shot('6_vision'); h.tap(h.find('Connection')); h.shot('7_connection'); h.tap(h.find('Drive'))
+
+
+def test_switch_linking_off_and_on(w):
+    a, h = w.app, w.h; h.tap(h.find('Connection')); old = a.pilot; a.use_router('', False); h.go(until=lambda: a.pilot and a.pilot is not old); h.go(3); assert a.links == '' and not a.connected       # alone: the robot is at the other router
+    a.use_router(w.at, True); h.go(until=lambda: a.connected and a.links == '127.0.0.1'); h.tap(h.find('Drive'))
 
 
 def test_robot_disappears(w):

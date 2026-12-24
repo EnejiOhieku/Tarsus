@@ -1,7 +1,7 @@
 """Tarsus Lair: see through the robot, steer it, stop it, and change its settings. Desktop and Android.
 
-    python3 main.py                              find a router on the network, or be one
-    python3 main.py --router 192.168.1.5:7447
+    python3 main.py                              is a Zenoh router, and links to the others on this network
+    python3 main.py --router 192.168.1.5:7447    also links to this one, for when it is not found by itself
 """
 import argparse, io, json, math, os, pathlib, sys, threading, time
 os.environ.setdefault('KIVY_NO_ARGS', '1')
@@ -10,7 +10,7 @@ from kivy.clock import Clock, mainthread
 from kivy.core.image import Image as CoreImage
 from kivy.core.text import LabelBase
 from kivy.core.window import Window
-from kivy.graphics import Color, Ellipse, Line, Mesh
+from kivy.graphics import Color, Ellipse, Line, Mesh, Rectangle
 from kivy.graphics.texture import Texture
 from kivy.lang import Builder
 from kivy.metrics import dp
@@ -22,8 +22,9 @@ from kivy.uix.textinput import TextInput
 from kivy.uix.widget import Widget
 from kivy.utils import platform
 import android_parts as android
+import splash
 from pilot import BOOL, DOUBLE, DOUBLES, FAULTS, GAITS, INT, NAN, ROS, STRING, Pilot
-from rosz import PORT, ZenohLink, find_router
+from rosz import PORT, ZenohLink, own_router
 
 HERE = pathlib.Path(__file__).resolve().parent
 LabelBase.register('B612', str(HERE / 'fonts/B612-Regular.ttf'), fn_bold=str(HERE / 'fonts/B612-Bold.ttf'))
@@ -102,6 +103,27 @@ class Setting(BoxLayout):
         old = s.p.value; s.value = ''; s.on = not (old is True); s.show(old)
 
 
+class Splash(Widget):
+    """the moving logo over the whole window, once. A touch or a key ends it"""
+    def __init__(s, **k):
+        super().__init__(**k); s.start = time.monotonic(); s.size = Window.size; s.name = Label(text='Tarsus Lair', font_name='B612', bold=True, font_size='30sp'); s.name.texture_update(); s.tick = Clock.schedule_interval(s.draw, 0); Window.bind(on_key_down=s.end)
+
+    def draw(s, _=0):
+        t = time.monotonic() - s.start; stay = splash.UNFOLD + splash.WALK / 2; a = 1 - min(1, max(0, (t - stay) / .25)); s.size = Window.size
+        if a == 0: s.end(); return
+        u = min(s.width, s.height) / 420; X, Y = s.center_x, s.center_y + 30 * u; at = lambda p: (X + u * p[0], Y + u * p[1]); flat = lambda ps: [v for p in ps for v in (*at(p), 0, 0)]; s.canvas.clear(); feet = splash.legs(min(t, stay))
+        with s.canvas:
+            Color(*splash.DEEP, a); Rectangle(pos=(0, 0), size=s.size); Color(*splash.AMBER, a)
+            for x, y, _r in feet: Line(points=[X, Y, *at((x, y))], width=splash.LINE / 2 * u, cap='round')
+            Color(*splash.WHITE, a)
+            for x, y, r in feet: c = at((x, y)); Ellipse(pos=(c[0] - r * u, c[1] - r * u), size=(2 * r * u, 2 * r * u))
+            Color(*splash.AMBER, a); Mesh(vertices=flat(splash.BODY), indices=range(6), mode='triangle_fan'); Color(*splash.SHELL, a); Mesh(vertices=flat(splash.HEAD), indices=range(4), mode='triangle_fan')
+            w, h = s.name.texture.size; Color(*STEEL, a * min(1, max(0, (t - .5) / .4))); Rectangle(texture=s.name.texture, pos=(X - w / 2, Y - 145 * u - h), size=(w, h))
+
+    def on_touch_down(s, t): s.end()            # and let it through: it may be meant for Stop
+    def end(s, *_): s.tick.cancel(); Window.unbind(on_key_down=s.end); Window.remove_widget(s)
+
+
 class Press(ButtonBehavior, Label): fill = ListProperty([.216, .278, .310, 1])
 class Tab(Press): page = StringProperty()
 class Lair(BoxLayout):
@@ -115,16 +137,18 @@ class LairApp(App):
     pilot = ObjectProperty(None, allownone=True)
     headline, detail, message, battery, action, action_text = StringProperty('Looking for the robot'), StringProperty(), StringProperty(), StringProperty(), StringProperty(), StringProperty()
     page = StringProperty('drive'); steering = BooleanProperty(False); connected = BooleanProperty(False); depth_on = BooleanProperty(True); blocked = BooleanProperty(False); low = BooleanProperty(False); alarm = BooleanProperty(False)
-    video, depth = ObjectProperty(None, allownone=True), ObjectProperty(None, allownone=True); gait = StringProperty('robot setting'); router_text = StringProperty(); where = StringProperty()
+    video, depth = ObjectProperty(None, allownone=True), ObjectProperty(None, allownone=True); joining = BooleanProperty(True); links = StringProperty(); gait = StringProperty('robot setting'); router_text = StringProperty(); where = StringProperty()
 
-    def __init__(s, router='', **k): super().__init__(**k); s.fixed_router = router; s.jobs = 0; s.seen_jpeg = s.seen_depth = 0; s.keys = set(); s.trying = s.leaving = False; s.said = 0
+    def __init__(s, router='', port=PORT, **k): super().__init__(**k); s.fixed_router, s.port = router, port; s.jobs = 0; s.seen_jpeg = s.seen_depth = 0; s.keys = set(); s.trying = s.leaving = False; s.said = 0
 
     def build(s):
         try: s.store = json.loads(s.file().read_text())
         except (OSError, ValueError): s.store = {}
-        s.router_text = s.fixed_router or s.store.get('router', ''); Builder.load_file(str(HERE / 'screens.kv')); s.view = Lair()
+        s.router_text = s.fixed_router or s.store.get('router', ''); s.joining = s.store.get('join', True); Builder.load_file(str(HERE / 'screens.kv')); s.view = Lair()
         for e in ('on_key_down', 'on_key_up'): Window.bind(**{e: getattr(s, e.replace('on_', '_'))})
-        Window.bind(focus=lambda _, on: None if on else s.look_away()); Clock.schedule_interval(s.refresh, 1 / 30); s.connect(); return s.view
+        Window.bind(focus=lambda _, on: None if on else s.look_away()); Clock.schedule_interval(s.refresh, 1 / 30); Clock.schedule_interval(s.see_links, 2); s.connect()
+        if platform != 'android': Clock.schedule_once(lambda _: Window.add_widget(Splash()))        # a phone has already shown it while Python was loading
+        return s.view
 
     def file(s): return pathlib.Path(s.user_data_dir) / 'lair.json'
 
@@ -138,16 +162,16 @@ class LairApp(App):
 
     def connect(s):
         if s.trying: return
-        s.trying = True; old, s.pilot, s.where = s.pilot, None, 'Looking for a router'; wanted = s.router_text.strip()
+        s.trying = True; old, s.pilot, s.where = s.pilot, None, 'Starting the router'; s.links = ''; wanted, join = s.router_text.strip(), s.joining; again = old is not None
         def work():
             if old: old.close()
             if platform == 'android': android.allow_multicast()
-            domain = int(s.store.get('domain', 0)); at = wanted or find_router()
-            if at: at = at if ':' in at else f'{at}:{PORT}'; return Pilot(ZenohLink(at), domain), f'Joined the router at {at}'
-            if platform != 'android': return Pilot(ZenohLink(), domain), f'This app is the router, on port {PORT}'
-            android.start_router()
+            domain = int(s.store.get('domain', 0)); partner = f'{wanted}:{PORT}' if wanted and ':' not in wanted else wanted
+            if platform != 'android': return Pilot(own_router(partner, join, s.port), domain), 'This computer is a router'
+            if again: android.stop_router(); time.sleep(1)          # new settings need a new router
+            android.start_router(partner, join)
             for wait in range(20):          # the service needs a moment to start
-                try: return Pilot(ZenohLink(f'127.0.0.1:{PORT}'), domain), 'This phone is the router'
+                try: return Pilot(ZenohLink(f'127.0.0.1:{PORT}'), domain), 'This phone is a router'
                 except Exception:
                     if wait == 19: raise
                     time.sleep(.5)
@@ -155,11 +179,16 @@ class LairApp(App):
             s.trying = False
             if r[0] and not s.leaving: s.pilot, s.where = r
             elif r[0]: r[0].close()
-            else: s.where = f'Cannot connect to {wanted or "a router"}. Check the address and the Wi-Fi.'
+            else: s.where = f'The router did not start. {r[1]}'
         s.background(work, done)
 
-    def use_router(s, text):
+    def see_links(s, _):
+        p = s.pilot
+        if p: s.background(p.node.link.linked, lambda r: setattr(s, 'links', ', '.join(r) if isinstance(r, list) else '') if p is s.pilot else None)
+
+    def use_router(s, text, join=None):
         s.router_text = text.strip(); s.store['router'] = s.router_text
+        if join is not None: s.joining = s.store['join'] = join
         try: s.file().write_text(json.dumps(s.store))
         except OSError as e: s.say(f'Could not save the address: {e}')
         s.connect()
@@ -271,7 +300,7 @@ class LairApp(App):
 
 
 def main():
-    p = argparse.ArgumentParser(); p.add_argument('--router', default='', help='ip:port. Default: find one, else be one'); LairApp(p.parse_args().router if platform != 'android' else '').run()
+    p = argparse.ArgumentParser(); p.add_argument('--router', default='', help='ip:port of another router to link to'); LairApp(p.parse_args().router if platform != 'android' else '').run()
 
 
 if __name__ == '__main__': main()
