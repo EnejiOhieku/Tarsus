@@ -29,7 +29,7 @@ Neither has been checked recently.
 - [ ] Live camera view
 - [ ] Depth view
 
-The planned connection goes through the vision MCU, see the [software architecture spec](../../docs/superpowers/specs/2026-12-23-software-architecture-design.md) (draft).
+The app will be a Zenoh node with a built-in router, see the [software design](../../docs/superpowers/specs/2026-12-24-software-design.md).
 
 ## Files
 

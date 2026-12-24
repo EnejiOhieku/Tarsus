@@ -9,7 +9,7 @@ Tarsus is an 18-DOF hexapod robot: CAD, a controller board, two firmwares, ROS 2
 | Anything touching pins, power, connectors or servo channels | `docs/hardware.md` |
 | Frames, leg order, joint signs and limits | `docs/architecture.md` |
 | Regenerating files, checks, branch names | `docs/development.md` |
-| New firmware, ROS or app features | `docs/superpowers/specs/2026-12-23-software-architecture-design.md` (check whether it is still a draft) |
+| New firmware, ROS or app features | `docs/superpowers/specs/2026-12-24-software-design.md` (check its status) |
 | A subproject | its own `README.md` |
 
 ## Rules

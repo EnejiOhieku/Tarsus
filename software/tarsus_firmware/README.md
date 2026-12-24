@@ -33,7 +33,7 @@ All pins, I2C addresses and servo channels are in the [hardware reference](../..
 - [ ] Link to the vision MCU
 - [ ] Link to ROS 2
 
-Modes, safety limits and message formats are proposed in the [software architecture spec](../../docs/superpowers/specs/2026-12-23-software-architecture-design.md) (draft).
+Modes, safety limits and message formats are proposed in the [software design](../../docs/superpowers/specs/2026-12-24-software-design.md).
 
 ## Files
 

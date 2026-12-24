@@ -30,4 +30,4 @@ Set `SW_USB_MODE_1` to the vision MCU first. Your port may differ. If you have a
 - [ ] Console on USB, then the link to the main MCU
 - [ ] Video and app connection over Wi-Fi
 
-The planned design is in the [software architecture spec](../../docs/superpowers/specs/2026-12-23-software-architecture-design.md) (draft).
+The planned design is in the [software design](../../docs/superpowers/specs/2026-12-24-software-design.md).

@@ -15,8 +15,11 @@ flowchart LR
         CAM["Camera"] --> VIS
         TOF["Depth sensor"] -->|UART| VIS
     end
-    ROS["ROS 2 laptop"] <-.->|"planned: Zenoh"| MAIN
-    APP["Tarsus Lair app"] <-.->|"planned: Wi-Fi"| VIS
+    RT["Zenoh router<br/>in the app or on the laptop"]
+    MAIN <-.->|"planned: Wi-Fi"| RT
+    VIS -.->|"planned: Wi-Fi"| RT
+    RT <-.-> ROS["ROS 2 laptop"]
+    RT <-.-> APP["Tarsus Lair app"]
 ```
 
 Solid lines are wired on the board. Dotted lines are planned.
@@ -33,11 +36,12 @@ Solid lines are wired on the board. Dotted lines are planned.
 
 ## Planned software design
 
-The [software architecture spec](superpowers/specs/2026-12-23-software-architecture-design.md) covers robot modes, who may command the robot, safety limits, message formats and build order. It is a **draft under review**, so check its status before building on it. Its main ideas:
+The [software design](superpowers/specs/2026-12-24-software-design.md) covers robot modes, who may command the robot, safety limits, messages and build order. Check its status before building on it. Its main ideas:
 
-- Kinematics, gait and safety run on the main MCU, so the robot can stop without a network.
+- Kinematics, gait, stabilisation and safety run on the main MCU, so the robot can stop without a network.
+- Teleop, the app and a later neural network send body-level commands. None can command a joint.
 - One owner commands the robot at a time, the app or ROS 2. A stop from either is always obeyed.
-- The app talks to the vision MCU over Wi-Fi, which passes commands to the main MCU.
+- Both MCUs and the app are Zenoh nodes using ROS 2 messages. The app can run the router, so a laptop is optional.
 - Joint positions reported to ROS 2 are commanded angles, because the servos give no feedback.
 
 ## Conventions

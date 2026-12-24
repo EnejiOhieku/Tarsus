@@ -1,6 +1,6 @@
 # Tarsus software architecture
 
-Status: **draft for owner review**, 2026-12-23. D4 (app link) confirmed by the owner. Nothing here has run on hardware.
+Status: **superseded on 2026-12-24** by the [software design](2026-12-24-software-design.md). Kept as a record; do not build from it.
 
 **Why:** the only full software plan is in the project proposal (18 December, sections 3.5 and 3.6). It leaves five things
 open: who commands the legs, how data fits Zenbedded, how depth reaches ROS 2, how the app connects, and what "joint state" means.

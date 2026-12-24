@@ -7,7 +7,7 @@ ROS 2 workspace for Tarsus.
 | `tarsus_description` | Working | Robot model generated from the CAD, and an RViz launch file |
 | `tarsus_bringup` | Basic | Starts `robot_state_publisher` |
 
-Packages that talk to the robot are planned in the [software architecture spec](../../docs/superpowers/specs/2026-12-23-software-architecture-design.md) (draft).
+Packages that talk to the robot are planned in the [software design](../../docs/superpowers/specs/2026-12-24-software-design.md).
 
 ## Build and run
 
