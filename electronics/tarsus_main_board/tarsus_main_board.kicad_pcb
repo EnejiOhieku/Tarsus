@@ -142,7 +142,7 @@
 				)
 			)
 		)
-		(property "MPN" "Pin header 2.54mm"
+		(property "MPN" "PZ254V-11-03P"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -154,7 +154,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C2937625"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -693,7 +693,7 @@
 				)
 			)
 		)
-		(property "MPN" "Pin header 2.54mm"
+		(property "MPN" "PZ254V-11-03P"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -705,7 +705,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C2937625"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -1074,7 +1074,7 @@
 				)
 			)
 		)
-		(property "MPN" "Pin header 2.54mm"
+		(property "MPN" "PZ254V-11-03P"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -1086,7 +1086,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C2937625"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -1623,7 +1623,7 @@
 				)
 			)
 		)
-		(property "MPN" "Pin header 2.54mm"
+		(property "MPN" "PZ254V-11-03P"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -1635,7 +1635,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C2937625"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -2137,7 +2137,7 @@
 				)
 			)
 		)
-		(property "Value" "100uF_16V"
+		(property "Value" "220uF_16V"
 			(at 0 4.35 0)
 			(layer "F.Fab")
 			(uuid "9b4c3ec0-1b49-42b1-b43d-d0bcbf3bfd7e")
@@ -2182,7 +2182,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C250083"
+		(property "LCSC" "C881921"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -2194,7 +2194,7 @@
 				)
 			)
 		)
-		(property "MPN" "OVZ101M1CTR-0608"
+		(property "MPN" "OVZ221M1CTR-0608"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -2977,7 +2977,7 @@
 				)
 			)
 		)
-		(property "MPN" "XT30PW-M"
+		(property "MPN" "XT30PW-M30.G.Y"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -2989,7 +2989,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C431092"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -5544,7 +5544,7 @@
 				)
 			)
 		)
-		(property "MPN" "Pin header 2.54mm"
+		(property "MPN" "PZ254V-11-03P"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -5556,7 +5556,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C2937625"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -6438,7 +6438,7 @@
 				)
 			)
 		)
-		(property "MPN" "SW_SP3T"
+		(property "MPN" "MSK13C02"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -6450,7 +6450,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C2681567"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -6917,7 +6917,7 @@
 				)
 			)
 		)
-		(property "MPN" "Pin header 2.54mm"
+		(property "MPN" "PZ254V-11-04P"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -6929,7 +6929,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C492403"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -10766,7 +10766,7 @@
 				)
 			)
 		)
-		(property "MPN" "Pin header 2.54mm"
+		(property "MPN" "PZ254V-12-6P"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -10778,7 +10778,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C492420"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -11410,7 +11410,7 @@
 				)
 			)
 		)
-		(property "Value" "1.5k"
+		(property "Value" "1k"
 			(at 0 1.43 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -11456,7 +11456,7 @@
 				)
 			)
 		)
-		(property "MPN" "0603WAF1501T5E"
+		(property "MPN" "0603WAF1001T5E"
 			(at 0 0 270)
 			(layer "F.SilkS")
 			(hide yes)
@@ -11468,7 +11468,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C22843"
+		(property "LCSC" "C21190"
 			(at 0 0 270)
 			(layer "F.SilkS")
 			(hide yes)
@@ -15511,7 +15511,7 @@
 				)
 			)
 		)
-		(property "MPN" "CL10A475KA8NQNC"
+		(property "MPN" "CL10A475KO8NNNC"
 			(at 0 0 270)
 			(layer "F.SilkS")
 			(hide yes)
@@ -15523,7 +15523,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C69335"
+		(property "LCSC" "C19666"
 			(at 0 0 270)
 			(layer "F.SilkS")
 			(hide yes)
@@ -16017,7 +16017,7 @@
 				)
 			)
 		)
-		(property "MPN" "Pin header 2.54mm"
+		(property "MPN" "PZ254V-11-03P"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -16029,7 +16029,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C2937625"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -16741,7 +16741,7 @@
 				)
 			)
 		)
-		(property "MPN" "Pin header 2.54mm"
+		(property "MPN" "PZ254V-11-03P"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -16753,7 +16753,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C2937625"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -18660,7 +18660,7 @@
 				)
 			)
 		)
-		(property "MPN" "Pin header 2.54mm"
+		(property "MPN" "PZ254V-11-03P"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -18672,7 +18672,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C2937625"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -22929,7 +22929,7 @@
 				)
 			)
 		)
-		(property "MPN" "Pin header 2.54mm"
+		(property "MPN" "PZ254V-11-03P"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -22941,7 +22941,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C2937625"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -23637,7 +23637,7 @@
 				)
 			)
 		)
-		(property "MPN" "Pin header 2.54mm"
+		(property "MPN" "PZ254V-11-03P"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -23649,7 +23649,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C2937625"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -23844,7 +23844,7 @@
 				)
 			)
 		)
-		(property "MPN" "Pin header 2.54mm"
+		(property "MPN" "PZ254V-11-03P"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -23856,7 +23856,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C2937625"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -24737,7 +24737,7 @@
 				)
 			)
 		)
-		(property "MPN" "Pin header 2.54mm"
+		(property "MPN" "PZ254V-11-03P"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -24749,7 +24749,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C2937625"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -26267,7 +26267,7 @@
 				)
 			)
 		)
-		(property "Value" "330"
+		(property "Value" "300R"
 			(at 0 1.43 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -26301,7 +26301,7 @@
 				)
 			)
 		)
-		(property "MPN" "0603WAF3300T5E"
+		(property "MPN" "0603WAF3000T5E"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -26313,7 +26313,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C23138"
+		(property "LCSC" "C23025"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -26646,7 +26646,7 @@
 				)
 			)
 		)
-		(property "MPN" "Pin header 2.54mm"
+		(property "MPN" "PZ254V-11-03P"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -26658,7 +26658,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C2937625"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -29663,7 +29663,7 @@
 				)
 			)
 		)
-		(property "MPN" "Pin header 2.54mm"
+		(property "MPN" "PZ254V-11-03P"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -29675,7 +29675,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C2937625"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -30383,7 +30383,7 @@
 				)
 			)
 		)
-		(property "MPN" "Pin header 2.54mm"
+		(property "MPN" "PZ254V-11-04P"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -30395,7 +30395,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C492403"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -32889,7 +32889,7 @@
 				)
 			)
 		)
-		(property "MPN" "Pin header 2.54mm"
+		(property "MPN" "PZ254V-11-03P"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -32901,7 +32901,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C2937625"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -33790,7 +33790,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C51940129"
+		(property "LCSC" "C160390"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -33802,7 +33802,7 @@
 				)
 			)
 		)
-		(property "MPN" "XY-BM04B-SRSS-TB"
+		(property "MPN" "BM04B-SRSS-TB(LF)(SN)"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -34263,7 +34263,7 @@
 				)
 			)
 		)
-		(property "MPN" "Pin header 2.54mm"
+		(property "MPN" "PZ254V-11-03P"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -34275,7 +34275,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C2937625"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -35291,7 +35291,7 @@
 				)
 			)
 		)
-		(property "MPN" "Pin header 2.54mm"
+		(property "MPN" "PZ254V-11-03P"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -35303,7 +35303,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C2937625"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -37002,7 +37002,7 @@
 				)
 			)
 		)
-		(property "MPN" "Pin header 2.54mm"
+		(property "MPN" "PZ254V-12-6P"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -37014,7 +37014,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C492420"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -37464,7 +37464,7 @@
 				)
 			)
 		)
-		(property "Value" "XL-5050RGBC-2812B"
+		(property "Value" "WS2812B-V6"
 			(at 0 4 0)
 			(layer "F.Fab")
 			(uuid "cf559ed8-4b7a-4b26-9ad5-790cb7180d80")
@@ -37501,7 +37501,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C2843785"
+		(property "LCSC" "C52917433"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -37513,7 +37513,7 @@
 				)
 			)
 		)
-		(property "MPN" "XL-5050RGBC-2812B"
+		(property "MPN" "WS2812B-V6"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -38271,7 +38271,7 @@
 				)
 			)
 		)
-		(property "MPN" "Pin header 2.54mm"
+		(property "MPN" "PZ254V-11-03P"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -38283,7 +38283,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C2937625"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)

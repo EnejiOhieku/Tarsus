@@ -6,11 +6,13 @@ Run with KiCad's bundled Python (it needs the pcbnew module):
   ~/.local/share/kicad-appimage/bin/python3.11 scripts/fab_jlcpcb.py
 
 Parts with an empty LCSC field are left out of both files and listed as
-hand-solder items (pin headers, XT30, slide switch, mounting holes).
-Rotation offsets follow the table used by the Bouni "JLCPCB Tools" KiCad
-plugin; check the part preview on the JLCPCB order page before paying.
+not assembled (mounting holes).
+Rotation offsets started from the Bouni "JLCPCB Tools" KiCad plugin table and
+were corrected against the JLCPCB placement preview. A new part or a changed
+LCSC code can need a different offset, so check the preview before paying.
 """
 import csv
+import math
 import os
 import re
 import sys
@@ -27,15 +29,28 @@ OUT = os.path.join(PROJ, "fabrication", "jlcpcb")
 ROT = [
     (r"^SOT-223", 180), (r"^SOT-23", 180), (r"^SOT-353", 180), (r"^SOT-363", 180),
     (r"^QFN-", 270), (r"^VQFN-", 270), (r"^Texas_RGE", 270), (r"^Texas_RNN", 270),
-    (r"^LQFP-", 270), (r"^TQFP-", 270), (r"^MSOP-", 270), (r"^TSSOP-", 270),
-    (r"^SOIC-", 270), (r"^DFN-", 270), (r"^LGA-14", 90),
-    (r"^CP_Elec_", 180), (r"^LED_WS2812B_PLCC4", 180), (r"^D_SMA", 180),
+    (r"^LQFP-", 270), (r"^TQFP-", 270), (r"^MSOP-", 270),
+    (r"^SOIC-", 270), (r"^DFN-", 270),
+    (r"^PinHeader_", 90), (r"^AMASS_XT30PW-M", 180),
 ]
-# position offsets (mm, in footprint frame) for parts whose KiCad origin is not the body centre
-OFFSET = {}
+# LCSC code -> offset for parts whose JLCPCB model is turned differently from the
+# footprint rule above. Checked in the JLCPCB placement preview, December 2026.
+ROT_PART = {
+    "C7519": 270,    # USBLC6-2SC6, SOT-23-6
+    "C157928": 180,  # JST S3B-XH-A, balance connector
+    "C202112": 180,  # Hirose FH12-24S, camera connector
+}
+# LCSC code -> (x, y) shift in mm from the pad centre, in the footprint frame (y down),
+# for parts whose JLCPCB model is not centred on the pads
+OFFSET = {
+    "C431092": (0, -0.525),   # XT30PW-M
+    "C2681567": (0, 0.175),   # MSK13C02 slide switch
+}
 
 
-def rot_offset(fp_name):
+def rot_offset(fp_name, lcsc):
+    if lcsc in ROT_PART:
+        return ROT_PART[lcsc]
     for pat, off in ROT:
         if re.search(pat, fp_name):
             return off
@@ -66,10 +81,16 @@ def main():
             for p in pads[1:]:
                 bb.Merge(p.GetBoundingBox())
             pos = bb.Centre()
+        if lcsc.strip() in OFFSET:
+            dx, dy = OFFSET[lcsc.strip()]
+            t = math.radians(f.GetOrientationDegrees())
+            pos = pcbnew.VECTOR2I(
+                pos.x + pcbnew.FromMM(dx * math.cos(t) + dy * math.sin(t)),
+                pos.y + pcbnew.FromMM(dy * math.cos(t) - dx * math.sin(t)))
         x = pcbnew.ToMM(pos.x - origin.x)
         y = -pcbnew.ToMM(pos.y - origin.y)
         layer = "Bottom" if f.IsFlipped() else "Top"
-        rot = (f.GetOrientationDegrees() + rot_offset(fp_name)) % 360
+        rot = (f.GetOrientationDegrees() + rot_offset(fp_name, lcsc.strip())) % 360
         if layer == "Bottom":
             rot = (180 - rot) % 360
         cpl.append((ref, "%.3f" % x, "%.3f" % y, layer, "%.1f" % rot))
