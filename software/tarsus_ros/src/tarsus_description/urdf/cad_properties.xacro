@@ -12,9 +12,9 @@
   <xacro:property name="tibia_max" value="1.570796"/>
   <xacro:macro name="base_inertial">
     <inertial>
-      <origin xyz="3.7643e-06 0.00182866 -0.0157828" rpy="0 0 0"/>
-      <mass value="0.45810"/>
-      <inertia ixx="6.533678e-04" ixy="9.177969e-09" ixz="4.511783e-08" iyy="4.855209e-04" iyz="-2.364307e-05" izz="9.134015e-04"/>
+      <origin xyz="3.49061e-06 0.00101678 -0.0127496" rpy="0 0 0"/>
+      <mass value="0.46310"/>
+      <inertia ixx="7.906690e-04" ixy="1.144030e-08" ixz="5.157130e-08" iyy="6.332876e-04" iyz="1.205332e-05" izz="9.239374e-04"/>
     </inertial>
   </xacro:macro>
   <xacro:macro name="coxa_inertial">
@@ -48,19 +48,40 @@
   <material name="cad_37474f"><color rgba="0.2157 0.2784 0.3098 1"/></material>
   <material name="cad_ff7a1a"><color rgba="1.0000 0.4784 0.1020 1"/></material>
   <material name="cad_212121"><color rgba="0.1294 0.1294 0.1294 1"/></material>
+  <material name="cad_1c1c1e"><color rgba="0.1098 0.1098 0.1176 1"/></material>
+  <material name="cad_b5651d"><color rgba="0.7098 0.3961 0.1137 1"/></material>
+  <material name="cad_2b3f73"><color rgba="0.1686 0.2471 0.4510 1"/></material>
+  <material name="cad_c9a227"><color rgba="0.7882 0.6353 0.1529 1"/></material>
   <material name="cad_1e88e5"><color rgba="0.1176 0.5333 0.8980 1"/></material>
   <material name="cad_ffc107"><color rgba="1.0000 0.7569 0.0275 1"/></material>
   <material name="cad_507c69"><color rgba="0.3137 0.4863 0.4118 1"/></material>
+  <material name="cad_222224"><color rgba="0.1333 0.1333 0.1412 1"/></material>
+  <material name="cad_7d7d7d"><color rgba="0.4902 0.4902 0.4902 1"/></material>
+  <material name="cad_cdcbbe"><color rgba="0.8039 0.7961 0.7451 1"/></material>
+  <material name="cad_dcb678"><color rgba="0.8627 0.7137 0.4706 1"/></material>
+  <material name="cad_ffce81"><color rgba="1.0000 0.8078 0.5059 1"/></material>
+  <material name="cad_fafafa"><color rgba="0.9804 0.9804 0.9804 1"/></material>
   <material name="cad_eceff1"><color rgba="0.9255 0.9373 0.9451 1"/></material>
   <material name="cad_8e24aa"><color rgba="0.5569 0.1412 0.6667 1"/></material>
   <material name="cad_cfd8dc"><color rgba="0.8118 0.8471 0.8627 1"/></material>
   <xacro:macro name="base_visuals">
     <xacro:mesh_visual file="base_link" material="cad_37474f"/>
     <xacro:mesh_visual file="base_link_upper_body" material="cad_ff7a1a"/>
+    <xacro:mesh_visual file="base_link_lid" material="cad_37474f"/>
     <xacro:mesh_visual file="base_link_a010" material="cad_212121"/>
+    <xacro:mesh_visual file="base_link_camera" material="cad_1c1c1e"/>
+    <xacro:mesh_visual file="base_link_flex" material="cad_b5651d"/>
+    <xacro:mesh_visual file="base_link_lens" material="cad_2b3f73"/>
+    <xacro:mesh_visual file="base_link_bulkhead" material="cad_c9a227"/>
     <xacro:mesh_visual file="base_link_mg90s" material="cad_1e88e5"/>
     <xacro:mesh_visual file="base_link_idler_bush" material="cad_ffc107"/>
-    <xacro:mesh_visual file="base_link_main_board" material="cad_507c69"/>
+    <xacro:mesh_visual file="base_link_main_board_green" material="cad_507c69"/>
+    <xacro:mesh_visual file="base_link_main_board_black" material="cad_222224"/>
+    <xacro:mesh_visual file="base_link_main_board_grey" material="cad_7d7d7d"/>
+    <xacro:mesh_visual file="base_link_main_board_silver" material="cad_cdcbbe"/>
+    <xacro:mesh_visual file="base_link_main_board_gold" material="cad_dcb678"/>
+    <xacro:mesh_visual file="base_link_main_board_yellow" material="cad_ffce81"/>
+    <xacro:mesh_visual file="base_link_main_board_white" material="cad_fafafa"/>
   </xacro:macro>
   <xacro:macro name="coxa_visuals">
     <xacro:mesh_visual file="coxa_link" material="cad_37474f"/>

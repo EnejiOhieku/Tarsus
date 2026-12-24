@@ -22,6 +22,11 @@ python3 walk.py --gif renders/walk.gif
 | `walk.py` | drives the gait at the 50 Hz servo rate and checks it |
 | `stand.py` | geometry checks against the CAD, standing, tripod and stand-up tests |
 
+## Inside and camera view
+
+- In the viewer, press `1` to hide the lid and see the main board.
+- Press `]` to look through the robot's own camera, `ov2640`. Its 120° is taken as the diagonal of a distortion-free 4:3 image (108° × 92°).
+
 ## After a CAD change
 
 Follow [Development: after a CAD change](../../docs/development.md#after-a-cad-change). Placement, joint limits and part colours are read from the `.sc` files, shapes from the STLs.
@@ -48,7 +53,7 @@ Commands are vx (right), vy (forward) in m/s and wz (counter-clockwise) in rad/s
 
 ## Assumptions to replace with measurements
 
-- Printed parts 100 % filled; battery 120 g, board 40 g, wiring and screws 30 g (all in `build_from_cad.py`). Total 846 g.
+- Printed parts 100 % filled; battery 120 g, board 40 g, antennas 8 g each, camera 1 g, wiring and screws 18 g (all in `build_from_cad.py`). Total 851 g.
 - Servo torque and speed from seller data, interpolated to the 5.54 V rail. Stall torque is a peak, not a continuous rating.
 - Servo stiffness (stall torque at 3 deg error), rotor inertia, foot friction 0.8 (in `build_model.py`).
 - Not modelled: gear backlash and friction, printed-part flex, voltage sag, servo heating, PWM delay.
