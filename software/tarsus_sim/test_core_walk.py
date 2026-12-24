@@ -1,5 +1,5 @@
 """The firmware's C core walking the MuJoCo model. pytest software/tarsus_sim -n auto"""
-import math
+import math, os, pathlib, shutil, subprocess, sys
 import numpy as np, pytest
 from core import C, Eyes, SimRobot
 
@@ -71,3 +71,10 @@ def test_own_legs_are_not_obstacles(eyes_work):
 def test_feet_imu_battery():
     s = SimRobot(); s.stand_up(); s.run(1, s.clear); assert min(s.tele.foot) > .3 and 7.5 < s.tele.battery < 8.4 and s.tele.accel[2] == pytest.approx(9.81, abs=.4)
     s.volts_forced = 6.4; s.run(12, s.clear); assert s.mode == 'disarmed'
+
+
+@pytest.mark.skipif(sys.platform != 'linux' or not shutil.which('xvfb-run'), reason='needs xvfb-run')
+def test_cameras_work_with_a_display():
+    """two threads draw at once, as in robot.py"""
+    code = "import threading; from core import SimRobot, Eyes; s = SimRobot('flat'); t = [threading.Thread(target=lambda: [Eyes(s).jpeg() for _ in range(3)]) for _ in range(2)]; [x.start() for x in t]; [x.join() for x in t]; print('drawn')"
+    r = subprocess.run(['xvfb-run', '-a', sys.executable, '-c', code], cwd=pathlib.Path(__file__).parent, env={k: v for k, v in os.environ.items() if k != 'MUJOCO_GL'}, capture_output=True, text=True, timeout=60); assert 'drawn' in r.stdout, r.stderr[-500:]

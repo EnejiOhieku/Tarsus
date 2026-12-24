@@ -2,7 +2,7 @@
 """A simulated Tarsus on the network. Teleop, Lair, RViz and your own nodes connect to it as to the real robot.
 
     ros2 launch tarsus_bringup tarsus.launch.py     a router, RViz and more; or start Lair, which can be the router
-    python3 robot.py                            boxes to walk up to; --world flat, --slope 5
+    python3 robot.py                            boxes to walk up to; --world flat, --world room, --slope 5
     python3 robot.py --view                     with a window
     python3 robot.py --volts 6.9                as if the battery were nearly empty
 
@@ -108,11 +108,17 @@ def run(sim, net, seconds=None, view=False):
     if window: window.close()
 
 
+def truth(sim, stop):
+    """in the ROS convention, from the start: x forward, y left"""
+    while not stop.wait(.2): x, y, _ = sim.position(); print(f'truth {y:.3f} {-x:.3f} {sim.heading():.3f}', flush=True)
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('--router', help='ip:port of the Zenoh router. Default: this computer, else search the network'); p.add_argument('--domain', type=int, default=0, help='ROS_DOMAIN_ID')
-    p.add_argument('--world', default='obstacles', choices=('obstacles', 'flat')); p.add_argument('--slope', type=float, default=0, help='degrees, uphill ahead')
+    p.add_argument('--world', default='obstacles', choices=('obstacles', 'flat', 'room')); p.add_argument('--slope', type=float, default=0, help='degrees, uphill ahead')
     p.add_argument('--volts', type=float, help='hold the battery at this voltage'); p.add_argument('--no-video', action='store_true', help='for slow computers'); p.add_argument('--view', action='store_true')
+    p.add_argument('--truth', action='store_true', help='print where the robot really is, five times a second, to judge odometry and SLAM')
     a = p.parse_args(); sim = SimRobot(a.world, a.slope); sim.volts_forced = a.volts; router = a.router; net = None
     while net is None:
         try: net = Networked(sim, router or '127.0.0.1:7447', a.domain)
@@ -121,6 +127,7 @@ def main():
             if found: router = found
             else: print('no Zenoh router yet:', str(e).splitlines()[0][:100], flush=True); time.sleep(1)
     print('the simulated robot is on the network as /tarsus and /tarsus_vision', flush=True); net.start(not a.no_video)
+    if a.truth: threading.Thread(target=truth, args=(sim, net.stop), daemon=True).start()
     try: run(sim, net, view=a.view)
     except KeyboardInterrupt: pass
     net.close()

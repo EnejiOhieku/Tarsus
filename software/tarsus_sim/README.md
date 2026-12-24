@@ -21,9 +21,9 @@ It runs the firmware's own C code (`../tarsus_core`) for walking, balance, safet
 
 ```bash
 pip install mujoco numpy pillow cffi eclipse-zenoh     # and gcc
-ros2 launch tarsus_bringup tarsus.launch.py            # a router and RViz; or start Lair, which can be the router
-python3 robot.py                # in a room with four boxes. --world flat, --slope 5
-python3 robot.py --view         # with a window
+ros2 launch tarsus_bringup tarsus.launch.py            # a router and RViz; or start Lair, which is a router too
+python3 robot.py                # with four boxes to walk up to. --world room (walls to map), --world flat, --slope 5
+python3 robot.py --view         # with a window. --truth prints where it really is
 python3 robot.py --volts 6.9    # as if the battery were nearly empty
 ```
 

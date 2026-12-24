@@ -6,7 +6,7 @@ Simulated sensors follow the real signal path as far as the C code goes: volts f
 A010 packets for depth, UART frames for the obstacle distance. All noise and battery figures are ASSUMED.
 """
 import math, os, pathlib, sys, threading
-if sys.platform == 'linux' and not os.environ.get('DISPLAY') and not os.environ.get('WAYLAND_DISPLAY'): os.environ.setdefault('MUJOCO_GL', 'egl')
+if sys.platform == 'linux': os.environ.setdefault('MUJOCO_GL', 'egl')           # video and depth are drawn in two threads, and GLFW, the default with a display, crashes on that
 import mujoco, numpy as np
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / 'tarsus_core'))
@@ -20,15 +20,20 @@ CELL_FULL, CELL_EMPTY, PACK_OHM = 4.15, 3.45, 0.06      # 2S pack, ASSUMED
 PACK_AH, IDLE_A, STALL_A = 1.5, 0.5, 0.7    # ASSUMED; stall current is for one servo
 DEPTH_NOISE = 0.01                          # share of the distance, ASSUMED
 BOXES = [((0, .85, .09), (.12, .05, .09), (.85, .3, .25, 1)), ((-.45, .6, .05), (.06, .06, .05), (.2, .45, .8, 1)), ((.5, .4, .07), (.05, .1, .07), (.25, .65, .4, 1)), ((.1, -.7, .06), (.2, .04, .06), (.9, .7, .2, 1))]
+# a 2.6 x 2.8 m room with a partition and two boxes: centre x y, half size x y. ROOM is also what the map test compares with
+ROOM = [((0, 2.0), (1.32, .02)), ((0, -.8), (1.32, .02)), ((1.3, .6), (.02, 1.42)), ((-1.3, .6), (.02, 1.42)), ((-.45, 1.45), (.02, .55)), ((.75, 1.1), (.12, .12)), ((-.85, .1), (.10, .15))]
+WALL = 0.15                                 # m, half height
 SIZES = [(320, 240), (640, 480), (800, 600), (1024, 768)]
 
 
 def world(kind='flat', slope=0.0):
-    """flat, or obstacles: four boxes. slope in degrees, uphill to the front"""
+    """flat; obstacles: four boxes; room: walls to map. slope in degrees, uphill to the front"""
     s = mujoco.MjSpec.from_file(str(HERE / 'tarsus.xml')); a = math.radians(slope) / 2
     s.geom('floor').quat = [math.cos(a), math.sin(a), 0, 0]
     if kind == 'obstacles':
         for p, size, c in BOXES: s.worldbody.add_geom(type=mujoco.mjtGeom.mjGEOM_BOX, pos=p, size=size, rgba=c, group=2)
+    elif kind == 'room':
+        for i, ((x, y), (a_, b_)) in enumerate(ROOM): s.worldbody.add_geom(type=mujoco.mjtGeom.mjGEOM_BOX, pos=[x, y, WALL], size=[a_, b_, WALL], rgba=[*[(.80, .78, .72), (.55, .66, .72), (.72, .55, .45)][i % 3], 1], group=2)
     elif kind != 'flat': raise ValueError(kind)
     s.visual.global_.offwidth, s.visual.global_.offheight = SIZES[-1]
     return s.compile()
