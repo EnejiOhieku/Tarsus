@@ -60,6 +60,7 @@ They fix 10 part rotations that are wrong in `jlcpcb/`, which `fab_jlcpcb.py` st
 |:---|:---|:---|
 | `LED_RGB_MAIN1` | WS2812B-V6 (C52917433) | The old LED needs 3.5 V or more, the board supplies 3.3 V |
 | `J_TOF1` | JST BM04B-SRSS-TB (C160390) | The previous part is out of stock |
+| `SW_USB_MODE_1` | MSK13C02 (C2681567) | Stand-in for C&K PCM13SMTR. Pin 3 is common on both, according to Hanxia's MSK13C02 drawing. Test it with a multimeter |
 | `C_VREG5_10A_1` | 4.7 µF 16 V (C19666) | Shares a part already on the board |
 | `C_SERVO_BULK1` | 220 µF (C881921) | Same |
 | `R_NEO1` | 300 Ω (C23025) | Same |
