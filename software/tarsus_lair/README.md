@@ -33,6 +33,7 @@ Two robots on linked networks need different ROS domains (`net.domain` on the ro
 2. Left stick walks, right stick turns. Let go and the robot stops. Keyboard: `W A S D`, `Q` and `E`, space to stop.
 3. **Sit down**, then **Switch servos off**.
 
+- The **Emotes** page has nine short moves and a dance, once the robot stands.
 - **Stop** is on every page. After it, press **Continue** to walk again.
 - The robot also stops if you switch to another window, close the app, or lose Wi-Fi.
 - The app can take control from ROS. ROS cannot take it from the app.

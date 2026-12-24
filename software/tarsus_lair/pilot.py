@@ -10,6 +10,7 @@ from rosz import Node
 MODES = ('disarmed', 'seated', 'rising', 'standing', 'walking', 'sitting', 'fault')
 NOBODY, ROS, APP = 0, 1, 2
 GAITS = {'robot setting': 0, 'tripod': 1, 'ripple': 2, 'wave': 3}
+EMOTES = {'Wave hello': 'hello', 'Bow': 'bow', 'Wiggle': 'wiggle', 'Push-ups': 'pushups', 'Spider threat': 'threat', 'Leg ripple': 'ripple', 'Hula': 'hula', 'Twist': 'twist', 'Stomp': 'stomp', 'Full dance': 'dance'}
 FAULTS = {1: 'tipped over', 2: 'servo driver does not answer', 4: 'IMU does not answer', 8: 'battery low', 16: 'battery empty', 32: 'no depth sensor'}
 NAN = float('nan')
 BOOL, INT, DOUBLE, STRING, DOUBLES = 1, 2, 3, 4, 8          # ROS parameter types
@@ -27,6 +28,7 @@ class Pilot:
         on('camera/image/compressed', 'sensor_msgs/CompressedImage', s._jpeg); on('depth/image_raw', 'sensor_msgs/Image', s._depth)
         s._body = s.node.publish('tarsus/app/body_command', 'tarsus_msgs/BodyCommand')
         s._ask = {k: s.node.client(f'tarsus/{"" if k == "stop" else "app/"}{k}', 'std_srvs/Trigger') for k in ('arm', 'stand', 'sit', 'clear_fault', 'stop')}
+        s._ask['emote'] = s.node.client('tarsus/app/emote', 'tarsus_msgs/Emote')
         s._param = {(n, k): s.node.client(f'{n}/{f}', f'rcl_interfaces/{k}') for n in ('tarsus', 'tarsus_vision') for k, f in
                     (('ListParameters', 'list_parameters'), ('DescribeParameters', 'describe_parameters'), ('GetParameters', 'get_parameters'), ('SetParameters', 'set_parameters'))}
         s.thread = threading.Thread(target=s._send, daemon=True); s.thread.start()
@@ -63,6 +65,14 @@ class Pilot:
         except Exception as e: return False, str(e) or 'the robot did not answer'
         if r is None: return False, 'the robot did not answer'
         m = decode('Trigger_Response', r); return m.success, m.message
+
+    def emote(s, name):
+        """one of EMOTES' values, or '' to end the one playing. Waits; returns (accepted, reason)"""
+        s.drive()           # a moving stick would end it at once
+        try: r = s._ask['emote'](encode('Emote_Request', name=name), 2.0).result(3)
+        except Exception as e: return False, str(e) or 'the robot did not answer'
+        if r is None: return False, 'the robot did not answer'
+        m = decode('Emote_Response', r); return m.success, m.message
 
     def let_go(s):
         """the person can no longer see or steer: stop now"""

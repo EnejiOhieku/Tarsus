@@ -23,7 +23,7 @@ from kivy.uix.widget import Widget
 from kivy.utils import platform
 import android_parts as android
 import splash
-from pilot import BOOL, DOUBLE, DOUBLES, FAULTS, GAITS, INT, NAN, ROS, STRING, Pilot
+from pilot import BOOL, DOUBLE, DOUBLES, EMOTES, FAULTS, GAITS, INT, NAN, ROS, STRING, Pilot
 from rosz import PORT, ZenohLink, own_router
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -137,7 +137,7 @@ class LairApp(App):
     pilot = ObjectProperty(None, allownone=True)
     headline, detail, message, battery, action, action_text = StringProperty('Looking for the robot'), StringProperty(), StringProperty(), StringProperty(), StringProperty(), StringProperty()
     page = StringProperty('drive'); steering = BooleanProperty(False); connected = BooleanProperty(False); depth_on = BooleanProperty(True); blocked = BooleanProperty(False); low = BooleanProperty(False); alarm = BooleanProperty(False)
-    video, depth = ObjectProperty(None, allownone=True), ObjectProperty(None, allownone=True); joining = BooleanProperty(True); links = StringProperty(); gait = StringProperty('robot setting'); router_text = StringProperty(); where = StringProperty()
+    video, depth = ObjectProperty(None, allownone=True), ObjectProperty(None, allownone=True); joining = BooleanProperty(True); links = StringProperty(); emote = StringProperty(); gait = StringProperty('robot setting'); router_text = StringProperty(); where = StringProperty()
 
     def __init__(s, router='', port=PORT, **k): super().__init__(**k); s.fixed_router, s.port = router, port; s.jobs = 0; s.seen_jpeg = s.seen_depth = 0; s.keys = set(); s.trying = s.leaving = False; s.said = 0
 
@@ -215,11 +215,13 @@ class LairApp(App):
             faults = [t for b, t in FAULTS.items() if st.faults & b]; s.alarm = p.mode == 'fault'; s.low = bool(st.faults & 24); s.battery = f'{st.battery_voltage:.1f} V' if st.battery_voltage == st.battery_voltage else ''
             s.headline = {'disarmed': 'Servos off', 'seated': 'Seated', 'rising': 'Standing up', 'standing': 'Standing', 'walking': 'Walking', 'sitting': 'Sitting down', 'fault': 'Fault'}.get(p.mode, p.mode)
             tilt = math.degrees(math.hypot(st.roll, st.pitch)); s.blocked = st.forward_blocked and p.mode in ('standing', 'walking')
+            if st.emote: s.headline = next((t for t, n in EMOTES.items() if n == st.emote), st.emote)
             owner = 'ROS is driving. ' if st.owner == ROS else ''; why = f'{st.stop_reason[:1].upper()}{st.stop_reason[1:]}. ' if st.stop_reason else ''
             see = '' if not s.blocked else f'Something is {st.obstacle_distance * 100:.0f} cm ahead. ' if st.obstacle_distance == st.obstacle_distance else 'Cannot see ahead. '
             s.detail = (owner + why + see + (', '.join(faults).capitalize() + '. ' if faults else '') + (f'Tilted {tilt:.0f}°.' if tilt >= 2 else 'Level.')).strip()
             robot.feet = p.feet
             if p.joints: robot.joints = p.joints
+        s.emote = st.emote if s.connected else ''
         s.steer(); s.pictures(p)
 
     def steer(s):
@@ -252,6 +254,11 @@ class LairApp(App):
         p = s.pilot
         if not p: return
         s.background(lambda: p.ask(what), lambda r: None if r[0] else s.say(f'{r[1][:1].upper()}{r[1][1:]}'))
+
+    def play(s, title):
+        """the same one again ends it"""
+        p = s.pilot; name = EMOTES[title]
+        if p: s.background(lambda: p.emote('' if s.emote == name else name), lambda r: None if r[0] else s.say(f'{r[1][:1].upper()}{r[1][1:]}'))
 
     def stop_robot(s):
         """asks again until the robot confirms, for up to 3 s. The robot also stops by itself when it hears nothing"""

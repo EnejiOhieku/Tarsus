@@ -19,7 +19,8 @@ TYPES = {k: [tuple(f.split(':')) for f in v.split()] for k, v in {
     'BodyCommand': 'vx:f vy:f wz:f height:f roll:f pitch:f gait:B step_height:f period:f duty:f phase:f[6]',
     'FootLoads': 'header:Header load:f[6]',
     'RobotStatus': 'header:Header mode:B owner:B faults:I stop_reason:s gait:B vx:f vy:f wz:f height:f roll:f pitch:f battery_voltage:f obstacle_distance:f '
-                   'command_limited:? gait_rejected:? forward_blocked:? stabilise_enabled:? vision_ok:? clock_synchronised:? servo_errors:I ik_errors:I',
+                   'command_limited:? gait_rejected:? forward_blocked:? stabilise_enabled:? vision_ok:? clock_synchronised:? servo_errors:I ik_errors:I emote:s',
+    'Emote_Request': 'name:s', 'Emote_Response': 'success:? message:s',
     'Trigger_Request': 'unused:B', 'Trigger_Response': 'success:? message:s',
     'ParameterValue': 'type:B bool_value:? integer_value:q double_value:d string_value:s byte_array_value:B[] bool_array_value:?[] integer_array_value:q[] double_array_value:d[] string_array_value:s[]',
     'Parameter': 'name:s value:ParameterValue', 'SetParametersResult': 'successful:? reason:s',

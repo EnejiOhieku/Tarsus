@@ -33,6 +33,13 @@
     fill: AMBER if app.page == self.page else SHELL
     color: DEEP if app.page == self.page else STEEL
 
+<Emote@Press>:
+    font_size: '18sp'
+    disabled: not app.steering
+    fill: AMBER if app.emote and app.emote == __import__('pilot').EMOTES.get(self.text) else SHELL
+    color: DEEP if app.emote and app.emote == __import__('pilot').EMOTES.get(self.text) else STEEL
+    on_release: app.play(self.text)
+
 <Stick>:
     canvas:
         Color:
@@ -126,6 +133,10 @@
             text: 'Drive'
             page: 'drive'
             on_release: app.page = 'drive'
+        Tab:
+            text: 'Emotes'
+            page: 'emotes'
+            on_release: app.page = 'emotes'
         Tab:
             text: 'Robot settings'
             page: 'tarsus'
@@ -289,6 +300,38 @@
                     size_hint_y: None
                     height: self.minimum_height
                     padding: 0, 0, dp(16), 0
+
+        BoxLayout:
+            orientation: 'vertical'
+            spacing: dp(12)
+            padding: 0, dp(6)
+            pos_hint: {'x': 0 if app.page == 'emotes' else 5, 'y': 0}
+            Text:
+                text: 'Give the robot half a metre on each side. Tap the same one again to end it early.' if app.steering else 'The robot must be standing, and under your control. Use the orange button on the Drive page.'
+            GridLayout:
+                id: emotes
+                cols: 5
+                spacing: dp(10)
+                Emote:
+                    text: 'Wave hello'
+                Emote:
+                    text: 'Bow'
+                Emote:
+                    text: 'Wiggle'
+                Emote:
+                    text: 'Push-ups'
+                Emote:
+                    text: 'Spider threat'
+                Emote:
+                    text: 'Leg ripple'
+                Emote:
+                    text: 'Hula'
+                Emote:
+                    text: 'Twist'
+                Emote:
+                    text: 'Stomp'
+                Emote:
+                    text: 'Full dance'
 
         BoxLayout:
             orientation: 'vertical'

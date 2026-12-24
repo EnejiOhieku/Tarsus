@@ -32,7 +32,7 @@ class Hand:
         else: t.touch_up()
         return t
     def tap(s, w): p = w.to_window(*w.center); t = s.touch('begin', p); s.go(.05); s.touch('end', p, t); s.go(.05)
-    def find(s, text): return next(w for w in s.app.view.walk() if getattr(w, 'text', None) == text and w.__class__.__name__ in ('Press', 'Tab'))
+    def find(s, text): return next(w for w in s.app.view.walk() if getattr(w, 'text', None) == text and w.__class__.__name__ in ('Press', 'Tab', 'Emote'))
     def shot(s, name):
         if os.environ.get('LAIR_SHOTS'): s.go(.2); Window.screenshot(str(pathlib.Path(os.environ['LAIR_SHOTS']) / f'{name}.png'))
 
@@ -68,6 +68,14 @@ def test_stop_and_continue(w):
     h.tap(h.find('Continue')); h.go(until=lambda: a.steering)
     a._key_down(None, 115, 0, 's', []); h.go(until=lambda: a.pilot.status.vx < -.05); a.look_away(); h.go(until=lambda: a.pilot.status.vx == 0 and not a.steering)       # another window in front
     h.tap(h.find('Continue')); h.go(until=lambda: a.steering); h.tap(h.find('Sit down')); h.go(until=lambda: a.headline == 'Seated'); h.tap(h.find('Switch servos off')); h.go(until=lambda: a.headline == 'Servos off')
+
+
+def test_emotes_page(w):
+    a, h = w.app, w.h; h.tap(h.find('Emotes')); h.shot('9_emotes_off'); assert h.find('Hula').disabled
+    h.tap(h.find('Drive')); h.tap(h.find('Switch servos on')); h.go(until=lambda: a.headline == 'Seated'); h.tap(h.find('Stand up')); h.go(until=lambda: a.steering); h.tap(h.find('Emotes'))
+    h.tap(h.find('Spider threat')); h.go(until=lambda: a.emote == 'threat' and a.headline == 'Spider threat'); h.go(1.5); h.shot('10_emote'); h.tap(h.find('Spider threat')); h.go(until=lambda: not a.emote, timeout=2)       # again: ends it
+    h.tap(h.find('Full dance')); h.go(until=lambda: a.emote == 'dance'); h.go(1); h.tap(h.find('Stop')); h.go(until=lambda: not a.emote and not a.steering, timeout=2); h.tap(h.find('Drive')); h.tap(h.find('Continue')); h.go(until=lambda: a.steering)
+    h.tap(h.find('Sit down')); h.go(until=lambda: a.headline == 'Seated'); h.tap(h.find('Switch servos off')); h.go(until=lambda: a.headline == 'Servos off')
 
 
 def test_settings_page(w):
