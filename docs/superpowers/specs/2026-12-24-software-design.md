@@ -391,3 +391,4 @@ Left to the builder: filter type, thread stack sizes, exact parameter defaults i
 - **`router` command on both USB consoles**, for networks where searching does not work.
 - **Lair is always a router** and links to the other routers on the network, instead of looking for one first. It keeps working when a laptop comes or goes.
 - **Mapping was added:** `tarsus_slam`, with slam_toolbox. The robot's own software is unchanged.
+- **Emotes were added** from the simulator's `emotes.py`: `/tarsus/emote` and `/tarsus/app/emote`, type `tarsus_msgs/Emote`, and `RobotStatus.emote`. They are fixed whole-body moves chosen by name, so the rule that nobody outside commands single joints still holds.
