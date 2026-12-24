@@ -17,6 +17,7 @@ void board_buzzer(bool on) {}
 void board_led(bool on) {}
 void board_watchdog_start(void) {}
 void board_watchdog_feed(void) {}
+void board_watchdog_pause(bool pause) { }
 void board_network_start(void) {}
 bool board_network_up(void) { return true; }
 bool board_gateway(char *out, int size) { return false; }

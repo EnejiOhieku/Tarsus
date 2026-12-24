@@ -3,6 +3,7 @@
 #include <string.h>
 #include <zephyr/logging/log.h>
 #include <zephyr/settings/settings.h>
+#include "board.h"
 #include "robot.h"
 
 LOG_MODULE_REGISTER(store);
@@ -54,6 +55,7 @@ void store_save_if_needed(void)
     if (go) { app.saving = true; app.params_dirty = app.cal_dirty = false; cal = app.cal; }
     k_mutex_unlock(&app.lock);
     if (!go) return;
+    board_watchdog_pause(true);     /* erasing flash can stop everything for longer than the watchdog allows. The servos are off, and arming waits for saving */
     int e = 0;
     for (int i = 0; params && i < app.params.count; i++) {
         char key[64];
@@ -66,6 +68,7 @@ void store_save_if_needed(void)
     if (cal_too) e |= settings_save_one("tarsus/cal", &cal, sizeof cal);
     if (e) LOG_ERR("saving settings failed"); else LOG_INF("settings saved");
     k_mutex_lock(&app.lock, K_FOREVER);
+    board_watchdog_pause(false);
     app.saving = false;
     k_mutex_unlock(&app.lock);
 }

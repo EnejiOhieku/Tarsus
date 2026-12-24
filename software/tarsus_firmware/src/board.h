@@ -19,6 +19,7 @@ void board_buzzer(bool on);
 void board_led(bool on);
 void board_watchdog_start(void);          /* 200 ms */
 void board_watchdog_feed(void);
+void board_watchdog_pause(bool pause);     /* only while the servos are off */
 void board_network_start(void);
 bool board_network_up(void);
 bool board_gateway(char *out, int size);  /* the Wi-Fi router's address as text */

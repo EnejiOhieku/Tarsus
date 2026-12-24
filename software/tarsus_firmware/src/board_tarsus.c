@@ -135,4 +135,5 @@ void board_watchdog_start(void)
     wdt_channel = wdt_install_timeout(wdt, &c);
     if (wdt_channel < 0 || wdt_setup(wdt, WDT_OPT_PAUSE_HALTED_BY_DBG)) LOG_ERR("watchdog did not start");
 }
+void board_watchdog_pause(bool pause) { if (wdt_channel >= 0) { if (pause) wdt_disable(wdt); else wdt_setup(wdt, WDT_OPT_PAUSE_HALTED_BY_DBG); } }
 void board_watchdog_feed(void) { if (wdt_channel >= 0) wdt_feed(wdt, wdt_channel); }
