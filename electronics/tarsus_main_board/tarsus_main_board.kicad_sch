@@ -11138,7 +11138,18 @@
 				)
 			)
 		)
-		(property "MPN" "SW_SP3T"
+		(property "MPN" "MSK13C02"
+			(at 38.1 119.38 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C2681567"
 			(at 38.1 119.38 0)
 			(hide yes)
 			(show_name no)
@@ -13465,7 +13476,18 @@
 				)
 			)
 		)
-		(property "MPN" "XT30PW-M"
+		(property "MPN" "XT30PW-M30.G.Y"
+			(at 234.95 179.07 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C431092"
 			(at 234.95 179.07 0)
 			(hide yes)
 			(show_name no)
@@ -15135,7 +15157,7 @@
 				)
 			)
 		)
-		(property "MPN" "CL10A475KA8NQNC"
+		(property "MPN" "CL10A475KO8NNNC"
 			(at 462.28 69.85 0)
 			(hide yes)
 			(show_name no)
@@ -15146,7 +15168,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C69335"
+		(property "LCSC" "C19666"
 			(at 462.28 69.85 0)
 			(hide yes)
 			(show_name no)
@@ -15910,7 +15932,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "1.5k"
+		(property "Value" "1k"
 			(at 589.26 50.73 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -15943,7 +15965,7 @@
 				)
 			)
 		)
-		(property "MPN" "0603WAF1501T5E"
+		(property "MPN" "0603WAF1001T5E"
 			(at 586.74 49.53 0)
 			(hide yes)
 			(show_name no)
@@ -15954,7 +15976,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C22843"
+		(property "LCSC" "C21190"
 			(at 586.74 49.53 0)
 			(hide yes)
 			(show_name no)
@@ -18448,7 +18470,7 @@
 					(size 1.6 1.6) bold)
 			)
 		)
-		(property "Value" "XL-5050RGBC-2812B"
+		(property "Value" "WS2812B-V6"
 			(at 135.89 253.99 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -18480,7 +18502,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C2843785"
+		(property "LCSC" "C52917433"
 			(at 151.13 245.11 0)
 			(hide yes)
 			(show_name no)
@@ -18491,7 +18513,7 @@
 				)
 			)
 		)
-		(property "MPN" "XL-5050RGBC-2812B"
+		(property "MPN" "WS2812B-V6"
 			(at 151.13 245.11 0)
 			(hide yes)
 			(show_name no)
@@ -18554,7 +18576,7 @@
 					(size 1.27 1.27) bold)
 			)
 		)
-		(property "Value" "330"
+		(property "Value" "300R"
 			(at 132.08 242.69 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -18586,7 +18608,7 @@
 				)
 			)
 		)
-		(property "MPN" "0603WAF3300T5E"
+		(property "MPN" "0603WAF3000T5E"
 			(at 132.08 245.11 0)
 			(hide yes)
 			(show_name no)
@@ -18597,7 +18619,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C23138"
+		(property "LCSC" "C23025"
 			(at 132.08 245.11 0)
 			(hide yes)
 			(show_name no)
@@ -19656,7 +19678,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C2937625"
 			(at 661.67 44.45 0)
 			(hide yes)
 			(show_name no)
@@ -19667,7 +19689,7 @@
 				)
 			)
 		)
-		(property "MPN" "Pin header 2.54mm"
+		(property "MPN" "PZ254V-11-03P"
 			(at 661.67 44.45 0)
 			(hide yes)
 			(show_name no)
@@ -19761,7 +19783,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C2937625"
 			(at 661.67 57.15 0)
 			(hide yes)
 			(show_name no)
@@ -19772,7 +19794,7 @@
 				)
 			)
 		)
-		(property "MPN" "Pin header 2.54mm"
+		(property "MPN" "PZ254V-11-03P"
 			(at 661.67 57.15 0)
 			(hide yes)
 			(show_name no)
@@ -19866,7 +19888,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C2937625"
 			(at 661.67 69.85 0)
 			(hide yes)
 			(show_name no)
@@ -19877,7 +19899,7 @@
 				)
 			)
 		)
-		(property "MPN" "Pin header 2.54mm"
+		(property "MPN" "PZ254V-11-03P"
 			(at 661.67 69.85 0)
 			(hide yes)
 			(show_name no)
@@ -19971,7 +19993,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C2937625"
 			(at 717.55 44.45 0)
 			(hide yes)
 			(show_name no)
@@ -19982,7 +20004,7 @@
 				)
 			)
 		)
-		(property "MPN" "Pin header 2.54mm"
+		(property "MPN" "PZ254V-11-03P"
 			(at 717.55 44.45 0)
 			(hide yes)
 			(show_name no)
@@ -20076,7 +20098,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C2937625"
 			(at 717.55 57.15 0)
 			(hide yes)
 			(show_name no)
@@ -20087,7 +20109,7 @@
 				)
 			)
 		)
-		(property "MPN" "Pin header 2.54mm"
+		(property "MPN" "PZ254V-11-03P"
 			(at 717.55 57.15 0)
 			(hide yes)
 			(show_name no)
@@ -20181,7 +20203,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C2937625"
 			(at 717.55 69.85 0)
 			(hide yes)
 			(show_name no)
@@ -20192,7 +20214,7 @@
 				)
 			)
 		)
-		(property "MPN" "Pin header 2.54mm"
+		(property "MPN" "PZ254V-11-03P"
 			(at 717.55 69.85 0)
 			(hide yes)
 			(show_name no)
@@ -20286,7 +20308,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C2937625"
 			(at 772.16 44.45 0)
 			(hide yes)
 			(show_name no)
@@ -20297,7 +20319,7 @@
 				)
 			)
 		)
-		(property "MPN" "Pin header 2.54mm"
+		(property "MPN" "PZ254V-11-03P"
 			(at 772.16 44.45 0)
 			(hide yes)
 			(show_name no)
@@ -20391,7 +20413,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C2937625"
 			(at 772.16 57.15 0)
 			(hide yes)
 			(show_name no)
@@ -20402,7 +20424,7 @@
 				)
 			)
 		)
-		(property "MPN" "Pin header 2.54mm"
+		(property "MPN" "PZ254V-11-03P"
 			(at 772.16 57.15 0)
 			(hide yes)
 			(show_name no)
@@ -20496,7 +20518,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C2937625"
 			(at 772.16 69.85 0)
 			(hide yes)
 			(show_name no)
@@ -20507,7 +20529,7 @@
 				)
 			)
 		)
-		(property "MPN" "Pin header 2.54mm"
+		(property "MPN" "PZ254V-11-03P"
 			(at 772.16 69.85 0)
 			(hide yes)
 			(show_name no)
@@ -20601,7 +20623,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C2937625"
 			(at 661.67 92.71 0)
 			(hide yes)
 			(show_name no)
@@ -20612,7 +20634,7 @@
 				)
 			)
 		)
-		(property "MPN" "Pin header 2.54mm"
+		(property "MPN" "PZ254V-11-03P"
 			(at 661.67 92.71 0)
 			(hide yes)
 			(show_name no)
@@ -20706,7 +20728,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C2937625"
 			(at 661.67 105.41 0)
 			(hide yes)
 			(show_name no)
@@ -20717,7 +20739,7 @@
 				)
 			)
 		)
-		(property "MPN" "Pin header 2.54mm"
+		(property "MPN" "PZ254V-11-03P"
 			(at 661.67 105.41 0)
 			(hide yes)
 			(show_name no)
@@ -20811,7 +20833,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C2937625"
 			(at 661.67 118.11 0)
 			(hide yes)
 			(show_name no)
@@ -20822,7 +20844,7 @@
 				)
 			)
 		)
-		(property "MPN" "Pin header 2.54mm"
+		(property "MPN" "PZ254V-11-03P"
 			(at 661.67 118.11 0)
 			(hide yes)
 			(show_name no)
@@ -20916,7 +20938,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C2937625"
 			(at 717.55 92.71 0)
 			(hide yes)
 			(show_name no)
@@ -20927,7 +20949,7 @@
 				)
 			)
 		)
-		(property "MPN" "Pin header 2.54mm"
+		(property "MPN" "PZ254V-11-03P"
 			(at 717.55 92.71 0)
 			(hide yes)
 			(show_name no)
@@ -21021,7 +21043,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C2937625"
 			(at 717.55 105.41 0)
 			(hide yes)
 			(show_name no)
@@ -21032,7 +21054,7 @@
 				)
 			)
 		)
-		(property "MPN" "Pin header 2.54mm"
+		(property "MPN" "PZ254V-11-03P"
 			(at 717.55 105.41 0)
 			(hide yes)
 			(show_name no)
@@ -21126,7 +21148,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C2937625"
 			(at 717.55 118.11 0)
 			(hide yes)
 			(show_name no)
@@ -21137,7 +21159,7 @@
 				)
 			)
 		)
-		(property "MPN" "Pin header 2.54mm"
+		(property "MPN" "PZ254V-11-03P"
 			(at 717.55 118.11 0)
 			(hide yes)
 			(show_name no)
@@ -21231,7 +21253,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C2937625"
 			(at 772.16 92.71 0)
 			(hide yes)
 			(show_name no)
@@ -21242,7 +21264,7 @@
 				)
 			)
 		)
-		(property "MPN" "Pin header 2.54mm"
+		(property "MPN" "PZ254V-11-03P"
 			(at 772.16 92.71 0)
 			(hide yes)
 			(show_name no)
@@ -21336,7 +21358,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C2937625"
 			(at 772.16 105.41 0)
 			(hide yes)
 			(show_name no)
@@ -21347,7 +21369,7 @@
 				)
 			)
 		)
-		(property "MPN" "Pin header 2.54mm"
+		(property "MPN" "PZ254V-11-03P"
 			(at 772.16 105.41 0)
 			(hide yes)
 			(show_name no)
@@ -21441,7 +21463,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C2937625"
 			(at 772.16 118.11 0)
 			(hide yes)
 			(show_name no)
@@ -21452,7 +21474,7 @@
 				)
 			)
 		)
-		(property "MPN" "Pin header 2.54mm"
+		(property "MPN" "PZ254V-11-03P"
 			(at 772.16 118.11 0)
 			(hide yes)
 			(show_name no)
@@ -22949,7 +22971,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C51940129"
+		(property "LCSC" "C160390"
 			(at 349.25 267.97 0)
 			(hide yes)
 			(show_name no)
@@ -22960,7 +22982,7 @@
 				)
 			)
 		)
-		(property "MPN" "XY-BM04B-SRSS-TB"
+		(property "MPN" "BM04B-SRSS-TB(LF)(SN)"
 			(at 349.25 267.97 0)
 			(hide yes)
 			(show_name no)
@@ -23461,7 +23483,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C492403"
 			(at 278.13 317.5 0)
 			(hide yes)
 			(show_name no)
@@ -23472,7 +23494,7 @@
 				)
 			)
 		)
-		(property "MPN" "Pin header 2.54mm"
+		(property "MPN" "PZ254V-11-04P"
 			(at 278.13 317.5 0)
 			(hide yes)
 			(show_name no)
@@ -23569,7 +23591,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C492403"
 			(at 325.12 312.42 0)
 			(hide yes)
 			(show_name no)
@@ -23580,7 +23602,7 @@
 				)
 			)
 		)
-		(property "MPN" "Pin header 2.54mm"
+		(property "MPN" "PZ254V-11-04P"
 			(at 325.12 312.42 0)
 			(hide yes)
 			(show_name no)
@@ -25683,7 +25705,18 @@
 				)
 			)
 		)
-		(property "MPN" "Pin header 2.54mm"
+		(property "MPN" "PZ254V-12-6P"
+			(at 782.32 212.09 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C492420"
 			(at 782.32 212.09 0)
 			(hide yes)
 			(show_name no)
@@ -25784,7 +25817,18 @@
 				)
 			)
 		)
-		(property "MPN" "Pin header 2.54mm"
+		(property "MPN" "PZ254V-12-6P"
+			(at 692.15 212.09 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C492420"
 			(at 692.15 212.09 0)
 			(hide yes)
 			(show_name no)
@@ -27855,7 +27899,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "100uF_16V"
+		(property "Value" "220uF_16V"
 			(at 657.84 136.21 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -27888,7 +27932,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C250083"
+		(property "LCSC" "C881921"
 			(at 654.05 135.89 0)
 			(hide yes)
 			(show_name no)
@@ -27899,7 +27943,7 @@
 				)
 			)
 		)
-		(property "MPN" "OVZ101M1CTR-0608"
+		(property "MPN" "OVZ221M1CTR-0608"
 			(at 654.05 135.89 0)
 			(hide yes)
 			(show_name no)

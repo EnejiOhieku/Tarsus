@@ -43,18 +43,17 @@ In [`fabrication/`](fabrication/):
 | File | For |
 |:---|:---|
 | `tarsus_main_board-gerbers.zip` | Gerbers and drill files |
-| `tarsus_main_board-bom-jlcpcb.csv` | JLCPCB parts list, 61 lines |
-| `tarsus_main_board-cpl-jlcpcb.csv` | JLCPCB placement, 143 parts |
+| `tarsus_main_board-bom-jlcpcb.csv` | JLCPCB parts list, 62 lines |
+| `tarsus_main_board-cpl-jlcpcb.csv` | JLCPCB placement, 167 parts |
 | `tarsus_main_board-bom.csv`, `-pos.csv` | Generic parts list and positions |
 | `tarsus_main_board.step` | 3D model |
 | `tarsus_main_board_Schematic.pdf` | Schematic |
 
-**Files for the JLCPCB order** (5 PCBs, 2 assembled, all 167 parts), in `jlcpcb_saver/`:
+**JLCPCB order** (5 PCBs, 2 assembled, all 167 parts): upload the Gerbers, parts list and placement above. JLCPCB places every part, so nothing is left to solder by hand.
 
-- `tarsus_main_board-bom-merged-all-v6led.csv`
-- `tarsus_main_board-cpl-merged-all-v6led.csv`
+`fab_jlcpcb.py` sets the part rotations. They were corrected against JLCPCB's preview in December 2026.
 
-They fix 10 part rotations that are wrong in `jlcpcb/`, which `fab_jlcpcb.py` still generates. They also differ from the schematic, which has not been updated:
+These parts were chosen for that order, and the schematic and board use them too:
 
 | Part | Ordered part | Why |
 |:---|:---|:---|
@@ -66,11 +65,9 @@ They fix 10 part rotations that are wrong in `jlcpcb/`, which `fab_jlcpcb.py` st
 | `R_NEO1` | 300 Ω (C23025) | Same |
 | `R_LED_5V5` | 1 kΩ (C21190) | Same |
 
-The other files in `jlcpcb_saver/` and those in `jlcpcb_full/` are earlier quotes. They use the out-of-stock `J_TOF1` part, so do not order from them.
+`jlcpcb_saver/` holds the exact files uploaded in December 2026 (`*-merged-all-v6led.csv`), with the same parts and placement as above. The other files there and in `jlcpcb_full/` are earlier quotes. They use the out-of-stock `J_TOF1` part, so do not order from them.
 
 **JLCPCB settings:** 4 layers, 86 × 68 mm, 1.6 mm, 1 oz inner copper, standard assembly on the top side. Minimum track and space 0.15 mm, vias 0.6/0.3 mm.
-
-**Solder by hand** if you order with the 143-part files in `jlcpcb/`: `J_BAT1`, the 18 servo headers, `J_FSR_L1`, `J_FSR_R1`, `J_I2C1`, `J_UART1`, `SW_USB_MODE_1`.
 
 ## Changing the board
 
