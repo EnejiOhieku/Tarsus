@@ -49,9 +49,27 @@ In [`fabrication/`](fabrication/):
 | `tarsus_main_board.step` | 3D model |
 | `tarsus_main_board_Schematic.pdf` | Schematic |
 
+**Files for the JLCPCB order** (5 PCBs, 2 assembled, all 167 parts), in `jlcpcb_saver/`:
+
+- `tarsus_main_board-bom-merged-all-v6led.csv`
+- `tarsus_main_board-cpl-merged-all-v6led.csv`
+
+They fix 10 part rotations that are wrong in `jlcpcb/`, which `fab_jlcpcb.py` still generates. They also differ from the schematic, which has not been updated:
+
+| Part | Ordered part | Why |
+|:---|:---|:---|
+| `LED_RGB_MAIN1` | WS2812B-V6 (C52917433) | The old LED needs 3.5 V or more, the board supplies 3.3 V |
+| `J_TOF1` | JST BM04B-SRSS-TB (C160390) | The previous part is out of stock |
+| `C_VREG5_10A_1` | 4.7 µF 16 V (C19666) | Shares a part already on the board |
+| `C_SERVO_BULK1` | 220 µF (C881921) | Same |
+| `R_NEO1` | 300 Ω (C23025) | Same |
+| `R_LED_5V5` | 1 kΩ (C21190) | Same |
+
+The other files in `jlcpcb_saver/` and those in `jlcpcb_full/` are earlier quotes. They use the out-of-stock `J_TOF1` part, so do not order from them.
+
 **JLCPCB settings:** 4 layers, 86 × 68 mm, 1.6 mm, 1 oz inner copper, standard assembly on the top side. Minimum track and space 0.15 mm, vias 0.6/0.3 mm.
 
-**Solder by hand** (not in the JLCPCB files): `J_BAT1`, the 18 servo headers, `J_FSR_L1`, `J_FSR_R1`, `J_I2C1`, `J_UART1`, `SW_USB_MODE_1`.
+**Solder by hand** if you order with the 143-part files in `jlcpcb/`: `J_BAT1`, the 18 servo headers, `J_FSR_L1`, `J_FSR_R1`, `J_I2C1`, `J_UART1`, `SW_USB_MODE_1`.
 
 ## Changing the board
 
