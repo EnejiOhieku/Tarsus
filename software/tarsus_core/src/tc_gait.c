@@ -94,6 +94,12 @@ static bool pose_ok(const struct pose *p, float reach, float step)
     return true;
 }
 
+bool tc_gait_pose_ok(const struct tc_motion *m, float reach)
+{
+    const struct pose p = {m->height, m->rx, m->ry};
+    return pose_ok(&p, reach, m->step_height);
+}
+
 /* Can every foot follow its whole path at this speed? */
 static bool speed_ok(const float v[3], const struct tc_gait_def *d, const struct pose *p, float reach, float step)
 {

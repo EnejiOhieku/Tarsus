@@ -57,6 +57,9 @@ struct tc_gait {
 /* Three or more feet always down with the body centre well inside them, and a step time the servos and the stop rule allow. */
 bool tc_gait_check(const struct tc_gait_def *def, float reach);
 
+/* Can the body stand like this and still lift each foot? */
+bool tc_gait_pose_ok(const struct tc_motion *m, float reach);
+
 /* All feet down at their neutral places. False if that pose cannot be reached. */
 bool tc_gait_reset(struct tc_gait *g, const struct tc_gait_config *cfg, const struct tc_motion *start);
 
