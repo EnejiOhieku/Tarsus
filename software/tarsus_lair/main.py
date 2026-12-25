@@ -61,6 +61,24 @@ class RobotView(Widget):
             Color(*SHELL); Mesh(vertices=[p for x, y in ((-20, 56), (20, 56), (20, 37), (-20, 37)) for p in (X + u * x, Y + u * y, 0, 0)], indices=range(4), mode='triangle_fan')     # the head: this way is forward
 
 
+class Horizon(Widget):
+    """The robot from behind against the horizon, with a compass ring. Leans as the robot does"""
+    yaw, pitch, roll, live = NumericProperty(0), NumericProperty(0), NumericProperty(0), BooleanProperty(False)
+    def __init__(s, **k): super().__init__(**k); s.bind(yaw=s.draw, pitch=s.draw, roll=s.draw, live=s.draw, pos=s.draw, size=s.draw)
+
+    def draw(s, *_):
+        s.canvas.clear(); R = max(1, min(s.width, s.height) / 2 - dp(4)); X, Y = s.center; r = R * .80; a = math.radians(-s.roll if s.live else 0); up = max(-1, min(1, (s.pitch if s.live else 0) / 30)) * r; k = 1 if s.live else .35
+        turn = lambda x, y: (X + x * math.cos(a) - y * math.sin(a), Y + x * math.sin(a) + y * math.cos(a))
+        with s.canvas:
+            Color(*SHELL); Ellipse(pos=(X - r, Y - r), size=(2 * r, 2 * r))
+            Color(*STEEL, .35 * k)
+            for tick in range(12): t = math.radians(30 * tick); l = R * (.86 if tick % 3 else .83); Line(points=[X + l * math.sin(t), Y + l * math.cos(t), X + R * .94 * math.sin(t), Y + R * .94 * math.cos(t)], width=1.2)
+            t = -math.radians(s.yaw if s.live else 0); Color(*AMBER, k); Line(points=[X + R * .82 * math.sin(t), Y + R * .82 * math.cos(t), X + R * .98 * math.sin(t), Y + R * .98 * math.cos(t)], width=dp(3), cap='round')
+            Color(*STEEL, .5 * k); Line(points=[X - r * .92, Y, X + r * .92, Y], width=1)                                   # level ground
+            Color(*AMBER, k); Line(points=[*turn(-r * .62, up), *turn(-r * .2, up)], width=dp(3), cap='round'); Line(points=[*turn(r * .2, up), *turn(r * .62, up)], width=dp(3), cap='round')
+            c = turn(0, up); Ellipse(pos=(c[0] - dp(6), c[1] - dp(6)), size=(dp(12), dp(12)))
+
+
 class Stick(Widget):
     """Springs back when released. x and y are -1..1"""
     x_, y_ = NumericProperty(0), NumericProperty(0); sideways_only = BooleanProperty(False); enabled = BooleanProperty(False)
@@ -99,8 +117,13 @@ class Setting(BoxLayout):
 
     def done(s, v, ok, why):
         if ok: s.p.value = v; s.note = 'Saved'
-        else: s.note = why[:1].upper() + why[1:]
+        else: s.note = brief(why[:1].upper() + why[1:])
         old = s.p.value; s.value = ''; s.on = not (old is True); s.show(old)
+
+
+def brief(text, most=90):
+    """an error a person can read on a phone: its first line, not the whole report"""
+    line = (str(text).strip().splitlines() or [''])[0]; return line if len(line) <= most else line[:most - 1].rstrip() + '…'
 
 
 class Splash(Widget):
@@ -133,6 +156,10 @@ class Lair(BoxLayout):
 
 
 class LairApp(App):
+    yaw, pitch, roll = NumericProperty(0), NumericProperty(0), NumericProperty(0)      # degrees
+    camera = ListProperty([0, 0])           # pixels left and right that a phone's camera takes
+    small = BooleanProperty(False)          # a phone: less room, so shorter buttons and a scrolling list
+    phone = BooleanProperty(platform == 'android')
     title = 'Tarsus Lair'; icon = str(HERE / 'icon.png')
     pilot = ObjectProperty(None, allownone=True)
     headline, detail, message, battery, action, action_text = StringProperty('Looking for the robot'), StringProperty(), StringProperty(), StringProperty(), StringProperty(), StringProperty()
@@ -144,12 +171,21 @@ class LairApp(App):
     def build(s):
         try: s.store = json.loads(s.file().read_text())
         except (OSError, ValueError): s.store = {}
-        s.router_text = s.fixed_router or s.store.get('router', ''); s.joining = s.store.get('join', True); Builder.load_file(str(HERE / 'screens.kv')); s.view = Lair()
+        s.router_text = s.fixed_router or s.store.get('router', ''); s.joining = s.store.get('join', True); Builder.load_file(str(HERE / 'screens.kv')); s.fit(); s.view = Lair(); Window.bind(size=s.fit)
         for e in ('on_key_down', 'on_key_up'): Window.bind(**{e: getattr(s, e.replace('on_', '_'))})
         Window.bind(focus=lambda _, on: None if on else s.look_away()); Clock.schedule_interval(s.refresh, 1 / 30); Clock.schedule_interval(s.see_links, 2); s.connect()
         if platform != 'android': Clock.schedule_once(lambda _: Window.add_widget(Splash()))        # a phone has already shown it while Python was loading
         return s.view
 
+    def fill_screen(s, *_):
+        """again after every return to the app, because Android brings its bars back"""
+        if platform != 'android': return
+        try: android.full_screen(mainthread(lambda left, right: setattr(s, 'camera', [left, right])))
+        except Exception as e: print('full screen:', e)
+
+    def on_start(s): s.fill_screen(); Clock.schedule_once(s.fill_screen, 2)          # the second time the camera's place is known
+    def on_resume(s): s.fill_screen(); Clock.schedule_once(s.fill_screen, 1)
+    def fit(s, *_): s.small = Window.height < dp(480)
     def file(s): return pathlib.Path(s.user_data_dir) / 'lair.json'
 
     # work that waits for the network stays off the screen's thread
@@ -160,26 +196,47 @@ class LairApp(App):
             then and Clock.schedule_once(lambda _: then(r))
         threading.Thread(target=go, daemon=True).start()
 
+    def on_main(s, work, wait=10):
+        """runs work on the app's main thread and waits for it. Android finds the app's own Java classes only from there"""
+        done, out = threading.Event(), []
+        def go(_):
+            try: out.append((True, work()))
+            except Exception as e: out.append((False, e))
+            done.set()
+        Clock.schedule_once(go)
+        if not done.wait(wait): raise TimeoutError('the app was busy')
+        ok, r = out[0]
+        if not ok: raise r
+        return r
+
+    def phone_router(s, partner, join, again):
+        """in Android's background service if that works, so that it survives a dark screen; else inside the app"""
+        try:
+            if again: s.on_main(android.stop_router); time.sleep(1)         # new settings need a new router
+            s.on_main(lambda: android.start_router(partner, join))
+            for wait in range(24):          # the service needs a moment to start
+                try: return ZenohLink(f'127.0.0.1:{s.port}'), 'This phone is a router'
+                except Exception: time.sleep(.5)
+            why = 'the service did not answer'
+        except Exception as e: why = str(e)
+        print('router service:', why); return own_router(partner, join, s.port), 'This phone is a router while the app is open'
+
     def connect(s):
         if s.trying: return
         s.trying = True; old, s.pilot, s.where = s.pilot, None, 'Starting the router'; s.links = ''; wanted, join = s.router_text.strip(), s.joining; again = old is not None
         def work():
             if old: old.close()
-            if platform == 'android': android.allow_multicast()
+            if platform == 'android':
+                try: s.on_main(android.allow_multicast)
+                except Exception as e: print('multicast:', e)          # the robot can still use the address
             domain = int(s.store.get('domain', 0)); partner = f'{wanted}:{PORT}' if wanted and ':' not in wanted else wanted
             if platform != 'android': return Pilot(own_router(partner, join, s.port), domain), 'This computer is a router'
-            if again: android.stop_router(); time.sleep(1)          # new settings need a new router
-            android.start_router(partner, join)
-            for wait in range(20):          # the service needs a moment to start
-                try: return Pilot(ZenohLink(f'127.0.0.1:{PORT}'), domain), 'This phone is a router'
-                except Exception:
-                    if wait == 19: raise
-                    time.sleep(.5)
+            link, where = s.phone_router(partner, join, again); return Pilot(link, domain), where
         def done(r):
             s.trying = False
             if r[0] and not s.leaving: s.pilot, s.where = r
             elif r[0]: r[0].close()
-            else: s.where = f'The router did not start. {r[1]}'
+            else: print('router:', r[1]); s.where = 'Could not start the connection. Press Connect on the Connection page to try again.'
         s.background(work, done)
 
     def see_links(s, _):
@@ -219,7 +276,7 @@ class LairApp(App):
             owner = 'ROS is driving. ' if st.owner == ROS else ''; why = f'{st.stop_reason[:1].upper()}{st.stop_reason[1:]}. ' if st.stop_reason else ''
             see = '' if not s.blocked else f'Something is {st.obstacle_distance * 100:.0f} cm ahead. ' if st.obstacle_distance == st.obstacle_distance else 'Cannot see ahead. '
             s.detail = (owner + why + see + (', '.join(faults).capitalize() + '. ' if faults else '') + (f'Tilted {tilt:.0f}°.' if tilt >= 2 else 'Level.')).strip()
-            robot.feet = p.feet
+            robot.feet = p.feet; s.yaw, s.pitch, s.roll = p.angles()
             if p.joints: robot.joints = p.joints
         s.emote = st.emote if s.connected else ''
         s.steer(); s.pictures(p)
@@ -253,12 +310,12 @@ class LairApp(App):
     def ask(s, what):
         p = s.pilot
         if not p: return
-        s.background(lambda: p.ask(what), lambda r: None if r[0] else s.say(f'{r[1][:1].upper()}{r[1][1:]}'))
+        s.background(lambda: p.ask(what), lambda r: None if r[0] else s.say(brief(r[1][:1].upper() + r[1][1:])))
 
     def play(s, title):
         """the same one again ends it"""
         p = s.pilot; name = EMOTES[title]
-        if p: s.background(lambda: p.emote('' if s.emote == name else name), lambda r: None if r[0] else s.say(f'{r[1][:1].upper()}{r[1][1:]}'))
+        if p: s.background(lambda: p.emote('' if s.emote == name else name), lambda r: None if r[0] else s.say(brief(r[1][:1].upper() + r[1][1:])))
 
     def stop_robot(s):
         """asks again until the robot confirms, for up to 3 s. The robot also stops by itself when it hears nothing"""
@@ -278,6 +335,9 @@ class LairApp(App):
 
     def set_gait(s, g): s.gait = g; s.pilot and s.pilot.pose(gait=g)
     def set_height(s, mm): s.pilot and s.pilot.pose(height=mm / 1000)
+    def lean(s): i = s.view.ids; s.pilot and s.pilot.pose(pitch=i.pitch.value, roll=i.roll.value)
+    def level(s): i = s.view.ids; i.pitch.value = i.roll.value = 0; s.lean()
+    def zero_yaw(s): s.pilot and s.pilot.zero_yaw()
 
     def open_settings_page(s, node):
         s.page = node; box = s.view.ids.settings; box.clear_widgets(); p = s.pilot

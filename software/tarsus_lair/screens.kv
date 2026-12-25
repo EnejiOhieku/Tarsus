@@ -29,7 +29,7 @@
 
 <Tab>:
     size_hint_x: None
-    width: self.texture_size[0] + dp(28)
+    width: self.texture_size[0] + (dp(20) if app.small else dp(28))
     fill: AMBER if app.page == self.page else SHELL
     color: DEEP if app.page == self.page else STEEL
 
@@ -116,8 +116,8 @@
 
 <Lair>:
     orientation: 'vertical'
-    padding: dp(10)
-    spacing: dp(10)
+    padding: [max(edge, hole) for edge, hole in zip([dp(6) if app.small else dp(10)] * 4, [app.camera[0], 0, app.camera[1], 0])]
+    spacing: dp(6) if app.small else dp(10)
     canvas.before:
         Color:
             rgba: DEEP
@@ -127,22 +127,26 @@
 
     BoxLayout:
         size_hint_y: None
-        height: dp(52)
-        spacing: dp(8)
+        height: dp(46) if app.small else dp(52)
+        spacing: dp(5) if app.small else dp(8)
         Tab:
             text: 'Drive'
             page: 'drive'
             on_release: app.page = 'drive'
         Tab:
+            text: 'Posture'
+            page: 'posture'
+            on_release: app.page = 'posture'
+        Tab:
             text: 'Emotes'
             page: 'emotes'
             on_release: app.page = 'emotes'
         Tab:
-            text: 'Robot settings'
+            text: 'Settings'
             page: 'tarsus'
             on_release: app.open_settings_page('tarsus')
         Tab:
-            text: 'Camera and depth'
+            text: 'Camera'
             page: 'tarsus_vision'
             on_release: app.open_settings_page('tarsus_vision')
         Tab:
@@ -150,7 +154,7 @@
             page: 'connection'
             on_release: app.open_settings_page('connection')
         Label:
-            text: app.message
+            text: '' if app.small else app.message
             color: AMBER
             font_size: '14sp'
             text_size: self.size
@@ -161,7 +165,7 @@
         Label:
             text: app.battery
             size_hint_x: None
-            width: dp(64)
+            width: dp(56) if app.small else dp(64)
             bold: True
             color: AMBER if app.low else STEEL
         Press:
@@ -172,7 +176,7 @@
             bold: True
             font_size: '20sp'
             size_hint_x: None
-            width: dp(170)
+            width: dp(130) if app.small else dp(170)
             on_press: app.stop_robot()
 
     FloatLayout:
@@ -187,7 +191,7 @@
                 spacing: dp(8)
                 Text:
                     text: app.headline
-                    font_size: '24sp'
+                    font_size: '19sp' if app.small else '24sp'
                     bold: True
                     color: (1, .45, .4, 1) if app.alarm else STEEL
                 Text:
@@ -195,11 +199,12 @@
                     color: AMBER if app.blocked or app.low else (.7, .75, .78, 1)
                 RobotView:
                     id: robot
+                    opacity: 1 if self.height > dp(60) else 0
                 Stick:
                     id: move
                     enabled: app.steering
                     size_hint_y: None
-                    height: min(dp(190), root.height * .36)
+                    height: min(dp(190), root.height * (.46 if app.small else .36))
             FloatLayout:
                 canvas.before:
                     Color:
@@ -238,44 +243,42 @@
                     bold: True
                     font_size: '17sp'
                     size_hint_y: None
-                    height: dp(54)
+                    height: dp(46) if app.small else dp(54)
                     on_release: app.ask(app.action)
-                Press:
-                    text: 'Switch servos off'
-                    disabled: app.action != 'stand' or app.headline != 'Seated'
-                    size_hint_y: None
-                    height: dp(42)
-                    on_release: app.ask('sit')
-                Text:
-                    text: 'Gait'
-                Spinner:
-                    text: app.gait
-                    values: list(__import__('pilot').GAITS)
-                    size_hint_y: None
-                    height: dp(42)
-                    background_normal: ''
-                    background_color: SHELL
-                    on_text: app.set_gait(self.text)
-                Text:
-                    text: 'Body height %d mm' % height.value
-                Slider:
-                    id: height
-                    min: 50
-                    max: 100
-                    value: 66
-                    size_hint_y: None
-                    height: dp(36)
-                    cursor_size: dp(26), dp(26)
-                    value_track: True
-                    value_track_color: AMBER
-                    on_touch_move: self.collide_point(*args[1].pos) and app.set_height(self.value)
-                    on_touch_up: self.collide_point(*args[1].pos) and app.set_height(self.value)
-                Press:
-                    text: 'Hide depth' if app.depth_on else 'Show depth'
-                    size_hint_y: None
-                    height: dp(42)
-                    on_release: app.depth_on = not app.depth_on
-                Widget:
+                ScrollView:
+                    id: options
+                    bar_width: dp(4)
+                    scroll_type: ['bars', 'content']
+                    bar_color: AMBER
+                    bar_inactive_color: STEEL
+                    BoxLayout:
+                        orientation: 'vertical'
+                        spacing: dp(8)
+                        padding: 0, 0, dp(10) if app.small else 0, 0
+                        size_hint_y: None
+                        height: self.minimum_height
+                        Press:
+                            text: 'Switch servos off'
+                            disabled: app.action != 'stand' or app.headline != 'Seated'
+                            size_hint_y: None
+                            height: 0 if app.small and self.disabled else dp(42)
+                            opacity: 1 if self.height else 0
+                            on_release: app.ask('sit')
+                        Text:
+                            text: 'Gait'
+                        Spinner:
+                            text: app.gait
+                            values: list(__import__('pilot').GAITS)
+                            size_hint_y: None
+                            height: dp(42)
+                            background_normal: ''
+                            background_color: SHELL
+                            on_text: app.set_gait(self.text)
+                        Press:
+                            text: 'Hide depth' if app.depth_on else 'Show depth'
+                            size_hint_y: None
+                            height: dp(42)
+                            on_release: app.depth_on = not app.depth_on
                 Text:
                     text: 'Turn'
                 Stick:
@@ -283,7 +286,7 @@
                     sideways_only: True
                     enabled: app.steering
                     size_hint_y: None
-                    height: dp(64)
+                    height: dp(60) if app.small else dp(64)
 
         BoxLayout:
             orientation: 'vertical'
@@ -301,6 +304,136 @@
                     height: self.minimum_height
                     padding: 0, 0, dp(16), 0
 
+        BoxLayout:
+            spacing: dp(16)
+            pos_hint: {'x': 0 if app.page == 'posture' else 5, 'y': 0}
+            BoxLayout:
+                orientation: 'vertical'
+                spacing: dp(6)
+                Horizon:
+                    yaw: app.yaw
+                    pitch: app.pitch
+                    roll: app.roll
+                    live: app.connected
+                BoxLayout:
+                    size_hint_y: None
+                    height: dp(50)
+                    Label:
+                        text: 'Yaw\n[b][size=%dsp]%s[/size][/b]' % (20, '%+.0f°' % app.yaw if app.connected else '–')
+                        markup: True
+                        halign: 'center'
+                        font_size: '13sp'
+                    Label:
+                        text: 'Pitch\n[b][size=%dsp]%s[/size][/b]' % (20, '%+.0f°' % app.pitch if app.connected else '–')
+                        markup: True
+                        halign: 'center'
+                        font_size: '13sp'
+                    Label:
+                        text: 'Roll\n[b][size=%dsp]%s[/size][/b]' % (20, '%+.0f°' % app.roll if app.connected else '–')
+                        markup: True
+                        halign: 'center'
+                        font_size: '13sp'
+            BoxLayout:
+                orientation: 'vertical'
+                spacing: dp(2) if app.small else dp(8)
+                BoxLayout:
+                    size_hint_y: None
+                    height: dp(30)
+                    Text:
+                        text: 'Body height'
+                        size_hint_y: 1
+                        height: dp(30)
+                        text_size: self.size
+                        valign: 'middle'
+                    Label:
+                        text: '%d mm' % height.value
+                        bold: True
+                        size_hint_x: None
+                        width: dp(80)
+                        text_size: self.size
+                        halign: 'right'
+                        valign: 'middle'
+                Slider:
+                    id: height
+                    min: 50
+                    max: 100
+                    value: 66
+                    size_hint_y: None
+                    height: dp(36)
+                    cursor_size: dp(26), dp(26)
+                    value_track: True
+                    value_track_color: AMBER
+                    on_value: app.set_height(self.value)
+                BoxLayout:
+                    size_hint_y: None
+                    height: dp(30)
+                    Text:
+                        text: 'Pitch, nose up'
+                        size_hint_y: 1
+                        height: dp(30)
+                        text_size: self.size
+                        valign: 'middle'
+                    Label:
+                        text: '%+d°' % round(pitch.value)
+                        bold: True
+                        size_hint_x: None
+                        width: dp(80)
+                        text_size: self.size
+                        halign: 'right'
+                        valign: 'middle'
+                Slider:
+                    id: pitch
+                    min: -15
+                    max: 15
+                    value: 0
+                    size_hint_y: None
+                    height: dp(36)
+                    cursor_size: dp(26), dp(26)
+                    value_track: True
+                    value_track_color: AMBER
+                    on_value: app.lean()
+                BoxLayout:
+                    size_hint_y: None
+                    height: dp(30)
+                    Text:
+                        text: 'Roll, right side down'
+                        size_hint_y: 1
+                        height: dp(30)
+                        text_size: self.size
+                        valign: 'middle'
+                    Label:
+                        text: '%+d°' % round(roll.value)
+                        bold: True
+                        size_hint_x: None
+                        width: dp(80)
+                        text_size: self.size
+                        halign: 'right'
+                        valign: 'middle'
+                Slider:
+                    id: roll
+                    min: -15
+                    max: 15
+                    value: 0
+                    size_hint_y: None
+                    height: dp(36)
+                    cursor_size: dp(26), dp(26)
+                    value_track: True
+                    value_track_color: AMBER
+                    on_value: app.lean()
+                BoxLayout:
+                    size_hint_y: None
+                    height: dp(42)
+                    spacing: dp(8)
+                    Press:
+                        text: 'Level'
+                        fill: AMBER
+                        color: DEEP
+                        bold: True
+                        on_release: app.level()
+                    Press:
+                        text: 'Zero yaw'
+                        on_release: app.zero_yaw()
+                Widget:
         BoxLayout:
             orientation: 'vertical'
             spacing: dp(12)
@@ -333,60 +466,82 @@
                 Emote:
                     text: 'Full dance'
 
-        BoxLayout:
-            orientation: 'vertical'
-            spacing: dp(12)
-            padding: 0, dp(6)
+        ScrollView:
             pos_hint: {'x': 0 if app.page == 'connection' else 5, 'y': 0}
-            Text:
-                text: app.where + ('. Linked with ' + app.links if app.links else '')
-                font_size: '20sp'
-                bold: True
-            Text:
-                text: 'The robot connects to this app, so no laptop is needed. If a laptop or another device on this Wi-Fi is a router too, they link up and share the robot. If the robot does not find the app, connect the robot by USB and type the router command from its README, or make this phone the Wi-Fi hotspot.'
+            bar_width: dp(6)
             BoxLayout:
+                orientation: 'vertical'
+                spacing: dp(12)
+                padding: 0, dp(6), dp(10), dp(6)
                 size_hint_y: None
-                height: dp(44)
-                Label:
-                    text: 'Link with other routers on this Wi-Fi'
-                    text_size: self.size
-                    valign: 'middle'
-                Switch:
-                    size_hint_x: None
-                    width: dp(140)
-                    active: app.joining
-                    on_active: self.active != app.joining and app.use_router(router.text, self.active)
-            Text:
-                text: 'Router on another network, or one that is not found by itself'
-            BoxLayout:
-                size_hint_y: None
-                height: dp(44)
-                spacing: dp(10)
-                TextInput:
-                    id: router
-                    text: app.router_text
-                    hint_text: 'For example 192.168.1.5:7447'
-                    multiline: False
-                    font_name: 'B612'
-                    background_normal: ''
-                    background_active: ''
-                    background_color: SHELL
-                    foreground_color: STEEL
-                    hint_text_color: .6, .66, .7, 1
-                    cursor_color: AMBER
-                    padding: dp(10), dp(12)
-                    on_text_validate: app.use_router(self.text)
-                Press:
-                    text: 'Connect'
-                    fill: AMBER
-                    color: DEEP
+                height: self.minimum_height
+                Text:
+                    text: app.where + ('. Linked with ' + app.links if app.links else '')
+                    font_size: '20sp'
                     bold: True
-                    size_hint_x: None
-                    width: dp(140)
-                    on_release: app.use_router(router.text)
-            Text:
-                text: 'Anyone on this Wi-Fi can drive the robot. Use a network with a password that only you know.'
-                color: AMBER
-            Text:
-                text: 'Keyboard: W A S D to walk, Q and E to turn, space to stop.'
-            Widget:
+                Text:
+                    text: 'The robot connects to this app, so no laptop is needed. If a laptop or another device on this Wi-Fi is a router too, they link up and share the robot. If the robot does not find the app, connect the robot by USB and type the router command from its README, or make this phone the Wi-Fi hotspot.'
+                BoxLayout:
+                    size_hint_y: None
+                    height: dp(44)
+                    Label:
+                        text: 'Link with other routers on this Wi-Fi'
+                        text_size: self.size
+                        valign: 'middle'
+                    Switch:
+                        size_hint_x: None
+                        width: dp(140)
+                        active: app.joining
+                        on_active: self.active != app.joining and app.use_router(router.text, self.active)
+                Text:
+                    text: 'Router on another network, or one that is not found by itself'
+                BoxLayout:
+                    size_hint_y: None
+                    height: dp(44)
+                    spacing: dp(10)
+                    TextInput:
+                        id: router
+                        text: app.router_text
+                        hint_text: 'For example 192.168.1.5:7447'
+                        multiline: False
+                        font_name: 'B612'
+                        background_normal: ''
+                        background_active: ''
+                        background_color: SHELL
+                        foreground_color: STEEL
+                        hint_text_color: .6, .66, .7, 1
+                        cursor_color: AMBER
+                        padding: dp(10), dp(12)
+                        on_text_validate: app.use_router(self.text)
+                    Press:
+                        text: 'Connect'
+                        fill: AMBER
+                        color: DEEP
+                        bold: True
+                        size_hint_x: None
+                        width: dp(140)
+                        on_release: app.use_router(router.text)
+                Text:
+                    text: 'Anyone on this Wi-Fi can drive the robot. Use a network with a password that only you know.'
+                    color: AMBER
+                Text:
+                    text: '' if app.phone else 'Keyboard: W A S D to walk, Q and E to turn, space to stop.'
+        Label:          # on a phone the bar has no room for a message, so it lies over the page. Touches go through it
+            id: toast
+            text: app.message if app.small else ''
+            opacity: 1 if self.text else 0
+            color: DEEP
+            bold: True
+            font_size: '15sp'
+            size_hint: .4, None
+            height: self.texture_size[1] + dp(12)
+            text_size: self.width - dp(20), None
+            halign: 'center'
+            pos_hint: {'center_x': .5, 'top': 1}
+            canvas.before:
+                Color:
+                    rgba: AMBER
+                RoundedRectangle:
+                    pos: self.pos
+                    size: self.size
+                    radius: [dp(6)]

@@ -2,7 +2,8 @@
 """A simulated Tarsus on the network. Teleop, Lair, RViz and your own nodes connect to it as to the real robot.
 
     ros2 launch tarsus_bringup tarsus.launch.py     a router, RViz and more; or start Lair, which can be the router
-    python3 robot.py                            boxes to walk up to; --world flat, --world room, --slope 5
+    python3 robot.py                            boxes to walk up to; --world flat, --world room, --slope 5, or rough ground:
+                                                hills, rough, stones, steps, slope, ditches, rubble (--level, --seed)
     python3 robot.py --view                     with a window
     python3 robot.py --volts 6.9                as if the battery were nearly empty
 
@@ -13,6 +14,7 @@ from core import C, Eyes, HERE, SimRobot, ffi
 sys.path.insert(0, str(HERE.parent / 'tarsus_lair'))
 from rosz import Node, ZenohLink, find_router
 
+ROUGH = ('hills', 'rough', 'stones', 'steps', 'slope', 'ditches', 'rubble')      # made by ../tarsus_rl/terrain.py
 TRIGGERS = ('arm', 'stand', 'sit', 'stop', 'clear_fault')
 PARAMS = ('ListParameters', 'GetParameters', 'GetParameterTypes', 'DescribeParameters', 'SetParameters', 'SetParametersAtomically')
 PARAM_NAMES = ('list_parameters', 'get_parameters', 'get_parameter_types', 'describe_parameters', 'set_parameters', 'set_parameters_atomically')
@@ -113,6 +115,11 @@ def run(sim, net, seconds=None, view=False):
     if window: window.close()
 
 
+def rough(kind, level, seed):
+    sys.path.insert(0, str(HERE.parent / 'tarsus_rl')); import numpy as np, terrain
+    sim = SimRobot(change=terrain.add_field); terrain.fill(sim.m, terrain.make(kind, level, np.random.default_rng(seed))); return sim
+
+
 def truth(sim, stop):
     """in the ROS convention, from the start: x forward, y left"""
     while not stop.wait(.2): x, y, _ = sim.position(); print(f'truth {y:.3f} {-x:.3f} {sim.heading():.3f}', flush=True)
@@ -121,10 +128,11 @@ def truth(sim, stop):
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('--router', help='ip:port of the Zenoh router. Default: this computer, else search the network'); p.add_argument('--domain', type=int, default=0, help='ROS_DOMAIN_ID')
-    p.add_argument('--world', default='obstacles', choices=('obstacles', 'flat', 'room')); p.add_argument('--slope', type=float, default=0, help='degrees, uphill ahead')
+    p.add_argument('--world', default='obstacles', choices=('obstacles', 'flat', 'room', *ROUGH)); p.add_argument('--slope', type=float, default=0, help='degrees, uphill ahead')
     p.add_argument('--volts', type=float, help='hold the battery at this voltage'); p.add_argument('--no-video', action='store_true', help='for slow computers'); p.add_argument('--view', action='store_true')
+    p.add_argument('--level', type=float, default=.8, help='how rough, 0 to 1.2'); p.add_argument('--seed', type=int, default=1, help='another one gives other rough ground')
     p.add_argument('--truth', action='store_true', help='print where the robot really is, five times a second, to judge odometry and SLAM')
-    a = p.parse_args(); sim = SimRobot(a.world, a.slope); sim.volts_forced = a.volts; router = a.router; net = None
+    a = p.parse_args(); sim = rough(a.world, a.level, a.seed) if a.world in ROUGH else SimRobot(a.world, a.slope); sim.volts_forced = a.volts; router = a.router; net = None
     while net is None:
         try: net = Networked(sim, router or '127.0.0.1:7447', a.domain)
         except Exception as e:

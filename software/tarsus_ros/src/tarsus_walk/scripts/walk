@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""Drives Tarsus over rough ground: you say where to go, the trained network picks speed, height, tilt, gait and step.
+
+in:  /walk/cmd_vel      Twist, what you want: send it like /cmd_vel, at 5 Hz or more
+     /depth/points      the point cloud, from tarsus_depth
+     /imu, /foot_loads, /tarsus/status
+out: /tarsus/body_command, 20 times a second, only while you send commands and ROS has control
+
+Arm and stand the robot as usual. Silence for 0.5 s, or silence from the IMU, status or feet, ends the output, and then the
+robot's own safety rules stop it. A missing point cloud does not: the network then walks by feel, more carefully if it learned to.
+Trained in simulation only.
+"""
+import math, pathlib, sys, time
+import numpy as np
+import rclpy
+from geometry_msgs.msg import Twist
+from rclpy.executors import ExternalShutdownException
+from rclpy.node import Node
+from rclpy.qos import QoSProfile, ReliabilityPolicy
+from sensor_msgs.msg import Imu, PointCloud2
+from tarsus_msgs.msg import BodyCommand, FootLoads, RobotStatus
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import brain
+
+NEWEST = QoSProfile(depth=1, reliability=ReliabilityPolicy.BEST_EFFORT)
+SILENCE = 0.5       # s
+
+
+def tilt(q):
+    """roll and pitch of a quaternion"""
+    return math.atan2(2 * (q.w * q.x + q.y * q.z), 1 - 2 * (q.x * q.x + q.y * q.y)), math.asin(max(-1, min(1, 2 * (q.w * q.y - q.z * q.x))))
+
+
+def xyz(m):
+    """N x 3 from a PointCloud2 of 32-bit floats, wherever its x, y and z are"""
+    at = {f.name: f.offset for f in m.fields}; raw = np.frombuffer(bytes(m.data), np.uint8).reshape(-1, m.point_step); p = np.concatenate([raw[:, at[k]:at[k] + 4] for k in 'xyz'], 1).copy().view(np.float32)
+    p = p[np.isfinite(p).all(1)]; return p[(p[:, 2] > .12) | (abs(p[:, 0]) < .1 * p[:, 2])]        # closer than 12 cm only the middle is not the robot's own legs
+
+
+class Walk(Node):
+    def __init__(s):
+        super().__init__('tarsus_walk'); s.declare_parameter('policy', str(pathlib.Path(__file__).resolve().parent / 'policy.npz')); s.walker = brain.Walker(brain.Policy(s.get_parameter('policy').value)); s.want, s.status, s.points, s.fields = (0., 0., 0.), None, None, None
+        s.heard = dict.fromkeys(('want', 'imu', 'feet', 'status', 'cloud'), -9.0); s.decided = 0.0; s.last_imu = None; s.pub = s.create_publisher(BodyCommand, 'tarsus/body_command', 1)
+        for t, name, f in ((Twist, 'walk/cmd_vel', s.on_want), (Imu, 'imu', s.on_imu), (FootLoads, 'foot_loads', s.on_feet), (RobotStatus, 'tarsus/status', s.on_status), (PointCloud2, 'depth/points', s.on_cloud)): s.create_subscription(t, name, f, NEWEST if name != 'imu' else 10)
+        s.create_timer(.05, s.tick)
+
+    def on_want(s, m):
+        w = (m.linear.x, m.linear.y, m.angular.z)
+        if all(map(math.isfinite, w)): s.want = w; s.heard['want'] = time.monotonic()
+    def on_imu(s, m):
+        now = time.monotonic(); dt = min(.1, now - s.last_imu) if s.last_imu else .02; s.last_imu = s.heard['imu'] = now; w, a = m.angular_velocity, m.linear_acceleration; s.walker.senses.imu(*tilt(m.orientation), [w.x, w.y, w.z], [a.x, a.y, a.z], dt)
+    def on_feet(s, m): s.heard['feet'] = time.monotonic(); s.walker.senses.loads(list(m.load))
+    def on_status(s, m):
+        if m.mode in (m.STANDING, m.WALKING) and (not s.status or s.status.mode not in (m.STANDING, m.WALKING)): s.walker.senses = brain.Senses()       # a new walk starts with an empty map
+        s.status = m; s.heard['status'] = time.monotonic(); s.walker.senses.status(m.vx, m.vy, m.wz, m.height)
+    def on_cloud(s, m): s.points = xyz(m); s.heard['cloud'] = time.monotonic()
+
+    def tick(s):
+        now = time.monotonic(); old = [k for k, t in s.heard.items() if now - t > SILENCE and k != 'cloud']; m = s.status
+        if old or m.owner != m.ROS or m.mode not in (m.STANDING, m.WALKING) or m.emote:
+            if old and 'want' not in old: s.get_logger().warning(f'nothing from: {", ".join(old)}', throttle_duration_sec=5)
+            s.fields = None; return
+        if now - s.heard['cloud'] > 1: s.get_logger().warning('no point cloud: walking by feel', throttle_duration_sec=10)
+        if s.fields is None or now - s.decided >= brain.PERIOD - .01:
+            if s.points is not None: s.walker.senses.cloud(s.points); s.points = None
+            s.fields = s.walker.decide(s.want); s.decided = now
+        f = s.fields; s.pub.publish(BodyCommand(**{k: v for k, v in f.items()}, phase=[math.nan] * 6))
+
+
+def main():
+    rclpy.init(); n = Walk()
+    try: rclpy.spin(n)
+    except (KeyboardInterrupt, ExternalShutdownException): pass
+
+
+if __name__ == '__main__': main()

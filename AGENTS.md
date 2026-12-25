@@ -19,7 +19,7 @@ Tarsus is an 18-DOF hexapod robot: CAD, a controller board, two firmwares on a s
 3. **SolidCraft 0.25.1 only.** Opening and saving a `.sc` file in another version can break it.
 4. **Check pins against the schematic** (`tarsus_main_board.kicad_sch`), not old notes. Notes and logs may describe parts that are no longer fitted: MPU-6050, BQ25886, XL4015, AMS1117, three USB-C ports.
 5. **Never present simulated or calculated values as measured.** Say which they are.
-6. **Say what works honestly.** The firmwares and the app pass software tests only: neither has run on the robot or a phone. Do not describe them as working on hardware, or a planned feature as finished.
+6. **Say what works honestly.** The firmwares and the app pass software tests only: neither has run on the robot. The app has been opened on a phone, but has not driven anything from there. Do not describe them as working on hardware, or a planned feature as finished.
 7. **Check `git status` before editing CAD or KiCad files.** Uncommitted changes may be someone's work in progress, and these files cannot be merged.
 8. **Update the docs in the same change** when you alter a pin, limit, command or file location.
 

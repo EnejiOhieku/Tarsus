@@ -26,8 +26,8 @@ WALL = 0.15                                 # m, half height
 SIZES = [(320, 240), (640, 480), (800, 600), (1024, 768)]
 
 
-def world(kind='flat', slope=0.0):
-    """flat; obstacles: four boxes; room: walls to map. slope in degrees, uphill to the front"""
+def world(kind='flat', slope=0.0, change=None):
+    """change(spec) may alter the world before it is built. flat; obstacles: four boxes; room: walls to map. slope in degrees, uphill to the front"""
     s = mujoco.MjSpec.from_file(str(HERE / 'tarsus.xml')); a = math.radians(slope) / 2
     s.geom('floor').quat = [math.cos(a), math.sin(a), 0, 0]
     if kind == 'obstacles':
@@ -35,6 +35,7 @@ def world(kind='flat', slope=0.0):
     elif kind == 'room':
         for i, ((x, y), (a_, b_)) in enumerate(ROOM): s.worldbody.add_geom(type=mujoco.mjtGeom.mjGEOM_BOX, pos=[x, y, WALL], size=[a_, b_, WALL], rgba=[*[(.80, .78, .72), (.55, .66, .72), (.72, .55, .45)][i % 3], 1], group=2)
     elif kind != 'flat': raise ValueError(kind)
+    if change: change(s)
     s.visual.global_.offwidth, s.visual.global_.offheight = SIZES[-1]
     return s.compile()
 
@@ -69,8 +70,8 @@ class Eyes:
 
 
 class SimRobot:
-    def __init__(s, kind='flat', slope=0.0, seed=0):
-        s.m, s.lock, s.rng, s.rng2 = world(kind, slope), threading.RLock(), np.random.default_rng(seed), np.random.default_rng(seed + 1)
+    def __init__(s, kind='flat', slope=0.0, seed=0, change=None):
+        s.m, s.lock, s.rng, s.rng2 = world(kind, slope, change), threading.RLock(), np.random.default_rng(seed), np.random.default_rng(seed + 1)
         s.d = mujoco.MjData(s.m); s.slope = math.radians(slope)
         # the two microcontrollers' settings, and their parameter tables
         s.main, s._b1, s.main_table = ffi.new('struct tc_main_config *'), ffi.new('struct tc_main_config *'), ffi.new('struct tc_param_table *')

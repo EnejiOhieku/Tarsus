@@ -1,4 +1,4 @@
-"""What only a phone needs. Not tested on a phone yet."""
+"""What only a phone needs. Call all of it from the app's main thread: from others Android does not find the app's own classes."""
 import json
 _lock = None
 SERVICE = 'com.enejiohieku.tarsus.tarsuslair.ServiceRouter'     # package.domain, package.name, and the service's name in buildozer.spec
@@ -7,6 +7,24 @@ SERVICE = 'com.enejiohieku.tarsus.tarsuslair.ServiceRouter'     # package.domain
 def _context():
     from jnius import autoclass
     return autoclass('org.kivy.android.PythonService').mService or autoclass('org.kivy.android.PythonActivity').mActivity
+
+
+def full_screen(then):
+    """hides the status and navigation bars, and uses the strip beside the camera too. A swipe from the edge shows the bars for a
+    moment. then(left, right): pixels to keep free of buttons because the camera is there"""
+    from android.runnable import run_on_ui_thread
+    from jnius import autoclass
+    window, sdk = autoclass('org.kivy.android.PythonActivity').mActivity.getWindow(), autoclass('android.os.Build$VERSION').SDK_INT
+    HIDE = 0x1706           # stable layout under both bars, both hidden, back to hidden after a swipe
+
+    @run_on_ui_thread
+    def hide():
+        if sdk >= 28: a = window.getAttributes(); a.layoutInDisplayCutoutMode = 1; window.setAttributes(a)      # 1: short edges, where the camera is
+        view = window.getDecorView(); view.setSystemUiVisibility(HIDE)
+        if sdk >= 28:
+            insets = view.getRootWindowInsets(); hole = insets.getDisplayCutout() if insets else None
+            if hole: then(hole.getSafeInsetLeft(), hole.getSafeInsetRight())
+    hide()
 
 
 def allow_multicast():

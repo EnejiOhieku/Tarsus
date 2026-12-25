@@ -74,6 +74,7 @@ export RMW_IMPLEMENTATION=rmw_zenoh_cpp                # in every terminal that 
 ros2 launch tarsus_bringup tarsus.launch.py            # router, model, depth, RViz
 ros2 launch tarsus_bringup slam.launch.py              # the same, and maps the room while you drive
 ros2 run tarsus_bringup teleop                         # drive
+ros2 launch tarsus_bringup tarsus.launch.py walk:=true # instead of the first: a network helps over rough ground, see tarsus_ros/README.md
 ```
 
 The messages must match the robot's exactly, so use ROS 2 **Lyrical**. Other releases may give some standard messages another type hash.
@@ -108,4 +109,4 @@ python3 main.py
 | Main firmware | Builds with Zephyr 4.4.2; tested with ROS 2 Lyrical as a Linux program | Flashing, and everything on the board |
 | ROS 2 | Workspace builds on ROS 2 Lyrical; launch files, depth, teleop, RViz and mapping work with the simulated robot | Mapping with real sensors; Jazzy and Humble |
 | Vision firmware | Builds with ESP-IDF 5.5.7; network half tested with ROS 2 as a Linux program | Fetching `esp32-camera` from Espressif's registry (its GitHub copy was used), flashing, and everything on the board |
-| App | Runs on Linux and drives the simulated robot; Android package builds | Running on a phone, Windows and macOS |
+| App | Runs on Linux and drives the simulated robot; opens on a phone | Driving from a phone, Windows and macOS |
