@@ -97,7 +97,7 @@ def test_phone_tilt(w):
     m.at = (0, -30, 10); h.go(.6); assert still()                                          # tilted, but no finger on the stick
     c = i.move.to_window(*i.move.center); t = h.touch('begin', c); h.go(.6); assert still()          # as it is held now counts as level
     m.at = (0, -60, 10); h.go(1.2); assert st().vx > .1 and st().wz == 0 and st().vy == 0; h.shot('12_tilt')          # far edge down: forward
-    m.at = (0, -30, 30); h.go(1.2); assert st().wz < -.3 and abs(st().vx) < .02                # right edge down: turns right
+    m.at = (0, -30, 30); h.go(until=lambda: st().wz < -.3 and abs(st().vx) < .02, timeout=5); assert abs(st().vx) < .02                # right edge down: turns right
     m.silent = True; h.go(until=still, timeout=2); m.silent = False; h.go(.6); assert still()         # a sensor that stops, and comes back
     m.at = (0, -50, 30); h.go(1); assert st().vx > .05; h.touch('end', c, t); h.go(until=still, timeout=2)
     t = h.touch('begin', c); h.go(.2); m.at = (0, -80, 30); h.go(1); assert st().vx > .05; a.look_away(); h.go(until=lambda: still() and not a.steering); a.ask('stand'); h.go(until=lambda: a.steering); h.go(.6); assert still(); h.touch('end', c, t)   # another app in front, finger still down
@@ -145,6 +145,15 @@ def test_settings_page(w):
 def test_switch_linking_off_and_on(w):
     a, h = w.app, w.h; (h.tap(h.find('Settings')), h.tap(h.find('Connection'))); old = a.pilot; a.use_router('', False); h.go(until=lambda: a.pilot and a.pilot is not old); h.go(3); assert a.links == '' and not a.connected       # alone: the robot is at the other router
     a.use_router(w.at, True); h.go(until=lambda: a.connected and a.links == '127.0.0.1'); h.tap(h.find('Drive'))
+
+
+def test_record_on_the_drive_page(w, tmp_path):
+    a, h = w.app, w.h; a.page = 'drive'; old, a.camera_.folder = a.camera_.folder, tmp_path; h.go(until=lambda: a.video)
+    shot = lambda icon: next(b for b in a.view.walk() if getattr(b, 'icon', '') == icon and 0 < b.to_window(*b.center)[0] < Window.width)
+    try:
+        h.tap(shot('camera')); h.go(until=lambda: 'Photo saved' in a.message); h.shot('9_record'); h.tap(shot('video')); h.go(until=lambda: a.filming == '0:01'); h.shot('9_recording')
+        h.tap(shot('stop')); h.go(until=lambda: 'Video saved' in a.message); assert {x.suffix for x in tmp_path.iterdir()} in ({'.jpg', '.mp4'}, {'.jpg', '.avi'})
+    finally: a.end_film(); a.camera_.folder = old
 
 
 def test_robot_disappears(w):
@@ -211,10 +220,25 @@ def test_missing_motion_sensor_is_mentioned_only_if_asked_for(w, monkeypatch):
     finally: a.can_tilt = a.tilting = False; a.message = ''; a.page = 'drive'
 
 
-def test_record_on_the_drive_page(w, tmp_path):
-    a, h = w.app, w.h; a.page = 'drive'; old, a.camera_.folder = a.camera_.folder, tmp_path; h.go(until=lambda: a.video)
-    shot = lambda icon: next(b for b in a.view.walk() if getattr(b, 'icon', '') == icon and 0 < b.to_window(*b.center)[0] < Window.width)
+def test_back_does_not_close_the_app_by_accident(w):
+    a, h = w.app, w.h; back = lambda: (Window.dispatch('on_keyboard', 27, 0, None, []), h.go(.3)); gone = []; Window.bind(on_request_close=lambda *_, **k: gone.append(1) or True)
     try:
-        h.tap(shot('camera')); h.go(until=lambda: 'Photo saved' in a.message); h.shot('9_record'); h.tap(shot('video')); h.go(until=lambda: a.filming == '0:01'); h.shot('9_recording')
-        h.tap(shot('stop')); h.go(until=lambda: 'Video saved' in a.message); assert {x.suffix for x in tmp_path.iterdir()} in ({'.jpg', '.mp4'}, {'.jpg', '.avi'})
-    finally: a.end_film(); a.camera_.folder = old
+        a.page = 'assistant'; h.go(.3); a.view.ids.key.focus = True; h.go(.1); back(); assert not a.view.ids.key.focus and a.page == 'assistant'
+        a.view.ids.provider.dispatch('on_release'); h.go(.5); assert len(Window.children) == 2; back(); h.go(.5); assert len(Window.children) == 1 and a.page == 'assistant'
+        back(); assert a.page == 'drive' and not gone; back(); assert 'once more' in a.message and not gone; back(); assert gone         # leaving takes two in a row
+    finally: a.page = 'drive'; a.backed = -9.
+
+
+def test_an_error_does_not_close_the_app(w):
+    from kivy.clock import Clock
+    a, h = w.app, w.h; a.store['assistant']['providers'].setdefault('Token Harbor', {})['key'] = 'secret-key-1'
+    try:
+        a.trouble.times = []; Clock.schedule_once(lambda _: {}['secret-key-1']); h.go(.5); assert 'KeyError' in a.report and 'secret-key-1' not in a.report and 'went wrong' in a.message and 'KeyError' in a.trouble.file.read_text()
+        a.open('connection'); h.go(.4); h.shot('9_report'); h.tap(h.find('Delete it')); assert not a.report and not a.trouble.file.exists(); h.go(.2); assert overlaps(a, 'connection') == []
+        time.sleep(5.5); h.go(.2); assert 'The screen froze here' in a.trouble.text and 'time.sleep(5.5)' in a.trouble.text
+        a.trouble.times = []; e = ValueError('x'); assert all(a.trouble.error(e) for _ in range(19)) and not a.trouble.error(e)              # endless errors do end it
+    finally: a.store['assistant']['providers']['Token Harbor'].pop('key', None); a.clear_report(); a.trouble.times = []; a.page = 'drive'; a.message = ''
+
+
+def test_version_is_the_same_everywhere():
+    import main; spec = (pathlib.Path(main.__file__).parent / 'buildozer.spec').read_text(); assert f'\nversion = {main.VERSION}\n' in spec

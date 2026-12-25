@@ -9,22 +9,19 @@ def _context():
     return autoclass('org.kivy.android.PythonService').mService or autoclass('org.kivy.android.PythonActivity').mActivity
 
 
-def full_screen(then):
-    """hides the status and navigation bars, and uses the strip beside the camera too. A swipe from the edge shows the bars for a
-    moment. then(left, right): pixels to keep free of buttons because the camera is there"""
-    from android.runnable import run_on_ui_thread
+def _screen():
+    """java/.../Screen.java: what must run on Android's own threads. No Python there, or Android closes the app when Python is busy"""
     from jnius import autoclass
-    window, sdk = autoclass('org.kivy.android.PythonActivity').mActivity.getWindow(), autoclass('android.os.Build$VERSION').SDK_INT
-    HIDE = 0x1706           # stable layout under both bars, both hidden, back to hidden after a swipe
+    return autoclass('com.enejiohieku.tarsus.Screen')
 
-    @run_on_ui_thread
-    def hide():
-        if sdk >= 28: a = window.getAttributes(); a.layoutInDisplayCutoutMode = 1; window.setAttributes(a)      # 1: short edges, where the camera is
-        view = window.getDecorView(); view.setSystemUiVisibility(HIDE)
-        if sdk >= 28:
-            insets = view.getRootWindowInsets(); hole = insets.getDisplayCutout() if insets else None
-            if hole: then(hole.getSafeInsetLeft(), hole.getSafeInsetRight())
-    hide()
+
+def full_screen():
+    """hides the status and navigation bars, uses the strip beside the camera too, and keeps swipes from the edges for the app"""
+    from jnius import autoclass
+    _screen().fill(autoclass('org.kivy.android.PythonActivity').mActivity)
+def camera_space():
+    """pixels to keep free of buttons at the left and right because the camera is there. Known a moment after full_screen"""
+    s = _screen(); return [s.left, s.right]
 
 
 def choose_file(then, most):
@@ -72,35 +69,23 @@ def stop_router():
 class Motion:
     """The phone's attitude, 50 times a second while started. Needs no permission"""
     def __init__(s):
-        from jnius import PythonJavaClass, autoclass, cast, java_method
+        from jnius import autoclass
         import tilt
-        s.newest, s.on = None, False; s.activity = autoclass('org.kivy.android.PythonActivity').mActivity
-        s.manager = cast('android.hardware.SensorManager', s.activity.getSystemService(autoclass('android.content.Context').SENSOR_SERVICE))
-        s.sensor = s.manager.getDefaultSensor(15); s.has_yaw = s.sensor is not None                  # game rotation vector: gyro and accelerometer, no compass, so magnets do not matter
-        if not s.sensor: s.sensor = s.manager.getDefaultSensor(9) or s.manager.getDefaultSensor(1)   # gravity, or the plain accelerometer
-        if not s.sensor: raise RuntimeError('no motion sensor')
+        s.activity = autoclass('org.kivy.android.PythonActivity').mActivity; s.screen = _screen(); s.tilt, s.on, kind = tilt, False, s.screen.motion(s.activity)
+        if not kind: raise RuntimeError('no motion sensor')
+        s.has_yaw = kind == 15; s.turned = 1
 
-        class Listener(PythonJavaClass):
-            __javainterfaces__ = ['android/hardware/SensorEventListener']
-
-            @java_method('(Landroid/hardware/SensorEvent;)V')
-            def onSensorChanged(_, event):
-                v = list(event.values); s.newest = time.monotonic(), tilt.from_quaternion(*v[:4]) if s.has_yaw else tilt.from_gravity(v[:3], s.right())
-
-            @java_method('(Landroid/hardware/Sensor;I)V')
-            def onAccuracyChanged(_, sensor, accuracy): pass
-        s.listener = Listener(); s.edge = tilt.RIGHT; s.turned = 1
-
-    def right(s): return s.edge[s.turned]
+    def right(s): return s.tilt.RIGHT[s.turned]
     def start(s):
         if s.on: return
-        s.turned = s.activity.getWindowManager().getDefaultDisplay().getRotation(); s.newest = None; s.on = bool(s.manager.registerListener(s.listener, s.sensor, 1))
+        s.turned = s.activity.getWindowManager().getDefaultDisplay().getRotation(); s.on = bool(s.screen.start())
         if not s.on: raise RuntimeError('the motion sensor did not start')
     def stop(s):
-        if s.on: s.manager.unregisterListener(s.listener); s.on = False
+        if s.on: s.screen.stop(); s.on = False
     def read(s):
         """the newest attitude, or None if there is no fresh one"""
-        n = s.newest; return n[1] if s.on and n and time.monotonic() - n[0] < .3 else None
+        v = s.screen.read() if s.on else None
+        return None if v is None else s.tilt.from_quaternion(*v[:4]) if s.has_yaw else s.tilt.from_gravity(v[:3], s.right())
 
 
 # photos and videos. Only Android's own classes, so any thread may call these
@@ -139,3 +124,35 @@ class Recorder:
     def close(s, seconds):
         try: s.drawn and s.r.stop()
         finally: s.r.release()
+
+
+# why Android closed the app
+WHY = {2: 'was ended by a signal', 3: 'Android needed the memory', 4: 'crashed in Java', 5: 'crashed in native code', 6: 'did not answer, so Android closed it', 7: 'could not start', 9: 'used too much', 12: 'something it needs ended'}
+
+def last_exits(since):
+    """[(time in s, title, details)] of the times the app ended badly after since. Android 11 and newer"""
+    import re
+    from jnius import autoclass, cast
+    if autoclass('android.os.Build$VERSION').SDK_INT < 30: return []
+    here = _context(); found = cast('android.app.ActivityManager', here.getSystemService('activity')).getHistoricalProcessExitReasons(None, 0, 8); out = []
+    for i in range(found.size()):
+        x = cast('android.app.ApplicationExitInfo', found.get(i)); at, why = x.getTimestamp() / 1000, x.getReason()
+        if at <= since or why not in WHY: continue
+        more = f'{x.getProcessName()}: {x.getDescription()} (status {x.getStatus()}, {x.getPss() // 1024} MB)'
+        try:
+            stream = x.getTraceInputStream()
+            if stream:
+                text = autoclass('java.util.Scanner')(stream, 'ISO-8859-1').useDelimiter('\\A').next(); stream.close()
+                if why == 6: text = '\n\n'.join(p[:1800] for p in text.split('\n\n') if p.startswith(('"main"', '"SDLThread"')))
+                else: text = '\n'.join(t for t in re.findall(r'[\x20-\x7e]{5,}', text)[:150])            # a native crash is not plain text: only its words
+                more += '\n' + text[:5000]
+        except Exception as e: more += f'\n(no trace: {e})'
+        out.append((at, f'The app {WHY[why]}' if ' ' in WHY[why] and not WHY[why].startswith('Android') else WHY[why], more))
+    return sorted(out)
+
+
+def share(title, text):
+    """Android's own list of places to send it to"""
+    from jnius import autoclass, cast
+    Intent, Text = autoclass('android.content.Intent'), autoclass('java.lang.String'); i = Intent('android.intent.action.SEND'); i.setType('text/plain'); i.putExtra('android.intent.extra.SUBJECT', Text(title)); i.putExtra('android.intent.extra.TEXT', Text(text))
+    autoclass('org.kivy.android.PythonActivity').mActivity.startActivity(Intent.createChooser(i, cast('java.lang.CharSequence', Text(title))))

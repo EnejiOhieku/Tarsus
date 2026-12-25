@@ -930,6 +930,29 @@
                                 width: dp(130)
                                 height: dp(44)
                                 on_release: app.use_router(router.text)
+                    Card:
+                        size_hint_y: None
+                        height: self.minimum_height if app.report else 0
+                        opacity: 1 if app.report else 0
+                        padding: [dp(16), dp(14)] if app.report else 0
+                        Heading:
+                            text: 'Something went wrong earlier' if app.report else ''
+                        Text:
+                            text: app.report[:400] + (' ...' if len(app.report) > 400 else '')
+                            color: DIM
+                            font_size: '12sp'
+                        BoxLayout:
+                            size_hint_y: None
+                            height: dp(44) if app.report else 0
+                            spacing: dp(8)
+                            Main:
+                                text: 'Share the report' if app.phone else 'Copy the report'
+                                disabled: not app.report
+                                on_release: app.share_report()
+                            Press:
+                                text: 'Delete it'
+                                disabled: not app.report
+                                on_release: app.clear_report()
                     Text:
                         text: 'Anyone on this Wi-Fi can drive the robot. Use a network with a password that only you know.'
                         color: AMBER

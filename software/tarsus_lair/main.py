@@ -7,6 +7,7 @@ import argparse, io, json, math, os, pathlib, sys, threading, time
 import numpy as np
 os.environ.setdefault('KIVY_NO_ARGS', '1')
 from kivy.app import App
+from kivy.base import ExceptionHandler, ExceptionManager
 from kivy.clock import Clock, mainthread
 from kivy.core.image import Image as CoreImage
 from kivy.core.text import Label as CoreLabel, LabelBase
@@ -26,12 +27,13 @@ from kivy.utils import platform
 from kivymd.app import MDApp
 from kivymd.uix.menu import MDDropdownMenu
 import android_parts as android
-import agent, footage, network, places, sight, splash, tilt
+import agent, footage, network, places, sight, splash, tilt, trouble
 from guide import Guide
 from pilot import BOOL, DOUBLE, DOUBLES, EMOTES, FAULTS, GAITS, INT, NAN, ROS, STRING, Pilot
 from rosz import PORT, ZenohLink, own_router
 
 HERE = pathlib.Path(__file__).resolve().parent
+VERSION = '0.9.3'           # the same as in buildozer.spec
 LabelBase.register('B612', str(HERE / 'fonts/B612-Regular.ttf'), fn_bold=str(HERE / 'fonts/B612-Bold.ttf'))
 HIPS = ((32, 53, 60), (55.5, 0, 0), (32, -53, -60), (-32, 53, 120), (-55.5, 0, 180), (-32, -53, -120))      # mm, degrees; rf rm rr lf lm lr
 BODY = (32, 66, 60, 0, 32, -66, -32, -66, -60, 0, -32, 66)
@@ -242,7 +244,14 @@ class Lair(BoxLayout):
         b = s.ids.stop; return b.on_touch_down(t) if b.collide_point(*t.pos) else super().on_touch_down(t)
 
 
+class Mishap(ExceptionHandler):
+    """without this, any error in a touch would close the app. The robot is told to stand still, and the error is kept for a report"""
+    def __init__(s, app): super().__init__(); s.app = app
+    def handle_exception(s, e): return ExceptionManager.PASS if isinstance(e, Exception) and s.app.mishap(e) else ExceptionManager.RAISE
+
+
 class LairApp(MDApp):
+    report = StringProperty()
     section = StringProperty('Drive'); filming = StringProperty(); saving = BooleanProperty(False); ai_adding = BooleanProperty(False)
     yaw, pitch, roll = NumericProperty(0), NumericProperty(0), NumericProperty(0)      # degrees
     smart = BooleanProperty(False); net_about, net_from, net_note, net_doing = StringProperty(), StringProperty(), StringProperty(), StringProperty(); net_busy = BooleanProperty(False); net_url = StringProperty()        # the walking network
@@ -258,12 +267,13 @@ class LairApp(MDApp):
     page = StringProperty('drive'); steering = BooleanProperty(False); connected = BooleanProperty(False); depth_on = BooleanProperty(True); blocked = BooleanProperty(False); low = BooleanProperty(False); alarm = BooleanProperty(False)
     video, depth = ObjectProperty(None, allownone=True), ObjectProperty(None, allownone=True); joining = BooleanProperty(True); links = StringProperty(); emote = StringProperty(); gait = StringProperty('robot setting'); router_text = StringProperty(); where = StringProperty()
 
-    def __init__(s, router='', port=PORT, **k): super().__init__(**k); s.auto = None; s.fixed_router, s.port = router, port; s.jobs = 0; s.seen_jpeg = s.seen_depth = 0; s.keys = set(); s.trying = s.leaving = False; s.said = 0; s.motion = s.grip = None; s.follow_turn = 0.0
+    def __init__(s, router='', port=PORT, **k): super().__init__(**k); s.auto = None; s.fixed_router, s.port = router, port; s.jobs = 0; s.seen_jpeg = s.seen_depth = 0; s.keys = set(); s.trying = s.leaving = False; s.said = 0; s.motion = s.grip = None; s.follow_turn = 0.0; s.backed = -9.
 
     def build(s):
         try: s.store = json.loads(s.file().read_text())
         except (OSError, ValueError): s.store = {}
         s.router_text = s.fixed_router or s.store.get('router', ''); s.joining = s.store.get('join', True); s.theme_cls.theme_style_switch_animation = False; s.theme_cls.theme_style, s.theme_cls.primary_palette = 'Dark', '#546E7A'; Builder.load_file(str(HERE / 'screens.kv')); s.net_url = s.store.get('weights_url', ''); s.load_weights(); s.guide = Guide(); s.camera_ = footage.Camera(phone=android if platform == 'android' else None); s.camera_.ended = lambda where: s.say(f'Video ended. {brief(where)}'); s.load_agent(); s.drawn = 0; s.fit(); s.view = Lair(); s.last = {}; [s.view.ids.places.add_widget(Place(text=n, symbol=i)) for n, (i, _) in SECTIONS.items()]; Window.bind(size=s.fit); s.bind(page=s.sense, tilting=s.sense)
+        Window.bind(on_keyboard=s.go_back); s.trouble = trouble.Trouble(s.file().parent, f'{VERSION}, {platform}'); s.report = s.trouble.text; s.catch = Mishap(s); ExceptionManager.add_handler(s.catch)
         for e in ('on_key_down', 'on_key_up'): Window.bind(**{e: getattr(s, e.replace('on_', '_'))})
         Window.bind(on_drop_file=lambda _, f, *a: s.fetch_weights(f.decode()) if s.page == 'network' else None); Window.bind(focus=lambda _, on: None if on else s.look_away()); Clock.schedule_interval(s.refresh, 1 / 30); Clock.schedule_interval(s.see_links, 2); s.connect()
         if platform != 'android': Clock.schedule_once(lambda _: Window.add_widget(Splash()))        # a phone has already shown it while Python was loading
@@ -276,14 +286,48 @@ class LairApp(MDApp):
     def open(s, page): s.open_settings_page(page) if page in SECTIONS['Settings'][1] else setattr(s, 'page', page)
     def open_section(s, name): s.open(s.last.get(name) or next(iter(SECTIONS[name][1])))
 
+    def mishap(s, e):
+        """True to go on"""
+        try:
+            if s.pilot: s.pilot.drive(); s.background(s.pilot.let_go)
+            s.keys.clear(); s.guide.cancel('Stopped by an error in the app')
+        except Exception as x: print('while stopping:', x)
+        ok = s.trouble.error(e, [p.get('key') for p in s.store.get('assistant', {}).get('providers', {}).values()]); s.report = s.trouble.text; s.say('Something went wrong. See Settings, Connection'); return ok
+    def look_back(s, *_):
+        """why did Android close it the last time?"""
+        since = s.store.get('looked_back', 0); s.store['looked_back'] = time.time()
+        try:
+            for at, title, more in android.last_exits(since): s.trouble.add(f'{title}, at {time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(at))}', more)
+            s.file().write_text(json.dumps(s.store))
+        except Exception as e: print('last exits:', e)
+        s.report = s.trouble.text
+    def share_report(s):
+        if platform == 'android': android.share('Tarsus Lair report', s.report)
+        else:
+            from kivy.core.clipboard import Clipboard
+            Clipboard.copy(s.report); s.say('Copied')
+    def clear_report(s): s.trouble.clear(); s.report = ''
+
+    def go_back(s, _, key, *a):
+        """Android's back button or gesture. By itself Kivy would leave the app at once; here only the second one in a row does"""
+        if key != 27: return False
+        field = next((w for w in s.view.walk() if isinstance(w, TextInput) and w.focus), None); menu = next((w for w in Window.children if hasattr(w, 'dismiss')), None)
+        if field: field.focus = False
+        elif menu: menu.dismiss()
+        elif s.page != 'drive': s.page = 'drive'
+        elif time.monotonic() - s.backed < 2.5: return False
+        else: s.backed = time.monotonic(); s.say('Go back once more to leave the app')
+        return True
+
     def fill_screen(s, *_):
         """again after every return to the app, because Android brings its bars back"""
         if platform != 'android': return
-        try: android.full_screen(mainthread(lambda left, right: setattr(s, 'camera', [left, right])))
+        def camera(_): s.camera = android.camera_space()
+        try: android.full_screen(); Clock.schedule_once(camera, .7)
         except Exception as e: print('full screen:', e)
 
-    def on_start(s): s.fill_screen(); Clock.schedule_once(s.fill_screen, 2)          # the second time the camera's place is known
-    def on_resume(s): s.sense(); s.fill_screen(); Clock.schedule_once(s.fill_screen, 1)
+    def on_start(s): platform == 'android' and Clock.schedule_once(s.look_back, 1); s.fill_screen(); Clock.schedule_once(s.fill_screen, 2)          # the second time the camera's place is known
+    def on_resume(s): s.trouble.beat(); s.sense(); s.fill_screen(); Clock.schedule_once(s.fill_screen, 1)
     def fit(s, *_): s.small = Window.height < dp(480)
     def file(s): return pathlib.Path(s.user_data_dir) / 'lair.json'
 
@@ -295,7 +339,7 @@ class LairApp(MDApp):
             then and Clock.schedule_once(lambda _: then(r))
         threading.Thread(target=go, daemon=True).start()
 
-    def on_main(s, work, wait=10):
+    def on_main(s, work, wait=60):
         """runs work on the app's main thread and waits for it. Android finds the app's own Java classes only from there"""
         done, out = threading.Event(), []
         def go(_):
@@ -361,7 +405,7 @@ class LairApp(MDApp):
         return '', ''
 
     def refresh(s, _):
-        p = s.pilot; st = p.status if p else None; s.connected = bool(p and p.connected); s.action, s.action_text = s.next_step(p); robot = s.view.ids.robot; robot.live = s.connected
+        s.trouble.beat(); p = s.pilot; st = p.status if p else None; s.connected = bool(p and p.connected); s.action, s.action_text = s.next_step(p); robot = s.view.ids.robot; robot.live = s.connected
         s.steering = bool(s.connected and p.in_control and p.mode in ('standing', 'walking') and not st.stop_reason)
         if s.message and time.monotonic() - s.said > 5: s.message = ''
         if not s.connected:
@@ -660,8 +704,8 @@ class LairApp(MDApp):
         if k: s.keys.add(k)
     def _key_up(s, _, code, *a): s.keys.discard(s._key(code, ''))
 
-    def on_pause(s): s.look_away(); s.end_film(); s.motion and s.motion.stop(); return True
-    def on_stop(s): s.leaving = True; s.end_guiding(); s.end_film(); s.guide.close(); s.motion and s.motion.stop(); s.pilot and s.pilot.close(); platform == 'android' and android.stop_router()
+    def on_pause(s): s.trouble.sleep(); s.look_away(); s.end_film(); s.motion and s.motion.stop(); return True
+    def on_stop(s): s.trouble.sleep(); ExceptionManager.remove_handler(s.catch); s.leaving = True; s.end_guiding(); s.end_film(); s.guide.close(); s.motion and s.motion.stop(); s.pilot and s.pilot.close(); platform == 'android' and android.stop_router()
 
 
 def main():
