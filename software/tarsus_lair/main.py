@@ -22,7 +22,7 @@ from kivy.uix.textinput import TextInput
 from kivy.uix.widget import Widget
 from kivy.utils import platform
 import android_parts as android
-import splash
+import splash, tilt
 from pilot import BOOL, DOUBLE, DOUBLES, EMOTES, FAULTS, GAITS, INT, NAN, ROS, STRING, Pilot
 from rosz import PORT, ZenohLink, own_router
 
@@ -82,15 +82,17 @@ class Horizon(Widget):
 class Stick(Widget):
     """Springs back when released. x and y are -1..1"""
     x_, y_ = NumericProperty(0), NumericProperty(0); sideways_only = BooleanProperty(False); enabled = BooleanProperty(False)
+    tilt = BooleanProperty(False); held = BooleanProperty(False)          # tilt: the finger only holds it, and the phone's tilt moves it
     def on_touch_down(s, t):
         if not s.enabled or not s.collide_point(*t.pos): return False
-        t.grab(s); s._to(t); return True
+        t.grab(s); s.held = True; s.tilt or s._to(t); return True
     def on_touch_move(s, t):
-        if t.grab_current is s: s._to(t); return True
+        if t.grab_current is s: s.tilt or s._to(t); return True
     def on_touch_up(s, t):
-        if t.grab_current is s: t.ungrab(s); s.x_ = s.y_ = 0; return True
-    def on_enabled(s, *_):
-        if not s.enabled: s.x_ = s.y_ = 0
+        if t.grab_current is s: t.ungrab(s); s.release(); return True
+    def release(s, *_): s.held = False; s.x_ = s.y_ = 0
+    def on_enabled(s, *_): s.enabled or s.release()
+    def on_tilt(s, *_): s.release()
     def reach(s): return max(1, (s.width if s.sideways_only else min(s.size)) / 2 - dp(30))
     def _to(s, t):
         x, y = (t.x - s.center_x) / s.reach(), 0 if s.sideways_only else (t.y - s.center_y) / s.reach(); r = max(1, math.hypot(x, y)); x, y = x / r, y / r
@@ -148,6 +150,17 @@ class Splash(Widget):
 
 
 class Press(ButtonBehavior, Label): fill = ListProperty([.216, .278, .310, 1])
+class Hold(Label):
+    """a button that counts only while a finger is on it"""
+    enabled, held = BooleanProperty(False), BooleanProperty(False)
+    def on_touch_down(s, t):
+        if not s.enabled or not s.collide_point(*t.pos): return False
+        t.grab(s); s.held = True; return True
+    def on_touch_up(s, t):
+        if t.grab_current is s: t.ungrab(s); s.held = False; return True
+    def on_enabled(s, *_): s.held = s.held and s.enabled
+
+
 class Tab(Press): page = StringProperty()
 class Lair(BoxLayout):
     def on_touch_down(s, t):
@@ -157,6 +170,8 @@ class Lair(BoxLayout):
 
 class LairApp(App):
     yaw, pitch, roll = NumericProperty(0), NumericProperty(0), NumericProperty(0)      # degrees
+    at_limit = BooleanProperty(False)       # the robot leans less than asked
+    can_tilt = BooleanProperty(platform == 'android'); tilting = BooleanProperty(False)       # the phone's own motion sensor; steering with it
     camera = ListProperty([0, 0])           # pixels left and right that a phone's camera takes
     small = BooleanProperty(False)          # a phone: less room, so shorter buttons and a scrolling list
     phone = BooleanProperty(platform == 'android')
@@ -166,12 +181,12 @@ class LairApp(App):
     page = StringProperty('drive'); steering = BooleanProperty(False); connected = BooleanProperty(False); depth_on = BooleanProperty(True); blocked = BooleanProperty(False); low = BooleanProperty(False); alarm = BooleanProperty(False)
     video, depth = ObjectProperty(None, allownone=True), ObjectProperty(None, allownone=True); joining = BooleanProperty(True); links = StringProperty(); emote = StringProperty(); gait = StringProperty('robot setting'); router_text = StringProperty(); where = StringProperty()
 
-    def __init__(s, router='', port=PORT, **k): super().__init__(**k); s.fixed_router, s.port = router, port; s.jobs = 0; s.seen_jpeg = s.seen_depth = 0; s.keys = set(); s.trying = s.leaving = False; s.said = 0
+    def __init__(s, router='', port=PORT, **k): super().__init__(**k); s.fixed_router, s.port = router, port; s.jobs = 0; s.seen_jpeg = s.seen_depth = 0; s.keys = set(); s.trying = s.leaving = False; s.said = 0; s.motion = s.grip = None; s.follow_turn = 0.0
 
     def build(s):
         try: s.store = json.loads(s.file().read_text())
         except (OSError, ValueError): s.store = {}
-        s.router_text = s.fixed_router or s.store.get('router', ''); s.joining = s.store.get('join', True); Builder.load_file(str(HERE / 'screens.kv')); s.fit(); s.view = Lair(); Window.bind(size=s.fit)
+        s.router_text = s.fixed_router or s.store.get('router', ''); s.joining = s.store.get('join', True); Builder.load_file(str(HERE / 'screens.kv')); s.fit(); s.view = Lair(); Window.bind(size=s.fit); s.bind(page=s.sense, tilting=s.sense)
         for e in ('on_key_down', 'on_key_up'): Window.bind(**{e: getattr(s, e.replace('on_', '_'))})
         Window.bind(focus=lambda _, on: None if on else s.look_away()); Clock.schedule_interval(s.refresh, 1 / 30); Clock.schedule_interval(s.see_links, 2); s.connect()
         if platform != 'android': Clock.schedule_once(lambda _: Window.add_widget(Splash()))        # a phone has already shown it while Python was loading
@@ -184,7 +199,7 @@ class LairApp(App):
         except Exception as e: print('full screen:', e)
 
     def on_start(s): s.fill_screen(); Clock.schedule_once(s.fill_screen, 2)          # the second time the camera's place is known
-    def on_resume(s): s.fill_screen(); Clock.schedule_once(s.fill_screen, 1)
+    def on_resume(s): s.sense(); s.fill_screen(); Clock.schedule_once(s.fill_screen, 1)
     def fit(s, *_): s.small = Window.height < dp(480)
     def file(s): return pathlib.Path(s.user_data_dir) / 'lair.json'
 
@@ -279,15 +294,47 @@ class LairApp(App):
             robot.feet = p.feet; s.yaw, s.pitch, s.roll = p.angles()
             if p.joints: robot.joints = p.joints
         s.emote = st.emote if s.connected else ''
-        s.steer(); s.pictures(p)
+        s.at_limit = bool(s.steering and p.mode == 'standing' and st.command_limited)
+        s.follow(p); s.steer(); s.pictures(p)
 
     def steer(s):
         if not s.pilot: return
         i = s.view.ids; down = lambda *k: any(x in s.keys for x in k); fwd, left = i.move.y_, -i.move.x_; turn = -i.turn.x_
         if s.steering and s.page == 'drive':
             fwd += down('w', 'up') - down('s', 'down'); left += down('a', 'left') - down('d', 'right'); turn += down('q') - down('e')
-        else: fwd = left = turn = 0
+            if i.move.tilt: turn, left = turn + left, 0          # the phone tilted to the side turns the robot
+        else: fwd = left = 0; turn = s.follow_turn if s.steering and s.page == 'posture' else 0
         n = max(1, math.hypot(fwd, left)); l = s.pilot.limits; s.pilot.drive(fwd / n * l['forward'], left / n * l['sideways'], max(-1, min(1, turn)) * l['turn'])
+
+    # the phone's motion. It counts only while a finger holds the stick or the button, from how the phone was held at that moment
+    def sense(s, *_):
+        """the sensor runs only where it is used"""
+        if not s.can_tilt: return
+        try:
+            if s.page == 'posture' or s.page == 'drive' and s.tilting:
+                if not s.motion: s.motion = android.Motion()
+                s.motion.start()
+            elif s.motion: s.motion.stop()
+        except Exception as e: print('motion:', e); s.tilting = s.can_tilt = False; s.say('This phone has no motion sensor the app can use')
+
+    def use_tilt(s, on):
+        s.tilting = on
+        if s.tilting: s.say('Hold the left stick, then tilt the phone to walk and turn')
+
+    def follow(s, p):
+        i = s.view.ids; s.follow_turn = 0.0; holder = i.move if s.page == 'drive' and s.tilting else i.mirror if s.page == 'posture' else None; now = s.motion.read() if s.motion and holder and holder.held and s.steering else None
+        if now is None:         # let go, or the sensor went silent: stand still. Holding on after that starts afresh
+            s.grip = None
+            if holder is i.move: i.move.x_ = i.move.y_ = 0
+            return
+        if not s.grip or s.grip[0] is not holder: s.grip = holder, now, i.pitch.value, i.roll.value, p.heading
+        _, start, pitch0, roll0, heading0 = s.grip; yaw, pitch, roll = tilt.moved(start, now, s.motion.right())
+        if holder is i.move: i.move.x_, i.move.y_ = tilt.stick(roll), tilt.stick(-pitch); return
+        i.pitch.value, i.roll.value = max(-15, min(15, pitch0 + pitch)), max(-15, min(15, roll0 + roll))
+        if s.motion.has_yaw and time.monotonic() - p.imu_seen < .3:         # turns until it has turned as far as the phone
+            off = math.remainder(math.radians(yaw) - (p.heading - heading0), 2 * math.pi); s.follow_turn = 0 if abs(off) < .05 else max(-1, min(1, 2.5 * off))
+
+    def let_go_of_tilt(s): s.view.ids.move.release(); s.view.ids.mirror.held = False; s.grip = None
 
     def pictures(s, p):
         if p and p.jpeg_n != s.seen_jpeg and p.jpeg:
@@ -330,7 +377,7 @@ class LairApp(App):
         s.background(work, lambda r: s.say('Stopped' if r[0] else f'No confirmation: {r[1]}'))
 
     def look_away(s):
-        s.keys.clear(); p = s.pilot
+        s.keys.clear(); s.let_go_of_tilt(); p = s.pilot
         if p and p.in_control and p.mode in ('standing', 'walking', 'rising') and p.status.stop_reason == '': s.background(p.let_go, lambda r: s.say('Stopped, because the app was not in front'))
 
     def set_gait(s, g): s.gait = g; s.pilot and s.pilot.pose(gait=g)
@@ -362,8 +409,8 @@ class LairApp(App):
         if k: s.keys.add(k)
     def _key_up(s, _, code, *a): s.keys.discard(s._key(code, ''))
 
-    def on_pause(s): s.look_away(); return True
-    def on_stop(s): s.leaving = True; s.pilot and s.pilot.close(); platform == 'android' and android.stop_router()
+    def on_pause(s): s.look_away(); s.motion and s.motion.stop(); return True
+    def on_stop(s): s.leaving = True; s.motion and s.motion.stop(); s.pilot and s.pilot.close(); platform == 'android' and android.stop_router()
 
 
 def main():

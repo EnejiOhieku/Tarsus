@@ -33,6 +33,17 @@
     fill: AMBER if app.page == self.page else SHELL
     color: DEEP if app.page == self.page else STEEL
 
+<Hold>:
+    font_size: '15sp'
+    color: DEEP if self.held else STEEL
+    canvas.before:
+        Color:
+            rgba: [*(AMBER if self.held else SHELL)[:3], 1 if self.enabled else .4]
+        RoundedRectangle:
+            pos: self.pos
+            size: self.size
+            radius: [dp(6)]
+
 <Emote@Press>:
     font_size: '18sp'
     disabled: not app.steering
@@ -53,6 +64,12 @@
         Ellipse:
             pos: self.center_x + self.x_ * self.reach() - dp(26), self.center_y + self.y_ * self.reach() - dp(26)
             size: dp(52), dp(52)
+    Label:
+        text: 'Hold' if root.tilt else ''
+        color: DEEP
+        bold: True
+        size: dp(52), dp(52)
+        pos: root.center_x + root.x_ * root.reach() - dp(26), root.center_y + root.y_ * root.reach() - dp(26)
 
 <Setting>:
     size_hint_y: None
@@ -202,6 +219,7 @@
                     opacity: 1 if self.height > dp(60) else 0
                 Stick:
                     id: move
+                    tilt: app.tilting
                     enabled: app.steering
                     size_hint_y: None
                     height: min(dp(190), root.height * (.46 if app.small else .36))
@@ -264,6 +282,15 @@
                             height: 0 if app.small and self.disabled else dp(42)
                             opacity: 1 if self.height else 0
                             on_release: app.ask('sit')
+                        Press:
+                            text: 'Steer with sticks' if app.tilting else 'Steer by tilting'
+                            fill: AMBER if app.tilting else SHELL
+                            color: DEEP if app.tilting else STEEL
+                            disabled: not app.can_tilt
+                            size_hint_y: None
+                            height: dp(42) if app.can_tilt else 0
+                            opacity: 1 if app.can_tilt else 0
+                            on_release: app.use_tilt(not app.tilting)
                         Text:
                             text: 'Gait'
                         Spinner:
@@ -433,6 +460,17 @@
                     Press:
                         text: 'Zero yaw'
                         on_release: app.zero_yaw()
+                    Hold:
+                        id: mirror
+                        text: 'Hold and tilt'
+                        enabled: app.steering and app.can_tilt
+                        size_hint_x: 1.2 if app.can_tilt else None
+                        width: 0
+                        opacity: 1 if app.can_tilt else 0
+                Text:
+                    id: reach
+                    text: 'This is as far as the legs reach. Another body height may allow more.' if app.at_limit else ''
+                    color: AMBER
                 Widget:
         BoxLayout:
             orientation: 'vertical'

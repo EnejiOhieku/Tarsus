@@ -394,3 +394,4 @@ Left to the builder: filter type, thread stack sizes, exact parameter defaults i
 - **Emotes were added** from the simulator's `emotes.py`: `/tarsus/emote` and `/tarsus/app/emote`, type `tarsus_msgs/Emote`, and `RobotStatus.emote`. They are fixed whole-body moves chosen by name, so the rule that nobody outside commands single joints still holds.
 - **A walking network was added:** `tarsus_rl` trains it, `tarsus_walk` runs it on the computer, not on the robot. It uses `/tarsus/body_command` like any other program, so the robot's software is unchanged.
 - **Lair was opened on a phone.** Its router service must be started from the app's main thread. A Posture page shows and sets yaw, pitch and roll.
+- **A lean the legs cannot reach is reduced**, as `command_limited` says. Before, the whole pose was ignored, which showed when a phone's tilt was sent to the robot at its usual height.

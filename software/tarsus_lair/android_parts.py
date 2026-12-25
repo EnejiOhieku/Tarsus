@@ -1,5 +1,5 @@
 """What only a phone needs. Call all of it from the app's main thread: from others Android does not find the app's own classes."""
-import json
+import json, time
 _lock = None
 SERVICE = 'com.enejiohieku.tarsus.tarsuslair.ServiceRouter'     # package.domain, package.name, and the service's name in buildozer.spec
 
@@ -45,3 +45,37 @@ def start_router(partner='', join=True):
 def stop_router():
     from jnius import autoclass
     autoclass(SERVICE).stop(autoclass('org.kivy.android.PythonActivity').mActivity)
+
+
+class Motion:
+    """The phone's attitude, 50 times a second while started. Needs no permission"""
+    def __init__(s):
+        from jnius import PythonJavaClass, autoclass, cast, java_method
+        import tilt
+        s.newest, s.on = None, False; s.activity = autoclass('org.kivy.android.PythonActivity').mActivity
+        s.manager = cast('android.hardware.SensorManager', s.activity.getSystemService(autoclass('android.content.Context').SENSOR_SERVICE))
+        s.sensor = s.manager.getDefaultSensor(15); s.has_yaw = s.sensor is not None                  # game rotation vector: gyro and accelerometer, no compass, so magnets do not matter
+        if not s.sensor: s.sensor = s.manager.getDefaultSensor(9) or s.manager.getDefaultSensor(1)   # gravity, or the plain accelerometer
+        if not s.sensor: raise RuntimeError('no motion sensor')
+
+        class Listener(PythonJavaClass):
+            __javainterfaces__ = ['android/hardware/SensorEventListener']
+
+            @java_method('(Landroid/hardware/SensorEvent;)V')
+            def onSensorChanged(_, event):
+                v = list(event.values); s.newest = time.monotonic(), tilt.from_quaternion(*v[:4]) if s.has_yaw else tilt.from_gravity(v[:3], s.right())
+
+            @java_method('(Landroid/hardware/Sensor;I)V')
+            def onAccuracyChanged(_, sensor, accuracy): pass
+        s.listener = Listener(); s.edge = tilt.RIGHT; s.turned = 1
+
+    def right(s): return s.edge[s.turned]
+    def start(s):
+        if s.on: return
+        s.turned = s.activity.getWindowManager().getDefaultDisplay().getRotation(); s.newest = None; s.on = bool(s.manager.registerListener(s.listener, s.sensor, 1))
+        if not s.on: raise RuntimeError('the motion sensor did not start')
+    def stop(s):
+        if s.on: s.manager.unregisterListener(s.listener); s.on = False
+    def read(s):
+        """the newest attitude, or None if there is no fresh one"""
+        n = s.newest; return n[1] if s.on and n and time.monotonic() - n[0] < .3 else None
