@@ -9,6 +9,7 @@ ROS 2 workspace for Tarsus.
 | `tarsus_depth` | Working | Raw depth to metres and a point cloud |
 | `tarsus_slam` | Works in simulation | Odometry, a level scan from the depth image, and settings for slam_toolbox |
 | `tarsus_walk` | Works in simulation | A trained network that picks speed, posture and gait for the ground ahead |
+| `tarsus_guide` | Works in simulation | Goes to goals, explores, finds things and follows people by itself, or told in words |
 | `tarsus_bringup` | Working | Launch files with router, model, depth, RViz and mapping; `teleop` for the keyboard |
 
 All of it was tested with the [simulated robot](../tarsus_sim/README.md#the-simulated-robot), never with the real one.
@@ -95,3 +96,18 @@ The build was checked on ROS 2 Lyrical.
 - Joints are named `joint_<segment>_<leg>`, for example `joint_coxa_rf`.
 - `tarsus.urdf`, `cad_properties.xacro` and `meshes/visual` are generated. Edit `tarsus.urdf.xacro` or the CAD, then follow [After a CAD change](../../docs/development.md#after-a-cad-change).
 - `meshes/collision` and a few files in `meshes/visual` come from the earlier prototype design. The current model does not use them.
+
+## Go by itself
+
+`tarsus_guide` runs the same code as the Go page of the [app](../tarsus_lair/README.md#go-by-itself), which also explains its limits. Use one of the two at a time.
+
+```bash
+pip install onnxruntime pillow
+ros2 launch tarsus_bringup guide.launch.py              # network:=true lets the trained network walk
+ros2 topic pub --once /guide/ask std_msgs/msg/String "data: find ball"
+```
+
+- Arm and stand the robot first. Then set a goal in RViz, or send `/guide/ask` one of: `explore`, `follow`, `find ball`, `go 1.2 0.5`, `home`, `around`, `new map`, `stop`.
+- Any other sentence goes to the assistant, if `TOKENHARBOR_API_KEY` is set. Answers arrive on `/guide/answer`.
+- It publishes `/guide/map`, `/guide/path` and `/guide/things`, in the frame `guide_map`. It makes this map itself, apart from slam_toolbox.
+- **Tested in simulation only.**

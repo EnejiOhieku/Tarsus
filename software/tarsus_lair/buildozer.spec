@@ -3,10 +3,10 @@ title = Tarsus Lair
 package.name = tarsuslair
 package.domain = com.enejiohieku.tarsus
 source.dir = .
-source.include_exts = py,png,kv,ttf,txt,npz
+source.include_exts = py,png,kv,ttf,txt,npz,onnx
 source.exclude_dirs = tests, tests_ros, p4a_recipes, bin
-version = 0.6.0
-requirements = python3,kivy==2.3.1,pyjnius,eclipse-zenoh,numpy,openssl,certifi
+version = 0.7.0
+requirements = python3,kivy==2.3.1,pyjnius,eclipse-zenoh,numpy,pillow,openssl,certifi
 icon.filename = %(source.dir)s/icon.png
 android.presplash_lottie = %(source.dir)s/splash.json
 android.presplash_color = #212B31
@@ -18,6 +18,8 @@ android.permissions = INTERNET, ACCESS_NETWORK_STATE, ACCESS_WIFI_STATE, CHANGE_
 android.minapi = 26
 android.api = 33
 android.archs = arm64-v8a
+# recognises things in the camera picture, see sight.py
+android.gradle_dependencies = com.microsoft.onnxruntime:onnxruntime-android:1.32.0
 # Rust packages need python-for-android's newer recipes, and rustup on this computer
 p4a.branch = develop
 p4a.local_recipes = ./p4a_recipes

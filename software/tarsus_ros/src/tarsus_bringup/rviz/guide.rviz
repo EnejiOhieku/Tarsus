@@ -1,0 +1,71 @@
+Panels:
+- Class: rviz_common/Displays
+  Name: Displays
+- Class: rviz_common/Views
+  Name: Views
+Visualization Manager:
+  Class: ''
+  Displays:
+  - Class: rviz_default_plugins/Map
+    Name: Map
+    Enabled: true
+    Alpha: 0.8
+    Color Scheme: map
+    Topic:
+      Value: /guide/map
+      Depth: 1
+      Durability Policy: Transient Local
+      Reliability Policy: Reliable
+  - Class: rviz_default_plugins/Path
+    Name: Way
+    Enabled: true
+    Color: 255; 122; 26
+    Topic:
+      Value: /guide/path
+      Depth: 1
+  - Class: rviz_default_plugins/MarkerArray
+    Name: Things
+    Enabled: true
+    Topic:
+      Value: /guide/things
+      Depth: 1
+  - Class: rviz_default_plugins/Axes
+    Name: Robot
+    Enabled: true
+    Reference Frame: guide_robot
+    Length: 0.25
+    Radius: 0.02
+  - Class: rviz_default_plugins/Image
+    Name: Camera
+    Enabled: true
+    Topic:
+      Value: /camera/image/compressed
+      Depth: 1
+      Reliability Policy: Best Effort
+  Enabled: true
+  Global Options:
+    Background Color: 48; 48; 48
+    Fixed Frame: guide_map
+    Frame Rate: 30
+  Name: root
+  Tools:
+  - Class: rviz_default_plugins/Interact
+  - Class: rviz_default_plugins/MoveCamera
+  - Class: rviz_default_plugins/SetGoal
+    Topic:
+      Value: /goal_pose
+  Views:
+    Current:
+      Class: rviz_default_plugins/Orbit
+      Name: Current View
+      Distance: 4.0
+      Pitch: 1.1
+      Yaw: 0.8
+      Focal Point:
+        X: 0
+        Y: 0
+        Z: 0
+  Value: true
+Window Geometry:
+  Height: 800
+  Width: 1200

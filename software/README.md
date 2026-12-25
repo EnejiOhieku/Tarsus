@@ -8,6 +8,6 @@
 | [`tarsus_rl`](tarsus_rl/README.md) | Trains a network to walk on rough ground | Works in simulation |
 | [`tarsus_firmware`](tarsus_firmware/README.md) | Main MCU, Zephyr | Complete in software, never run on hardware |
 | [`tarsus_vision_firmware`](tarsus_vision_firmware/README.md) | Vision MCU, ESP-IDF | Complete in software, never run on hardware |
-| [`tarsus_lair`](tarsus_lair/README.md) | Control app, Kivy | Works on a computer with the simulated robot, is its own router, opens on a phone but has not driven from one |
+| [`tarsus_lair`](tarsus_lair/README.md) | Control app, Kivy | Works on a computer with the simulated robot, goes by itself with camera and depth, is its own router, opens on a phone but has not driven from one |
 
 How they connect: [Architecture](../docs/architecture.md). How to install and run them: [Getting started](../docs/getting-started.md).

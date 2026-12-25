@@ -151,6 +151,10 @@
             page: 'drive'
             on_release: app.page = 'drive'
         Tab:
+            text: 'Go'
+            page: 'guide'
+            on_release: app.page = 'guide'
+        Tab:
             text: 'Posture'
             page: 'posture'
             on_release: app.page = 'posture'
@@ -602,6 +606,180 @@
                         size_hint_x: None
                         width: dp(140)
                         on_release: weights.text.strip() and app.fetch_weights(weights.text)
+                Widget:
+                    size_hint_y: None
+                    height: dp(8)
+                Label:
+                    text: 'Assistant'
+                    font_size: '20sp'
+                    bold: True
+                    text_size: self.size
+                    valign: 'middle'
+                    size_hint_y: None
+                    height: dp(40)
+                Text:
+                    text: 'On the Go page you can tell the robot in words what to do. A language model on the internet then picks from what the robot can do by itself. Each request costs money at the service, and it receives your words, what the robot recognised and, if you allow it, camera pictures.'
+                BoxLayout:
+                    size_hint_y: None
+                    height: dp(44)
+                    spacing: dp(8)
+                    TextInput:
+                        id: key
+                        password: True
+                        hint_text: 'A key is saved. Type a new one to change it' if app.has_key else 'Your key from Token Harbor'
+                        multiline: False
+                        font_name: 'B612'
+                        background_normal: ''
+                        background_active: ''
+                        background_color: SHELL
+                        foreground_color: STEEL
+                        hint_text_color: .6, .66, .7, 1
+                        cursor_color: AMBER
+                        padding: dp(10), dp(12)
+                        on_text_validate: app.set_agent(key=self.text); self.text = ''; app.try_agent()
+                    Press:
+                        text: 'Save and test'
+                        fill: AMBER
+                        color: DEEP
+                        bold: True
+                        size_hint_x: None
+                        width: dp(150)
+                        on_release: app.set_agent(key=key.text or None); key.text = ''; app.try_agent()
+                    Press:
+                        text: 'Delete key'
+                        disabled: not app.has_key
+                        size_hint_x: None
+                        width: dp(120)
+                        on_release: app.set_agent(key=''); setattr(app, 'ai_note', 'The key is deleted from this device.')
+                Text:
+                    text: app.ai_note
+                    color: AMBER
+                BoxLayout:
+                    size_hint_y: None
+                    height: dp(44)
+                    spacing: dp(8)
+                    TextInput:
+                        text: app.ai_model
+                        hint_text: 'Model'
+                        multiline: False
+                        font_name: 'B612'
+                        background_normal: ''
+                        background_active: ''
+                        background_color: SHELL
+                        foreground_color: STEEL
+                        hint_text_color: .6, .66, .7, 1
+                        cursor_color: AMBER
+                        padding: dp(10), dp(12)
+                        on_text_validate: app.set_agent(model=self.text)
+                        on_focus: self.focus or app.set_agent(model=self.text)
+                    Spinner:
+                        text: 'Choose'
+                        values: app.ai_models
+                        disabled: not app.ai_models
+                        size_hint_x: None
+                        width: dp(110)
+                        font_name: 'B612'
+                        background_normal: ''
+                        background_color: SHELL
+                        on_text: self.text != 'Choose' and (app.set_agent(model=self.text), setattr(self, 'text', 'Choose'))
+                    TextInput:
+                        text: app.ai_address
+                        hint_text: 'Address of the service'
+                        multiline: False
+                        font_name: 'B612'
+                        background_normal: ''
+                        background_active: ''
+                        background_color: SHELL
+                        foreground_color: STEEL
+                        hint_text_color: .6, .66, .7, 1
+                        cursor_color: AMBER
+                        padding: dp(10), dp(12)
+                        on_text_validate: app.set_agent(address=self.text)
+                        on_focus: self.focus or app.set_agent(address=self.text)
+                BoxLayout:
+                    size_hint_y: None
+                    height: dp(44)
+                    Label:
+                        text: 'Send camera pictures to the service'
+                        text_size: self.size
+                        valign: 'middle'
+                    Switch:
+                        size_hint_x: None
+                        width: dp(140)
+                        active: app.ai_pictures
+                        on_active: self.active != app.ai_pictures and app.set_agent(pictures=self.active)
+        BoxLayout:
+            orientation: 'vertical'
+            spacing: dp(6)
+            pos_hint: {'x': 0 if app.page == 'guide' else 5, 'y': 0}
+            BoxLayout:
+                spacing: dp(6)
+                Sight:
+                    id: sight
+                Chart:
+                    id: chart
+            Text:
+                text: app.guide_note
+                color: AMBER if app.guiding else STEEL
+            BoxLayout:
+                size_hint_y: None
+                height: dp(42)
+                spacing: dp(6)
+                Press:
+                    text: 'Explore'
+                    disabled: not app.steering
+                    on_release: app.guide_to('explore')
+                Press:
+                    text: 'Follow a person'
+                    disabled: not app.steering
+                    on_release: app.guide_to('follow')
+                Press:
+                    text: 'Come back'
+                    disabled: not app.steering
+                    on_release: app.guide_to('home')
+                Spinner:
+                    id: things
+                    text: 'Find'
+                    values: ['ball', 'person', 'chair', 'sofa', 'table', 'bed', 'tv', 'potted plant', 'bottle', 'cup', 'backpack', 'book', 'teddy bear', 'cat', 'dog']
+                    disabled: not app.steering
+                    font_name: 'B612'
+                    background_normal: ''
+                    background_color: SHELL
+                    on_text: self.text != 'Find' and (app.guide_to('find', self.text), setattr(self, 'text', 'Find'))
+                Press:
+                    text: 'New map'
+                    on_release: app.new_map()
+            Text:
+                text: app.chat
+                height: self.texture_size[1] if self.text else 0
+                color: .7, .75, .78, 1
+            BoxLayout:
+                size_hint_y: None
+                height: dp(42)
+                spacing: dp(6)
+                TextInput:
+                    id: words
+                    hint_text: 'Tell it in words: find the ball, then come back' if app.has_key else 'For the assistant, enter your key on the AI page'
+                    multiline: False
+                    font_name: 'B612'
+                    background_normal: ''
+                    background_active: ''
+                    background_color: SHELL
+                    foreground_color: STEEL
+                    hint_text_color: .6, .66, .7, 1
+                    cursor_color: AMBER
+                    padding: dp(10), dp(12)
+                    on_text_validate: app.tell(self.text); self.text = ''
+                Press:
+                    text: 'Wait' if app.thinking else 'Send'
+                    disabled: app.thinking
+                    fill: AMBER
+                    color: DEEP
+                    bold: True
+                    size_hint_x: None
+                    width: dp(110)
+                    on_release: app.tell(words.text); words.text = ''
+
         ScrollView:
             pos_hint: {'x': 0 if app.page == 'connection' else 5, 'y': 0}
             bar_width: dp(6)

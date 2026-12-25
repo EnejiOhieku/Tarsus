@@ -49,6 +49,7 @@ It takes several minutes and stops if DRC finds a violation. If a pin, connector
 | Walking network, `brain.py` | Copy `brain.py` and `policy.npz` to `software/tarsus_lair`, then `pytest software/tarsus_ros/src/tarsus_walk/test software/tarsus_lair/tests/test_network.py`, `pytest software/tarsus_rl/test_gpu.py` (needs `torch` and `mujoco-warp`), `evaluate.py` in `software/tarsus_rl`, and `software/tarsus_sim/test_ros_walk.py` in a sourced workspace | All pass, and no worse than the table in [its README](../software/tarsus_rl/README.md#results) |
 | Messages | `pytest software/tarsus_core/tests/ros software/tarsus_lair/tests_ros`, in a sourced workspace | All pass |
 | Simulated robot | `test_worlds.py`, and `test_ros_robot.py` and `test_ros_tools.py` in `software/tarsus_sim`, in a sourced workspace | All pass |
+| Going by itself, `guide.py`, `places.py`, `sight.py`, `agent.py` | `pytest software/tarsus_lair/tests/test_guide.py`, and `pytest software/tarsus_sim/test_ros_guide.py` in a sourced workspace (both need onnxruntime) | All pass |
 | App | `xvfb-run -a pytest software/tarsus_lair/tests` | All pass |
 | Live control, model or gait | `teleop.py --check` in `software/tarsus_sim` | `All checks passed` |
 | Board | `export_fab.sh` | 0 violations, 0 unconnected, 0 ERC errors |

@@ -176,7 +176,7 @@ def test_everything_fits_on_a_phone(w):
     a.where = 'Could not start the connection. Press Connect on the Connection page to try again.'; a.say(brief('JVM exception occurred: ' + 'java.lang.ClassNotFoundException: no such class on path ' * 6 + '\nmore')); bad = []
     a.can_tilt, a.motion, a.tilting = True, Phone(), True; a.view.ids.reach.text = 'This is as far as the legs reach. Another body height may allow more.'
     a.camera = [40, 0]      # the hole beside the screen, as on that phone
-    for page in ('drive', 'posture', 'network', 'emotes', 'tarsus', 'tarsus_vision', 'connection'): a.page = page; h.go(.3); h.shot('phone_' + page); bad += overlaps(a, page)
+    for page in ('drive', 'guide', 'posture', 'network', 'emotes', 'tarsus', 'tarsus_vision', 'connection'): a.page = page; h.go(.3); h.shot('phone_' + page); bad += overlaps(a, page)
     a.page = 'drive'; a.say('The robot must stand before it can do that.'); h.go(.3); h.shot('phone_message'); toast = a.view.ids.toast; assert toast.opacity == 1 and toast.is_shortened is False and toast.texture_size[0] <= toast.width and toast.top <= a.view.ids.stop.y; s = a.view.ids.move; assert toast.y > s.to_window(*s.pos)[1] + s.height
     stop = a.view.ids.stop; x, y = stop.to_window(*stop.pos); assert x >= 0 and x + stop.width <= Window.width and stop.width >= 120 and stop.height >= 44
     a.page = 'drive'; h.go(.2); assert min(a.view.ids.move.size) >= 100 and a.view.ids.move.to_window(*a.view.ids.move.pos)[0] >= 40; a.camera = [0, 0]; a.tilting = a.can_tilt = False; a.motion = None; Window.size = old; h.go(.3); assert not bad, bad

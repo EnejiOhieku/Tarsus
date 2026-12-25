@@ -1,0 +1,191 @@
+"""Where the robot is, what is around it, and how to get somewhere. Only numpy, no user interface. The app and the ROS node
+tarsus_guide run this same file.
+
+Frames as in ROS: +X forward, +Y left, metres and radians, from where the robot was when the map began.
+Position comes from the speed the robot was told and its gyro, then from matching what the depth sensor sees with the map.
+Nothing here measures distance walked: the servos give no feedback.
+"""
+import heapq, math
+import numpy as np
+
+CELL, SIDE = .05, 240               # m, cells: a map of 12 x 12 m, begun in the middle
+LENS = (.0546, 0., .0072)           # m, the depth sensor in the robot, from tarsus.urdf.xacro
+FOV = math.radians(70), math.radians(60)
+RAYS, HALF = 90, math.radians(35)
+LOW, HIGH = .04, .18                # m above the floor: lower is stepped over, higher is walked under
+DROP = -.05                         # m: floor this much lower is a hole or stairs
+FAR = 2.0                           # m, what is seen farther away is not used
+MOVED = .10                         # how much better a shifted position must fit before it is believed
+BODY, ROOM = .17, .32               # m from the middle: nothing may be closer; closer than this costs extra
+HIT, MISS, MOST = .9, -.35, 3.5     # how fast a cell turns into wall or floor, and how sure it can get
+
+
+def wrap(a): return math.remainder(a, 2 * math.pi)
+def ahead(pose, x, y): c, s = math.cos(pose[2]), math.sin(pose[2]); return pose[0] + c * x - s * y, pose[1] + s * x + c * y
+def behind(pose, x, y): c, s = math.cos(pose[2]), math.sin(pose[2]); x, y = x - pose[0], y - pose[1]; return c * x + s * y, -s * x + c * y
+
+
+def leaned(roll, pitch):
+    a, b, c, d = math.cos(roll), math.sin(roll), math.cos(pitch), math.sin(pitch); return np.array([[c, d * b, d * a], [0, a, -b], [-d, c * b, c * a]])
+
+
+def points(rows, cols, raw, unit_mm, roll, pitch, height):
+    """the robot's depth bytes as N x 3: from under the middle of the robot, level, with the height above the floor"""
+    a = np.frombuffer(raw, np.uint8).reshape(rows, cols); v, u = np.nonzero((a > 0) & (a < 255)); z = a[v, u] * (unit_mm / 1000.)
+    x, y = (u - (cols - 1) / 2) / (cols / 2) * math.tan(FOV[0] / 2), (v - (rows - 1) / 2) / (rows / 2) * math.tan(FOV[1] / 2); own = (z < .12) & (abs(x) > .1)         # up close, only the middle is not its own legs
+    p = np.stack([z, -x * z, -y * z], 1)[~own] + LENS; return p @ leaned(roll, pitch).T + [0, 0, height]
+
+
+class Track:
+    """x, y, yaw from the speeds the robot reports and the gyro. Its drift is learned while the robot stands still"""
+    def __init__(s): s.x = s.y = s.yaw = s.bias = s.still = 0.; s.v = (0., 0., 0.); s.last = None
+    def gyro(s, t, z):
+        dt = t - s.last if s.last is not None else 0; s.last = t
+        if not 0 < dt < .5: return              # lost messages: no guess
+        if s.v == (0, 0, 0):
+            s.still += dt
+            if s.still > 1 and abs(z) < .1: s.bias += (z - s.bias) * min(1, dt / 3)
+            return
+        s.still = 0.; w = z - s.bias; m = s.yaw + w * dt / 2; vx, vy, _ = s.v
+        s.x += (vx * math.cos(m) - vy * math.sin(m)) * dt; s.y += (vx * math.sin(m) + vy * math.cos(m)) * dt; s.yaw = wrap(s.yaw + w * dt)
+    @property
+    def pose(s): return s.x, s.y, s.yaw
+
+
+def spread(a, r):
+    """a grown by r cells in every direction"""
+    out = a.copy(); n = a.shape[0]
+    for i in range(-r, r + 1):
+        w = int(math.sqrt(r * r - i * i))
+        for j in range(-w, w + 1): out[max(0, i):n + min(0, i), max(0, j):n + min(0, j)] |= a[max(0, -i):n + min(0, -i), max(0, -j):n + min(0, -j)]
+    return out
+
+
+class Map:
+    def __init__(s): s.sure = np.zeros((SIDE, SIDE), np.float32); s.fix = (0., 0., 0.); s.sweeps = 0; s.ranges = np.full(RAYS, np.nan); s.clear = np.zeros(RAYS)          # sure[x, y]: above 0 is an obstacle, below 0 floor; fix takes Track's pose onto the map
+    wall = property(lambda s: s.sure > .5)
+    floor = property(lambda s: s.sure < -.3)
+    @staticmethod
+    def cell(x, y): return math.floor(x / CELL) + SIDE // 2, math.floor(y / CELL) + SIDE // 2
+    @staticmethod
+    def middle(i, j): return (i - SIDE // 2 + .5) * CELL, (j - SIDE // 2 + .5) * CELL
+    def pose(s, track): x, y = ahead(s.fix, track[0], track[1]); return x, y, wrap(s.fix[2] + track[2])
+
+    @staticmethod
+    def rays(p):
+        """nearest obstacle in each of RAYS directions, right to left, or NaN; and how far the floor is seen"""
+        r, a = np.hypot(p[:, 0], p[:, 1]), np.arctan2(p[:, 1], p[:, 0]); i = np.rint((a + HALF) / (2 * HALF) * (RAYS - 1)).astype(int); ok = (i >= 0) & (i < RAYS) & (r < FAR); r, i, z = r[ok], i[ok], p[ok, 2]
+        hit = (z > LOW) & (z < HIGH); near = np.full(RAYS, np.nan); far = np.zeros(RAYS)
+        for k in np.unique(i[hit]):
+            d = np.sort(r[hit & (i == k)]); d = d[d < d[0] * 1.08 + .02]
+            if len(d) > 1: near[k] = np.median(d)           # one lonely pixel is noise
+        flat = (z < LOW) & (z >= DROP); np.maximum.at(far, i[flat], r[flat]); low = z < DROP
+        for k in np.unique(i[low]):             # the danger is the edge, where the floor ends, not the lower floor behind it
+            if (low & (i == k)).sum() > 1: edge = r[flat & (i == k) & (r < r[low & (i == k)].min())]; near[k] = np.fmin(near[k], edge.max() if len(edge) else .15)
+        return near, np.where(np.isfinite(near), near - CELL, far)
+
+    def see(s, p, track):
+        """one depth picture, taken at Track's pose"""
+        near, clear = s.ranges, s.clear = s.rays(p); angle = np.linspace(-HALF, HALF, RAYS); at = s.pose(track); hit = np.isfinite(near)
+        if hit.sum() > 15 and s.sweeps > 10: at = s._match(near[hit], angle[hit], at, track)
+        s.sweeps += 1; change = np.zeros_like(s.sure); d = np.arange(.12, FAR, CELL * .8)[:, None]; a = at[2] + angle; i, j = (np.floor((c + d * f) / CELL).astype(int) + SIDE // 2 for c, f in ((at[0], np.cos(a)), (at[1], np.sin(a))))
+        ok = (d < clear) & (i >= 0) & (i < SIDE) & (j >= 0) & (j < SIDE); change[i[ok], j[ok]] = MISS
+        i, j = (np.floor((c + near[hit] * f) / CELL).astype(int) + SIDE // 2 for c, f in ((at[0], np.cos(a[hit])), (at[1], np.sin(a[hit])))); ok = (i >= 0) & (i < SIDE) & (j >= 0) & (j < SIDE); change[i[ok], j[ok]] = HIT
+        s.sure = np.clip(s.sure + change, -MOST, MOST); s.stand(at); return at
+
+    def stand(s, at):
+        """where the robot is there is floor"""
+        i, j = s.cell(*at[:2]); r = 3
+        if r <= i < SIDE - r and r <= j < SIDE - r: q = s.sure[i - r:i + r + 1, j - r:j + r + 1]; q[q == 0] = -1
+
+    def _match(s, r, a, at, track):
+        """tries small shifts and turns, and keeps the one where the walls lie best on those of the map"""
+        w = np.clip(s.sure, 0, 2); w = (w + .6 * (np.roll(w, 1, 0) + np.roll(w, -1, 0) + np.roll(w, 1, 1) + np.roll(w, -1, 1))) / 3.4
+        t = np.arange(-4, 5) * .012; m = np.arange(-3, 4) * .02; T, X, Y = np.meshgrid(t, m, m, indexing='ij'); T, X, Y = T.ravel(), X.ravel(), Y.ravel(); b = at[2] + T[:, None] + a
+        x, y = ((c + D[:, None] + r * f(b)) / CELL + SIDE // 2 - .5 for c, D, f in ((at[0], X, np.cos), (at[1], Y, np.sin))); i, j = np.floor(x).astype(int), np.floor(y).astype(int); fx, fy = x - i, y - j; i, j = np.clip(i, 0, SIDE - 2), np.clip(j, 0, SIDE - 2)
+        v = (w[i, j] * (1 - fx) * (1 - fy) + w[i + 1, j] * fx * (1 - fy) + w[i, j + 1] * (1 - fx) * fy + w[i + 1, j + 1] * fx * fy).mean(1); v = v - MOVED * (np.hypot(X, Y) / .06 + abs(T) / .05); best = int(v.argmax())
+        if v[best] < .25: return at                 # nothing it knows
+        k = .4; new = at[0] + k * X[best], at[1] + k * Y[best], wrap(at[2] + k * T[best]); f = wrap(new[2] - track[2]); c, q = math.cos(f), math.sin(f); s.fix = new[0] - c * track[0] + q * track[1], new[1] - q * track[0] - c * track[1], f; return new
+
+    def bump(s, at, d):
+        """the robot itself refused to walk on: remember what is there"""
+        for y in (-.05, 0, .05): i, j = s.cell(*ahead(at, d, y)); 0 <= i < SIDE and 0 <= j < SIDE and s.sure.__setitem__((i, j), MOST)
+
+    def costs(s, at, unknown=3.):
+        """what each cell costs to cross; inf is not possible"""
+        wall = s.wall; c = np.where(s.floor, 1., unknown); c[spread(wall, round(ROOM / CELL))] += 4; tight = spread(wall, round(BODY / CELL)); i, j = s.cell(*at[:2]); I, J = np.ogrid[:SIDE, :SIDE]
+        c[tight] = np.inf; near = (I - i) ** 2 + (J - j) ** 2 <= (.25 / CELL) ** 2; c[near & tight & ~wall] = 12; c[[0, -1]] = c[:, [0, -1]] = np.inf; return c     # already too close to something: it may walk out
+
+    def reach(s, at, goal=None, unknown=3.):
+        """distances from the robot to every cell, and where each was reached from. Stops early at the goal cell"""
+        i, j = s.cell(*at[:2])
+        if not (0 < i < SIDE - 1 and 0 < j < SIDE - 1): return None, None
+        c = s.costs(at, unknown); known = np.argwhere(s.sure != 0); lo, hi = (known.min(0), known.max(0)) if len(known) else ((i, j), (i, j)); m = 12; box = [min(lo[0], i), hi[0], min(lo[1], j), hi[1]]
+        if goal: box = [min(box[0], goal[0]), max(box[1], goal[0]), min(box[2], goal[1]), max(box[3], goal[1])]
+        mask = np.ones_like(c, bool); mask[max(0, box[0] - m):box[1] + m, max(0, box[2] - m):box[3] + m] = False; c[mask] = np.inf; c = c.ravel().tolist(); start = i * SIDE + j; end = goal[0] * SIDE + goal[1] if goal else -1
+        dist, came = [math.inf] * (SIDE * SIDE), [-1] * (SIDE * SIDE); dist[start] = 0.; heap = [(0., start)]; around = [(n * SIDE + k, CELL * math.hypot(n, k) / 2) for n in (-1, 0, 1) for k in (-1, 0, 1) if n or k]; c[start] = min(c[start], 12)
+        while heap:
+            d, n = heapq.heappop(heap)
+            if d > dist[n]: continue
+            if n == end: break
+            for step, l in around:
+                k = n + step; e = d + l * (c[n] + c[k])
+                if e < dist[k]: dist[k] = e; came[k] = n; heapq.heappush(heap, (e, k))
+        return np.array(dist).reshape(SIDE, SIDE), came
+
+    def path(s, at, x, y, slack=.35):
+        """points from the robot to x, y, or to the nearest place within slack that can be reached; None if there is no way"""
+        g = s.cell(x, y)
+        if not (0 < g[0] < SIDE - 1 and 0 < g[1] < SIDE - 1): return None
+        dist, came = s.reach(at, g)
+        if dist is None: return None
+        if not np.isfinite(dist[g]):
+            I, J = np.ogrid[:SIDE, :SIDE]; off = np.hypot(I - g[0], J - g[1]) * CELL; off[~np.isfinite(dist)] = np.inf; g = np.unravel_index(off.argmin(), off.shape)
+            if off[g] > slack: return None
+        return s.trail(came, g)
+
+    def trail(s, came, g):
+        n, out = int(g[0]) * SIDE + int(g[1]), []
+        while n >= 0: out.append(s.middle(n // SIDE, n % SIDE)); n = came[n]
+        return out[::-1]
+
+    def blocked(s, path):
+        """something new stands on the path"""
+        t = spread(s.wall, round(BODY / CELL) - 1); return any(t[s.cell(*p)] for p in path[4:])
+
+    def unseen(s, path, at):
+        """the first point of the path just ahead whose floor was never seen, or None. From there on it could be stairs or glass"""
+        for x, y in path:
+            a, b = behind(at, x, y)
+            if .15 < math.hypot(a, b) < .36 and a > 0 and s.sure[s.cell(x, y)] == 0: return x, y
+
+    def edges(s, at, skip=()):
+        """where known floor ends in the unknown, nearest and largest first: (cost, x, y, path)"""
+        dist, came = s.reach(at, unknown=np.inf)
+        if dist is None: return []
+        new = s.sure == 0; beside = np.zeros_like(new); beside[1:] |= new[:-1]; beside[:-1] |= new[1:]; beside[:, 1:] |= new[:, :-1]; beside[:, :-1] |= new[:, 1:]; edge = s.floor & beside; left = set(map(tuple, np.argwhere(edge))); out = []
+        while left:
+            group, todo = [], [left.pop()]
+            while todo:
+                c = todo.pop(); group.append(c)
+                for n in (-1, 0, 1):
+                    for k in (-1, 0, 1):
+                        q = c[0] + n, c[1] + k
+                        if q in left: left.remove(q); todo.append(q)
+            if len(group) < 5: continue
+            c = np.array(group); mid = c.mean(0); x, y = s.middle(*c[np.hypot(*(c - mid).T).argmin()])
+            if any(math.hypot(x - a, y - b) < .3 for a, b in skip): continue
+            i, j = s.cell(x, y); r = 7; part = dist[max(0, i - r):i + r + 1, max(0, j - r):j + r + 1]             # near enough to look at it
+            if part.size == 0 or not np.isfinite(part).any(): continue
+            k = np.unravel_index(part.argmin(), part.shape); g = max(0, i - r) + k[0], max(0, j - r) + k[1]; out.append((float(dist[g]) - .03 * len(group), x, y, s.trail(came, g)))
+        return sorted(out, key=lambda e: e[0])
+
+    def room(s, width=.15):
+        """m straight ahead of the lens until something is in the way of the body"""
+        a = np.linspace(-HALF, HALF, RAYS); r = s.ranges; ok = np.isfinite(r) & (abs(r * np.sin(a)) < width); return float((r[ok] * np.cos(a[ok])).min()) if ok.any() else FAR
+
+
+def steer(path, at, speed=.10, spin=.8):
+    """(forward, left, turn) along the path. It looks ahead with its only sensor, so it turns first and then walks"""
+    p = np.array(path); near = int(np.hypot(p[:, 0] - at[0], p[:, 1] - at[1]).argmin()); target = p[min(len(p) - 1, near + 5)]; x, y = behind(at, *target); off = math.atan2(y, x); turn = max(-spin, min(spin, 2 * off))
+    return (speed * max(.3, math.cos(off) ** 3) if abs(off) < .6 else 0.), 0., turn

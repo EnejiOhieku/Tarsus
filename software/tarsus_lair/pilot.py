@@ -21,7 +21,7 @@ class Pilot:
     def __init__(s, link, domain=0):
         s.node = Node(link, 'tarsus_lair', domain); s.closed = threading.Event(); s.lock = threading.Lock()
         s.status, s.seen, s.battery, s.feet, s.imu, s.jpeg, s.depth = None, 0.0, NAN, [0.0] * 6, None, None, None      # the newest of each
-        s.joints = None; s.jpeg_n = s.depth_n = 0; s.want = SimpleNamespace(forward=0.0, left=0.0, turn=0.0, height=NAN, pitch=0.0, roll=0.0, gait=0); s.heading = s.north = s.imu_seen = 0.0; s.auto, s.smart, s.chose = None, False, None; s.limits = dict(forward=.12, sideways=.10, turn=.8)
+        s.joints = None; s.jpeg_n = s.depth_n = 0; s.want = SimpleNamespace(forward=0.0, left=0.0, turn=0.0, height=NAN, pitch=0.0, roll=0.0, gait=0); s.heading = s.north = s.imu_seen = 0.0; s.auto, s.smart, s.chose = None, False, None; s.guide = None; s.scaled = False; s.limits = dict(forward=.12, sideways=.10, turn=.8)
         def on(topic, type_, use): s.node.subscribe(topic, type_, lambda d: use(decode(type_.split('/')[1], d)))
         on('tarsus/status', 'tarsus_msgs/RobotStatus', s._status); on('foot_loads', 'tarsus_msgs/FootLoads', s._feet)
         on('imu', 'sensor_msgs/Imu', s._imu)
@@ -34,14 +34,17 @@ class Pilot:
                     (('ListParameters', 'list_parameters'), ('DescribeParameters', 'describe_parameters'), ('GetParameters', 'get_parameters'), ('SetParameters', 'set_parameters'))}
         s.thread = threading.Thread(target=s._send, daemon=True); s.thread.start()
 
+    # guide is a guide.Guide: while it has a task, its speeds count instead of drive()'s
     # auto is a network.Autopilot, smart lets it choose how to walk, chose is what it chose last
     def _status(s, m):
         s.status, s.seen = m, time.monotonic()
-        if s.auto: s.auto.status(m, s.mode in ('standing', 'walking'))
+        up = s.mode in ('standing', 'walking')
+        if s.auto: s.auto.status(m, up)
+        if s.guide: s.guide.status(m, up and s.in_control)
     def _feet(s, m):
         s.feet = m.load
         if s.auto: s.auto.feet(m.load)
-    def _imu(s, m): q = m.orientation; s.imu = m; s.imu_seen = time.monotonic(); s.auto and s.auto.imu(m); s.heading = math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z))
+    def _imu(s, m): q = m.orientation; s.imu = m; s.imu_seen = time.monotonic(); s.auto and s.auto.imu(m); s.guide and s.guide.imu(m); s.heading = math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z))
 
     def angles(s):
         """yaw, pitch, roll in degrees: turned left, nose up and right side down are positive. Measured by the robot's IMU. It has
@@ -49,8 +52,8 @@ class Pilot:
         return math.degrees(math.remainder(s.heading - s.north, 2 * math.pi)), -math.degrees(s.status.pitch), math.degrees(s.status.roll)
     def zero_yaw(s): s.north = s.heading
 
-    def _jpeg(s, m): s.jpeg = bytes(m.data); s.jpeg_n += 1
-    def _depth(s, m): s.depth = (m.width, m.height, bytes(m.data)); s.depth_n += 1; s.auto and s.auto.depth(*s.depth)
+    def _jpeg(s, m): s.jpeg = bytes(m.data); s.jpeg_n += 1; s.guide and s.guide.picture(s.jpeg)
+    def _depth(s, m): s.depth = (m.width, m.height, bytes(m.data)); s.depth_n += 1; s.auto and s.auto.depth(*s.depth); s.guide and s.guide.depth(*s.depth)
 
     @property
     def connected(s): return s.status is not None and time.monotonic() - s.seen < 1.0
@@ -75,6 +78,8 @@ class Pilot:
         while not s.closed.wait(.05):
             if not s.in_control or s.mode not in ('standing', 'walking'): s.chose = None; continue
             with s.lock: w = SimpleNamespace(**vars(s.want))
+            go = s.guide and s.guide.want
+            if go: w.forward, w.left, w.turn = (max(-l, min(l, v)) for v, l in zip(go, (s.limits['forward'], s.limits['sideways'], s.limits['turn'])))
             if s.auto and s.smart and not s.status.emote:
                 try: s.chose = s.auto.decide((w.forward, w.left, w.turn))
                 except Exception as e: print('network:', e); s.chose = None
@@ -125,12 +130,15 @@ class Pilot:
         """returns (done, reason)"""
         try: r = s._call(node, 'SetParameters', parameters=[dict(name=name, value={'type': type_, FIELD[type_]: value})]).results[0]
         except Exception as e: return False, str(e) or 'the robot did not answer'
-        if r.successful and name == 'depth.unit_mm' and s.auto: s.auto.unit = float(value)
+        if r.successful and name == 'depth.unit_mm': s._scale(value)
         if r.successful and name.startswith('limits.') and name[7:] in s.limits: s.limits[name[7:]] = value
         return r.successful, r.reason
 
     def learn_scale(s):
         """asks the robot how many millimetres one step of its depth picture is. Waits"""
-        s.auto.unit = float(s._call('tarsus_vision', 'GetParameters', names=['depth.unit_mm']).values[0].integer_value) or s.auto.unit
+        s._scale(s._call('tarsus_vision', 'GetParameters', names=['depth.unit_mm']).values[0].integer_value); s.scaled = True
+    def _scale(s, mm):
+        for x in (s.auto, s.guide):
+            if x and mm: x.unit = float(mm)
 
     def close(s): s.let_go(); s.closed.set(); s.thread.join(1); s.node.close()

@@ -1,0 +1,104 @@
+#!/usr/bin/env python3
+"""Tarsus goes to places, explores, finds things and follows people. The same code as in the Lair app, as a ROS node.
+
+in:  /guide/ask             String: explore | home | around | stop | follow | find ball | go 1.2 0.5 | new map
+                            Anything else goes to the assistant, a language model, if there is a key in TOKENHARBOR_API_KEY
+     /goal_pose             a goal set in RViz, in the frame guide_map
+     /tarsus/status, /imu, /depth/image (from tarsus_depth), /camera/image/compressed
+out: /cmd_vel               20 times a second, only while it has a task and ROS has control. /walk/cmd_vel with network:=true
+     /guide/map, /guide/path, /guide/things (markers), /guide/state, /guide/answer, and the frames guide_map > guide_robot
+
+Arm and stand the robot as usual. Parameters: network, model, address, pictures (send camera pictures to the assistant's service).
+"""
+import math, pathlib, sys, threading
+import numpy as np
+import rclpy
+from geometry_msgs.msg import PoseStamped, TransformStamped, Twist
+from nav_msgs.msg import OccupancyGrid, Path
+from rclpy.executors import ExternalShutdownException
+from rclpy.node import Node
+from rclpy.qos import DurabilityPolicy, QoSProfile, qos_profile_sensor_data
+from sensor_msgs.msg import CompressedImage, Image, Imu
+from std_msgs.msg import String
+from tarsus_msgs.msg import RobotStatus
+from tarsus_msgs.srv import Emote
+from tf2_ros import TransformBroadcaster
+from visualization_msgs.msg import Marker, MarkerArray
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import agent, places, sight
+from guide import Guide
+
+UNIT = 9.           # mm, the robot's own steps of depth
+SIMPLE = {'explore': 'explore', 'home': 'home', 'come back': 'home', 'around': 'around', 'follow': 'follow'}
+
+
+class GuideNode(Node):
+    def __init__(s):
+        super().__init__('tarsus_guide'); s.guide = g = Guide(); g.unit = UNIT; g.watch = True; s.told = ''; s.standing = False
+        for n, v in (('network', False), ('model', agent.MODEL), ('address', agent.ADDRESS), ('pictures', True)): s.declare_parameter(n, v)
+        p = lambda n: s.get_parameter(n).value; keep = pathlib.Path.home() / '.tarsus'; keep.mkdir(exist_ok=True)
+        s.agent = agent.Agent(g, keep, agent.key_from_environment(), p('address'), p('model'), p('pictures'), s.emote, lambda t: s.say(t))
+        latched = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL); s.go = s.create_publisher(Twist, 'walk/cmd_vel' if p('network') else 'cmd_vel', 1); s.map, s.path = s.create_publisher(OccupancyGrid, 'guide/map', latched), s.create_publisher(Path, 'guide/path', 1)
+        s.things, s.state, s.answer, s.tf = s.create_publisher(MarkerArray, 'guide/things', 1), s.create_publisher(String, 'guide/state', latched), s.create_publisher(String, 'guide/answer', 10), TransformBroadcaster(s); s.play = s.create_client(Emote, 'tarsus/emote')
+        for type_, name, f in ((RobotStatus, 'tarsus/status', s.on_status), (Imu, 'imu', g.imu), (Image, 'depth/image', s.on_depth), (CompressedImage, 'camera/image/compressed', lambda m: g.picture(bytes(m.data)))): s.create_subscription(type_, name, f, qos_profile_sensor_data)
+        s.create_subscription(String, 'guide/ask', lambda m: s.ask(m.data), 10); s.create_subscription(PoseStamped, 'goal_pose', s.on_goal, 10); s.create_timer(.05, s.drive); s.create_timer(.5, s.show)
+
+    def on_status(s, m): s.guide.status(m, m.mode in (m.STANDING, m.WALKING) and m.owner == m.ROS)
+    def on_depth(s, m):
+        if m.encoding != '32FC1': return
+        z = np.frombuffer(bytes(m.data), np.float32) * (1000 / UNIT); s.guide.depth(m.width, m.height, np.where(np.isfinite(z) & (z < 254), np.clip(np.nan_to_num(z), 1, 254), 255).round().astype(np.uint8).tobytes())
+    def on_goal(s, m):
+        if m.header.frame_id != 'guide_map': s.say(f'A goal must be in the frame guide_map, not {m.header.frame_id}. In RViz, set that as the fixed frame'); return
+        s.begin('go', m.pose.position.x, m.pose.position.y)
+
+    def say(s, text): s.get_logger().info(text); s.answer.publish(String(data=text))
+    def begin(s, *task):
+        n = s.guide.start(*task); threading.Thread(target=lambda: s.say(s.guide.wait(n, 3600)), daemon=True).start()
+
+    def ask(s, text):
+        text = ' '.join(text.split()); low = text.lower(); first, _, rest = low.partition(' ')
+        if low == 'stop': s.agent.stop(); s.say('Stopped'); return
+        if s.agent.busy.locked(): s.say('The assistant is busy. Say stop first'); return
+        if low == 'new map': s.guide.forget(); return
+        if low in SIMPLE: s.begin(SIMPLE[low]); return
+        if first == 'find' and (thing := sight.known(rest)): s.begin('find', thing); return
+        if first == 'go':
+            try: x, y = map(float, rest.split())
+            except ValueError: pass
+            else:
+                if math.isfinite(x + y): s.begin('go', x, y)
+                return
+        def work():
+            try: s.say(s.agent.ask(text))
+            except agent.Trouble as e: s.say(f'{e}.')
+        if text: threading.Thread(target=work, daemon=True).start()
+
+    def emote(s, name):
+        if not s.play.wait_for_service(1): return False, 'the robot did not answer'
+        done = threading.Event(); f = s.play.call_async(Emote.Request(name=name)); f.add_done_callback(lambda _: done.set()); return (f.result().success, f.result().message) if done.wait(3) else (False, 'the robot did not answer')
+
+    def drive(s):
+        w = s.guide.want
+        if w: m = Twist(); m.linear.x, m.linear.y, m.angular.z = map(float, w); s.go.publish(m); s.standing = True
+        elif s.standing: s.standing = False; s.go.publish(Twist())
+
+    def show(s):
+        g, now = s.guide, s.get_clock().now().to_msg()
+        with g.lock: sure, (x, y, a), path, things = g.map.sure, g.pose, list(g.path), g.known()
+        t = TransformStamped(); t.header.stamp, t.header.frame_id, t.child_frame_id = now, 'guide_map', 'guide_robot'; v, q = t.transform.translation, t.transform.rotation; v.x, v.y, q.z, q.w = float(x), float(y), math.sin(a / 2), math.cos(a / 2); s.tf.sendTransform(t)
+        m = OccupancyGrid(); m.header.stamp, m.header.frame_id = now, 'guide_map'; i = m.info; i.resolution, i.width, i.height = places.CELL, places.SIDE, places.SIDE; i.origin.position.x = i.origin.position.y = -places.SIDE * places.CELL / 2; i.origin.orientation.w = 1.; m.data = np.where(sure > .5, 100, np.where(sure < 0, 0, -1)).astype(np.int8).T.ravel().tolist(); s.map.publish(m)
+        p = Path(header=m.header); p.poses = [PoseStamped(header=m.header) for _ in path]
+        for k, (px, py) in zip(p.poses, path): k.pose.position.x, k.pose.position.y = float(px), float(py); k.pose.orientation.w = 1.
+        s.path.publish(p); out = MarkerArray(markers=[Marker(header=m.header, action=Marker.DELETEALL)])
+        for n, k in enumerate(things): b = Marker(header=m.header, ns='things', id=n, type=Marker.TEXT_VIEW_FACING, text=k['name']); b.pose.position.x, b.pose.position.y, b.pose.position.z = float(k['x']), float(k['y']), .15; b.pose.orientation.w = 1.; b.scale.z = .12; b.color.r, b.color.g, b.color.b, b.color.a = 1., .48, .10, 1.; out.markers.append(b)
+        s.things.publish(out); s.state.publish(String(data=g.doing or g.result))
+
+
+def main():
+    rclpy.init(); n = GuideNode()
+    try: rclpy.spin(n)
+    except (KeyboardInterrupt, ExternalShutdownException): pass
+    n.guide.close()
+
+
+if __name__ == '__main__': main()

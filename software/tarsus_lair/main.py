@@ -4,16 +4,17 @@
     python3 main.py --router 192.168.1.5:7447    also links to this one, for when it is not found by itself
 """
 import argparse, io, json, math, os, pathlib, sys, threading, time
+import numpy as np
 os.environ.setdefault('KIVY_NO_ARGS', '1')
 from kivy.app import App
 from kivy.clock import Clock, mainthread
 from kivy.core.image import Image as CoreImage
-from kivy.core.text import LabelBase
+from kivy.core.text import Label as CoreLabel, LabelBase
 from kivy.core.window import Window
 from kivy.graphics import Color, Ellipse, Line, Mesh, Rectangle
 from kivy.graphics.texture import Texture
 from kivy.lang import Builder
-from kivy.metrics import dp
+from kivy.metrics import dp, sp
 from kivy.properties import BooleanProperty, ListProperty, NumericProperty, ObjectProperty, StringProperty
 from kivy.uix.behaviors import ButtonBehavior
 from kivy.uix.boxlayout import BoxLayout
@@ -22,7 +23,8 @@ from kivy.uix.textinput import TextInput
 from kivy.uix.widget import Widget
 from kivy.utils import platform
 import android_parts as android
-import network, splash, tilt
+import agent, network, places, sight, splash, tilt
+from guide import Guide
 from pilot import BOOL, DOUBLE, DOUBLES, EMOTES, FAULTS, GAITS, INT, NAN, ROS, STRING, Pilot
 from rosz import PORT, ZenohLink, own_router
 
@@ -77,6 +79,50 @@ class Horizon(Widget):
             Color(*STEEL, .5 * k); Line(points=[X - r * .92, Y, X + r * .92, Y], width=1)                                   # level ground
             Color(*AMBER, k); Line(points=[*turn(-r * .62, up), *turn(-r * .2, up)], width=dp(3), cap='round'); Line(points=[*turn(r * .2, up), *turn(r * .62, up)], width=dp(3), cap='round')
             c = turn(0, up); Ellipse(pos=(c[0] - dp(6), c[1] - dp(6)), size=(dp(12), dp(12)))
+
+
+class Chart(Widget):
+    """The map from above, the start's forward upwards: floor, walls, the way ahead, things it recognised and the robot. A touch sends it there"""
+    def __init__(s, **k): super().__init__(**k); s.texture = None; s.view = (0., 0., 1.); s.names = {}
+
+    def show(s, g):
+        with g.lock: sure, at, path, things, named = g.map.sure, g.pose, list(g.path), g.known(), dict(g.names)
+        known = np.argwhere(sure != 0); lo, hi = (known.min(0) - 2, known.max(0) + 3) if len(known) else ((100, 100), (140, 140)); lo, hi = np.maximum(lo, 0), np.minimum(hi, places.SIDE); part = sure[lo[0]:hi[0], lo[1]:hi[1]][:, ::-1]; n, m = part.shape
+        px = np.empty((n, m, 3), np.uint8); px[:] = [round(255 * c * .55) for c in SHELL]; px[part < 0] = [round(255 * c * 1.35) for c in SHELL]; px[part > .5] = [round(255 * c) for c in STEEL]
+        if not s.texture or s.texture.size != (m, n): s.texture = Texture.create(size=(m, n), colorfmt='rgb'); s.texture.mag_filter = 'nearest'
+        s.texture.blit_buffer(px.tobytes(), colorfmt='rgb', bufferfmt='ubyte'); k = min(s.width / m, s.height / n); x0, y0 = s.center_x - k * m / 2, s.center_y - k * n / 2; s.view = x0, y0, k, lo, hi; s.canvas.clear()
+        with s.canvas:
+            Color(1, 1, 1); Rectangle(texture=s.texture, pos=(x0, y0), size=(k * m, k * n)); Color(*AMBER)
+            if len(path) > 1: Line(points=[v for p in path for v in s.on(*p)], width=dp(1.5))
+            for name, x, y in [(t['name'], t['x'], t['y']) for t in things] + [(n, *p) for n, p in named.items()]: c = s.on(x, y); Color(*AMBER); Ellipse(pos=(c[0] - dp(4), c[1] - dp(4)), size=(dp(8), dp(8))); s._name(name, c[0] + dp(6), c[1] - dp(7))
+            tip = [s.on(*places.ahead(at, *p)) for p in ((.17, 0), (-.10, .11), (-.05, 0), (-.10, -.11))]; Color(*AMBER); Mesh(vertices=[v for p in tip for v in (*p, 0, 0)], indices=[0, 1, 2, 0, 2, 3], mode='triangles')
+
+    def _name(s, text, x, y):
+        if text not in s.names: l = CoreLabel(text=text, font_name='B612', font_size=sp(12)); l.refresh(); s.names[text] = l.texture
+        t = s.names[text]; Color(*SHELL, .8); Rectangle(pos=(x, y), size=t.size); Color(1, 1, 1); Rectangle(texture=t, pos=(x, y), size=t.size)
+    def on(s, x, y): x0, y0, k, lo, hi = s.view; h = places.SIDE / 2; return x0 + k * (hi[1] - (y / places.CELL + h)), y0 + k * (x / places.CELL + h - lo[0])
+    def on_touch_down(s, t):
+        if not s.collide_point(*t.pos) or len(s.view) < 5: return False
+        x0, y0, k, lo, hi = s.view; h = places.SIDE / 2; App.get_running_app().go_to(((t.y - y0) / k + lo[0] - h) * places.CELL, (hi[1] - (t.x - x0) / k - h) * places.CELL); return True
+
+
+class Sight(Widget):
+    """the camera picture with frames around what was recognised. A touch sends the robot there"""
+    texture = ObjectProperty(None, allownone=True)
+    def __init__(s, **k): super().__init__(**k); s.names = {}
+    def area(s): k = min(s.width / 4, s.height / 3); return s.center_x - 2 * k, s.center_y - 1.5 * k, 4 * k, 3 * k
+    def show(s, seen):
+        x, y, w, h = s.area(); s.canvas.clear()
+        with s.canvas:
+            Color(.09, .12, .14); Rectangle(pos=s.pos, size=s.size)
+            if not s.texture: return
+            Color(1, 1, 1); Rectangle(texture=s.texture, pos=(x, y), size=(w, h))
+            for t in seen: l, a, r, b = t['box']; Color(*AMBER); Line(rectangle=(x + l * w, y + (1 - b) * h, (r - l) * w, (b - a) * h), width=dp(1.5)); Chart._name(s, t['name'], x + l * w, y + (1 - a) * h - dp(18))
+    def on_touch_down(s, t):
+        if not s.collide_point(*t.pos): return False
+        x, y, w, h = s.area(); u, v = (t.x - x) / w, 1 - (t.y - y) / h
+        if 0 <= u <= 1 and 0 <= v <= 1: App.get_running_app().go_there(u, v)
+        return True
 
 
 class Stick(Widget):
@@ -171,6 +217,7 @@ class Lair(BoxLayout):
 class LairApp(App):
     yaw, pitch, roll = NumericProperty(0), NumericProperty(0), NumericProperty(0)      # degrees
     smart = BooleanProperty(False); net_about, net_from, net_note, net_doing = StringProperty(), StringProperty(), StringProperty(), StringProperty(); net_busy = BooleanProperty(False); net_url = StringProperty()        # the walking network
+    guiding = StringProperty(); guide_note = StringProperty(); chat = StringProperty(); thinking = BooleanProperty(False); has_key = BooleanProperty(False); ai_note = StringProperty(); ai_model, ai_address = StringProperty(), StringProperty(); ai_models = ListProperty(); ai_pictures = BooleanProperty(True)        # going by itself, and the assistant
     at_limit = BooleanProperty(False)       # the robot leans less than asked
     can_tilt = BooleanProperty(platform == 'android'); tilting = BooleanProperty(False)       # the phone's own motion sensor; steering with it
     camera = ListProperty([0, 0])           # pixels left and right that a phone's camera takes
@@ -187,7 +234,7 @@ class LairApp(App):
     def build(s):
         try: s.store = json.loads(s.file().read_text())
         except (OSError, ValueError): s.store = {}
-        s.router_text = s.fixed_router or s.store.get('router', ''); s.joining = s.store.get('join', True); Builder.load_file(str(HERE / 'screens.kv')); s.net_url = s.store.get('weights_url', ''); s.load_weights(); s.fit(); s.view = Lair(); Window.bind(size=s.fit); s.bind(page=s.sense, tilting=s.sense)
+        s.router_text = s.fixed_router or s.store.get('router', ''); s.joining = s.store.get('join', True); Builder.load_file(str(HERE / 'screens.kv')); s.net_url = s.store.get('weights_url', ''); s.load_weights(); s.guide = Guide(); s.load_agent(); s.drawn = 0; s.fit(); s.view = Lair(); Window.bind(size=s.fit); s.bind(page=s.sense, tilting=s.sense)
         for e in ('on_key_down', 'on_key_up'): Window.bind(**{e: getattr(s, e.replace('on_', '_'))})
         Window.bind(on_drop_file=lambda _, f, *a: s.fetch_weights(f.decode()) if s.page == 'network' else None); Window.bind(focus=lambda _, on: None if on else s.look_away()); Clock.schedule_interval(s.refresh, 1 / 30); Clock.schedule_interval(s.see_links, 2); s.connect()
         if platform != 'android': Clock.schedule_once(lambda _: Window.add_widget(Splash()))        # a phone has already shown it while Python was loading
@@ -250,7 +297,7 @@ class LairApp(App):
             link, where = s.phone_router(partner, join, again); return Pilot(link, domain), where
         def done(r):
             s.trying = False
-            if r[0] and not s.leaving: s.pilot, s.where = r; s.pilot.auto = s.auto
+            if r[0] and not s.leaving: s.pilot, s.where = r; s.pilot.auto, s.pilot.guide = s.auto, s.guide
             elif r[0]: r[0].close()
             else: print('router:', r[1]); s.where = 'Could not start the connection. Press Connect on the Connection page to try again.'
         s.background(work, done)
@@ -296,7 +343,8 @@ class LairApp(App):
             if p.joints: robot.joints = p.joints
         s.emote = st.emote if s.connected else ''
         s.at_limit = bool(s.steering and p.mode == 'standing' and st.command_limited)
-        s.follow(p); s.steer(); s.see_network(p); s.pictures(p)
+        s.follow(p); s.steer(); s.see_network(p); s.pictures(p); s.see_guide(p)
+        if s.connected and not p.scaled: p.scaled = True; s.background(p.learn_scale)
 
     def steer(s):
         if not s.pilot: return
@@ -305,6 +353,7 @@ class LairApp(App):
             fwd += down('w', 'up') - down('s', 'down'); left += down('a', 'left') - down('d', 'right'); turn += down('q') - down('e')
             if i.move.tilt: turn, left = turn + left, 0          # the phone tilted to the side turns the robot
         else: fwd = left = 0; turn = s.follow_turn if s.steering and s.page == 'posture' else 0
+        if s.guide.job and (fwd or left or turn): s.end_guiding('You took over')
         n = max(1, math.hypot(fwd, left)); l = s.pilot.limits; s.pilot.drive(fwd / n * l['forward'], left / n * l['sideways'], max(-1, min(1, turn)) * l['turn'])
 
     # the walking network: its weights, and whether it drives
@@ -360,9 +409,73 @@ class LairApp(App):
 
     def see_network(s, p):
         if not p: s.net_doing = ''; return
-        p.smart = s.smart and s.page in ('drive', 'network') and s.steering; c = p.chose
+        p.smart = s.smart and s.page in ('drive', 'network', 'guide') and s.steering; c = p.chose
         if c: s.net_doing = f"{ {1: 'Tripod', 2: 'Ripple', 3: 'Wave'}.get(c['gait'])}, step {1e3 * c['step_height']:.0f} mm, body {1e3 * c['height']:.0f} mm, {100 * math.hypot(c['vx'], c['vy']):.0f} cm/s" + ('' if time.monotonic() - s.auto.heard['depth'] < 1 else '. No depth: walking by feel')
         else: s.net_doing = '' if not p.smart else 'Waiting for: ' + ', '.join(s.auto.silent()) if s.auto.silent() else ''
+
+    # going by itself: guide.py does it, and the assistant can ask for it in words
+    def see_guide(s, p):
+        g = s.guide; g.watch = s.page == 'guide' and s.connected; s.guiding = g.doing
+        s.guide_note = g.doing or g.result or ('Tap the picture or the map to send it there.' if s.steering else 'The robot must be standing, and under your control. Use the orange button on the Drive page.')
+        if g.blind: s.guide_note += ' Recognising things does not work on this device.'
+        i = s.view.ids
+        if s.page != 'guide':
+            if s.drawn: s.drawn = 0; i.sight.canvas.clear(); i.chart.canvas.clear()             # they draw where they were
+            return
+        if time.monotonic() - s.drawn < .15: return
+        s.drawn = time.monotonic(); i.sight.texture = s.video; i.sight.show(g.now_seen if s.connected else []); i.chart.show(g)
+
+    def may_guide(s):
+        if s.thinking: s.say('The assistant is busy. Press Stop first'); return False
+        if not s.steering: s.say('The robot must be standing first'); return False
+        return True
+    def guide_to(s, task, *a): s.may_guide() and s.guide.start(task, *a)
+    def go_to(s, x, y): s.guide_to('go', x, y)
+    def go_there(s, u, v):
+        if not s.may_guide(): return
+        at = s.guide.floor_at(u, v)
+        if at: s.guide.start('go', *at)
+        else: s.say('Tap the floor, or something near')
+    def end_guiding(s, why='Stopped'):
+        if s.thinking: s.agent.stop()
+        s.guide.cancel(why)
+    def new_map(s): s.end_guiding(); s.guide.forget()
+
+    def load_agent(s):
+        a = s.store.get('assistant', {}); s.ai_model, s.ai_address, s.ai_pictures = a.get('model') or agent.MODEL, a.get('address') or agent.ADDRESS, a.get('pictures', True)
+        s.agent = agent.Agent(s.guide, s.file().parent, a.get('key') or agent.key_from_environment(), s.ai_address, s.ai_model, s.ai_pictures, lambda name: s.pilot.emote(name) if s.pilot else (False, 'no robot'), s.heard_step); s.has_key = bool(s.agent.key)
+
+    def set_agent(s, key=None, model=None, address=None, pictures=None):
+        a = s.store.setdefault('assistant', {}); g = s.agent
+        if key is not None and key.strip(): a['key'] = g.key = key.strip()
+        if key == '': a.pop('key', None); g.key = ''
+        if model and model.strip(): a['model'] = g.model = s.ai_model = model.strip(); g.sees = True
+        if address and address.strip():
+            new = address.strip()
+            if new != g.address and key is None and g.key: a.pop('key', None); g.key = ''; s.ai_note = 'New address: enter the key for it too.'          # a key is only for the service it came from
+            a['address'] = g.address = s.ai_address = new; g.sees = True
+        if pictures is not None: a['pictures'] = g.pictures = s.ai_pictures = pictures
+        s.has_key = bool(g.key)
+        try: f = s.file(); f.touch(0o600); f.chmod(0o600); f.write_text(json.dumps(s.store))           # there is a key in it
+        except OSError as e: s.ai_note = f'Could not save it: {e}'
+
+    def try_agent(s):
+        """asks the service for its models, which also shows whether the key works"""
+        s.ai_note = 'Asking the service'
+        def done(r):
+            if isinstance(r, tuple): s.ai_note = f'{r[1]}.'; return
+            s.ai_models = r; s.ai_note = f'It works. {len(r)} models to choose from.' if s.ai_model in r else f'It answers, but has no model called {s.ai_model}. Choose one from the list.'
+        s.background(s.agent.models, done)
+
+    @mainthread
+    def heard_step(s, text): s.chat = f'{s.asked}\n{text[:1].upper()}{text[1:]}'
+    def tell(s, text):
+        text = text.strip()
+        if not text or s.thinking: return
+        if not s.has_key: s.chat = 'The assistant needs a key first. Enter yours on the AI page.'; return
+        s.thinking = True; s.asked = f'You: {brief(text, 70)}'; s.chat = f'{s.asked}\nThinking'
+        def done(r): s.thinking = False; s.chat = f'{s.asked}\n' + (f'{r[1]}.' if isinstance(r, tuple) else r)
+        s.background(lambda: s.agent.ask(text), done)
 
     # the phone's motion. It counts only while a finger holds the stick or the button, from how the phone was held at that moment
     def sense(s, *_):
@@ -424,7 +537,7 @@ class LairApp(App):
 
     def stop_robot(s):
         """asks again until the robot confirms, for up to 3 s. The robot also stops by itself when it hears nothing"""
-        p = s.pilot; s.keys.clear(); s.say('Stopping')
+        p = s.pilot; s.keys.clear(); s.end_guiding(); s.say('Stopping')
         if not p: return
         p.drive()
         def work():
@@ -435,7 +548,7 @@ class LairApp(App):
         s.background(work, lambda r: s.say('Stopped' if r[0] else f'No confirmation: {r[1]}'))
 
     def look_away(s):
-        s.keys.clear(); s.let_go_of_tilt(); p = s.pilot
+        s.keys.clear(); s.let_go_of_tilt(); s.end_guiding('Stopped, because the app was not in front'); p = s.pilot
         if p and p.in_control and p.mode in ('standing', 'walking', 'rising') and p.status.stop_reason == '': s.background(p.let_go, lambda r: s.say('Stopped, because the app was not in front'))
 
     def set_gait(s, g): s.gait = g; s.pilot and s.pilot.pose(gait=g)
@@ -468,7 +581,7 @@ class LairApp(App):
     def _key_up(s, _, code, *a): s.keys.discard(s._key(code, ''))
 
     def on_pause(s): s.look_away(); s.motion and s.motion.stop(); return True
-    def on_stop(s): s.leaving = True; s.motion and s.motion.stop(); s.pilot and s.pilot.close(); platform == 'android' and android.stop_router()
+    def on_stop(s): s.leaving = True; s.end_guiding(); s.guide.close(); s.motion and s.motion.stop(); s.pilot and s.pilot.close(); platform == 'android' and android.stop_router()
 
 
 def main():
