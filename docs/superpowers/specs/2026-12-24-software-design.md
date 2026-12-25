@@ -395,3 +395,4 @@ Left to the builder: filter type, thread stack sizes, exact parameter defaults i
 - **A walking network was added:** `tarsus_rl` trains it, `tarsus_walk` runs it on the computer, not on the robot. It uses `/tarsus/body_command` like any other program, so the robot's software is unchanged.
 - **Lair was opened on a phone.** Its router service must be started from the app's main thread. A Posture page shows and sets yaw, pitch and roll.
 - **A lean the legs cannot reach is reduced**, as `command_limited` says. Before, the whole pose was ignored, which showed when a phone's tilt was sent to the robot at its usual height.
+- **Lair can run the walking network itself**, with weights from the project, a file or a link. It still sends only `BodyCommand`.

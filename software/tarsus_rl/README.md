@@ -37,6 +37,14 @@ It is trained with PPO against the firmware's own C code (`../tarsus_core`) in M
 - Steep slopes are the weak spot. Above about 12° it covers some 60 % of the way, and in 120 runs on slopes it fell twice. So did the fixed settings.
 - The real ground, servos and depth sensor will differ. Try it first on low obstacles, with a hand near the power switch.
 
+## Train longer on a graphics card
+
+[**Open the notebook in Google Colab**](https://colab.research.google.com/github/EnejiOhieku/Tarsus/blob/main/software/tarsus_rl/colab.ipynb), choose a T4 GPU, and run all. It goes on from the shipped network, saves to your Google Drive, compares old and new, and gives you a `policy.npz` for the app. On your own NVIDIA card: `python3 train_gpu.py --hours 4`.
+
+- `train.py` gains nothing from a graphics card: nearly all its time goes into physics on the processor. `train_gpu.py` moves the physics to the card with [MuJoCo Warp](https://github.com/google-deepmind/mujoco_warp) and simulates thousands of robots at once. The robot's own C code still runs in the loop, on the processor.
+- Without a card, `test_gpu.py` shows that both worlds agree: reward, tilt, shaking and distance within about 2 %. **It has not run on a real card yet**, so its speed is unknown. The training prints it: decisions per second. `train.py` reaches about 300 on four cores.
+- Always compare with `evaluate.py` before you use a new network. The training's own score is not the exact simulator.
+
 ## Use it
 
 Needs Python with `torch`, `mujoco`, `numpy` and `cffi`, and gcc. For video also `pillow` and `imageio-ffmpeg`. No graphics card is needed to train. From this folder:
@@ -46,7 +54,8 @@ python3 train.py --minutes 90                                    # to runs/walk/
 python3 evaluate.py --policy runs/walk/policy.npz                # the table above, on ground of its own. --seed for other ground
 python3 evaluate.py --find-fixed                                 # searches the best fixed settings again: fixed.json, where training starts
 python3 video.py --policy runs/walk/policy.npz                   # usual gait and network side by side
-cp runs/walk/policy.npz ../tarsus_ros/src/tarsus_walk/scripts/   # use it
+cp runs/walk/policy.npz ../tarsus_ros/src/tarsus_walk/scripts/   # use it over ROS
+cp runs/walk/policy.npz ../tarsus_lair/                          # and in the app. Or load the file in the app itself
 ```
 
 The shipped network took 90 minutes on four processor cores: 1.7 million decisions, about four days of walking.
@@ -56,6 +65,7 @@ The shipped network took 90 minutes on four processor cores: 1.7 million decisio
 | `terrain.py` | the kinds of ground |
 | `env.py` | the simulated robot as a training exercise, with the reward |
 | `train.py`, `evaluate.py`, `video.py` | see above |
+| `colab.ipynb`, `train_gpu.py`, `gpu_env.py`, `batch.c` | the same training for thousands of robots on a graphics card |
 | `../tarsus_ros/src/tarsus_walk/scripts/brain.py` | height map, inputs, outputs and network, shared by training and the robot |
 
-If you change what `brain.py` puts in or takes out, train again.
+If you change what `brain.py` puts in or takes out, train again, and copy it to `../tarsus_lair` too.
