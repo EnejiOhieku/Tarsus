@@ -3,3 +3,4 @@ eclipse-zenoh>=1.10,<2
 numpy
 onnxruntime
 pillow
+kivymd==2.0.0

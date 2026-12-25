@@ -35,7 +35,7 @@ ros2 run tarsus_bringup teleop
 
 ## Emotes
 
-`hello`, `bow`, `wiggle`, `pushups`, `threat`, `ripple`, `hula`, `twist`, `stomp`, and the 34 s `dance`. Number keys in `teleop`, the Emotes page in the app, or:
+`hello`, `bow`, `wiggle`, `pushups`, `threat`, `ripple`, `hula`, `twist`, `stomp`, and the 34 s `dance`. Number keys in `teleop`, Body > Emotes in the app, or:
 
 ```bash
 ros2 service call /tarsus/emote tarsus_msgs/srv/Emote "{name: hula}"      # an empty name ends it
@@ -81,7 +81,7 @@ No robot? `python3 ../tarsus_sim/robot.py --world steps` has ground to try it on
 You send the speed you want to `/walk/cmd_vel` instead of `/cmd_vel`. A network looks at the point cloud, the IMU and the foot loads, and sends `/tarsus/body_command` with the speed, height, tilt and gait it thinks best. It also holds the heading.
 
 - When you stop sending, so does it, and the robot stops by itself as usual. The robot's own limits and its obstacle stop stay on.
-- It works for ROS control. While Lair is in control, this one has no say, but Lair can run the same network itself: see its AI page.
+- It works for ROS control. While Lair is in control, this one has no say, but Lair can run the same network itself: see AI > Walking there.
 - **Tested in simulation only.** How it was trained, and how well it does: [tarsus_rl](../tarsus_rl/README.md).
 
 ## Control it from your own code

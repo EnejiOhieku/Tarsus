@@ -33,7 +33,7 @@ class Hand:
         else: t.touch_up()
         return t
     def tap(s, w): p = w.to_window(*w.center); t = s.touch('begin', p); s.go(.05); s.touch('end', p, t); s.go(.05)
-    def find(s, text): return next(w for w in s.app.view.walk() if getattr(w, 'text', None) == text and w.__class__.__name__ in ('Press', 'Tab', 'Emote'))
+    def find(s, text): return next(w for w in s.app.view.walk() if getattr(w, 'text', None) == text and w.__class__.__name__ in ('Press', 'Main', 'Choice', 'Place', 'Tab', 'Emote') and 0 <= w.to_window(*w.center)[0] <= Window.width and w.opacity)
     def shot(s, name):
         if os.environ.get('LAIR_SHOTS'): s.go(.2); Window.screenshot(str(pathlib.Path(os.environ['LAIR_SHOTS']) / f'{name}.png'))
 
@@ -60,7 +60,9 @@ def test_drive(w):
 
 
 def test_nothing_covers_stop(w):
-    stop = w.app.view.ids.stop; others = [x for x in w.app.view.walk() if getattr(x, 'text', '') != 'Stop' and not x.children and x.collide_widget(stop)]; assert not others, others
+    a = w.app
+    for page in ('drive', 'guide', 'posture', 'emotes', 'assistant', 'network', 'tarsus', 'connection'): a.open(page); w.h.go(.2); assert [b for b in overlaps(a, page) if 'Stop' in b] == [], page
+    a.open('drive')
 
 
 def test_stop_and_continue(w):
@@ -72,7 +74,7 @@ def test_stop_and_continue(w):
 
 
 def test_posture_page(w):
-    a, h, i = w.app, w.h, w.app.view.ids; h.tap(h.find('Switch servos on')); h.go(until=lambda: a.headline == 'Seated'); h.tap(h.find('Stand up')); h.go(until=lambda: a.steering); h.tap(h.find('Posture')); h.tap(h.find('Zero yaw')); assert abs(a.pilot.angles()[0]) < 1
+    a, h, i = w.app, w.h, w.app.view.ids; h.tap(h.find('Switch servos on')); h.go(until=lambda: a.headline == 'Seated'); h.tap(h.find('Stand up')); h.go(until=lambda: a.steering); (h.tap(h.find('Body')), h.tap(h.find('Posture'))); h.tap(h.find('Zero yaw')); assert abs(a.pilot.angles()[0]) < 1
     i.pitch.value, i.roll.value, i.height.value = 10, -6, 80; h.go(3); assert a.pitch == pytest.approx(10, abs=1.5) and a.roll == pytest.approx(-6, abs=1.5) and a.pilot.status.height == pytest.approx(.08, abs=.002); h.shot('11_posture')
     R = w.sim.d.body('base_link').xmat.reshape(3, 3); assert R[2, 1] > .1 and R[2, 0] > .05                # in the simulated body too: the nose, +Y, is up, and so is the right side, +X
     before = w.sim.heading(); a.page = 'drive'; a._key_down(None, 113, 0, 'q', []); h.go(1.5); a._key_up(None, 113); a.page = 'posture'; h.go(1); assert a.yaw == pytest.approx(math.degrees(w.sim.heading() - before), abs=4) and a.yaw > 15
@@ -91,7 +93,7 @@ class Phone:
 
 def test_phone_tilt(w):
     a, h, i = w.app, w.h, w.app.view.ids; a.can_tilt = True; m = a.motion = Phone(); st = lambda: a.pilot.status; still = lambda: st().vx == st().vy == st().wz == 0
-    h.tap(h.find('Switch servos on')); h.go(until=lambda: a.headline == 'Seated'); h.tap(h.find('Stand up')); h.go(until=lambda: a.steering); a.page = 'drive'; assert not m.on; h.tap(h.find('Steer by tilting')); assert m.on and a.tilting
+    h.tap(h.find('Switch servos on')); h.go(until=lambda: a.headline == 'Seated'); h.tap(h.find('Stand up')); h.go(until=lambda: a.steering); a.page = 'drive'; assert not m.on; h.go(.3); h.tap(i.tilting); assert m.on and a.tilting
     m.at = (0, -30, 10); h.go(.6); assert still()                                          # tilted, but no finger on the stick
     c = i.move.to_window(*i.move.center); t = h.touch('begin', c); h.go(.6); assert still()          # as it is held now counts as level
     m.at = (0, -60, 10); h.go(1.2); assert st().vx > .1 and st().wz == 0 and st().vy == 0; h.shot('12_tilt')          # far edge down: forward
@@ -99,8 +101,8 @@ def test_phone_tilt(w):
     m.silent = True; h.go(until=still, timeout=2); m.silent = False; h.go(.6); assert still()         # a sensor that stops, and comes back
     m.at = (0, -50, 30); h.go(1); assert st().vx > .05; h.touch('end', c, t); h.go(until=still, timeout=2)
     t = h.touch('begin', c); h.go(.2); m.at = (0, -80, 30); h.go(1); assert st().vx > .05; a.look_away(); h.go(until=lambda: still() and not a.steering); a.ask('stand'); h.go(until=lambda: a.steering); h.go(.6); assert still(); h.touch('end', c, t)   # another app in front, finger still down
-    h.tap(h.find('Steer with sticks')); assert not m.on and not i.move.tilt
-    h.tap(h.find('Posture')); assert m.on; b = i.mirror; c = b.to_window(*b.center); m.at = (0, 0, 0); i.height.value = 80; h.go(1); t = h.touch('begin', c); h.go(.2); yaw = w.sim.heading(); m.at = (25, 8, -6); h.go(5); h.shot('13_mirror')
+    h.tap(i.tilting); assert not m.on and not i.move.tilt
+    (h.tap(h.find('Body')), h.tap(h.find('Posture'))); assert m.on; b = i.mirror; c = b.to_window(*b.center); m.at = (0, 0, 0); i.height.value = 80; h.go(1); t = h.touch('begin', c); h.go(.2); yaw = w.sim.heading(); m.at = (25, 8, -6); h.go(5); h.shot('13_mirror')
     assert a.pitch == pytest.approx(8, abs=2) and a.roll == pytest.approx(-6, abs=2) and math.degrees(w.sim.heading() - yaw) == pytest.approx(25, abs=6) and st().wz == 0
     m.at = (25, 0, 0); i.height.value = 66; h.go(1.5); assert not a.at_limit; m.at = (25, 9, -7); h.go(2); assert a.at_limit and a.pitch > 3 and a.roll < -2; h.shot('14_reach')          # low down the legs reach less far, but it leans
     m.at = (90, 50, -6); h.go(.6); assert i.pitch.value == 15 and st().wz > .2; h.touch('end', c, t); h.go(until=still, timeout=2); m.at = (0, 0, 0); h.go(.6); assert i.pitch.value == 15 and still()         # let go: it stays as it is
@@ -109,7 +111,7 @@ def test_phone_tilt(w):
 
 def test_network_page(w, monkeypatch, tmp_path):
     import network
-    a, h = w.app, w.h; good = network.BUILT_IN.read_bytes(); h.tap(h.find('AI')); assert a.net_from == 'Came with the app' and '227-192-96-11' in a.net_about and not a.smart; h.tap(h.find('Off')); h.go(until=lambda: a.smart); assert a.smart and not a.pilot.smart          # on, but the robot does not stand yet
+    a, h = w.app, w.h; good = network.BUILT_IN.read_bytes(); (h.tap(h.find('AI')), h.tap(h.find('Walking'))); assert a.net_from == 'Came with the app' and '227-192-96-11' in a.net_about and not a.smart; h.tap(a.view.ids.smarter); h.go(until=lambda: a.smart); assert a.smart and not a.pilot.smart          # on, but the robot does not stand yet
     h.go(until=lambda: a.auto.heard['feet'] > 0); monkeypatch.setattr(network, 'fetch', lambda text: good if not text else b'nonsense'); h.tap(h.find('Get the newest')); h.go(until=lambda: 'already' in a.net_note); assert 'already' in a.net_note and a.net_from.startswith('Downloaded') and a.weights_file().read_bytes() == good
     a.view.ids.weights.text = 'https://example.com/x.npz'; h.go(.1); h.tap(h.find('Load')); h.go(until=lambda: 'changed' in a.net_note); assert 'not a weights file' in a.net_note and 'has not changed' in a.net_note and a.weights_file().read_bytes() == good
     a.auto = None; a.load_weights(); assert a.net_from.startswith('Downloaded')           # as after a restart
@@ -117,31 +119,31 @@ def test_network_page(w, monkeypatch, tmp_path):
     h.tap(h.find('Switch servos on') if a.page == 'drive' else h.find('Drive')); h.tap(h.find('Switch servos on')); h.go(until=lambda: a.headline == 'Seated'); h.tap(h.find('Stand up')); h.go(until=lambda: a.steering); h.go(until=lambda: a.pilot.chose)
     a._key_down(None, 115, 0, 's', []); h.go(3); assert a.pilot.status.vx < -.05 and a.pilot.status.height > .07 and a.net_doing.startswith(('Tripod', 'Ripple', 'Wave')); h.shot('15_ai_drive'); a.page = 'network'; h.go(.2); h.shot('16_ai'); a._key_up(None, 115)
     a.page = 'posture'; a.view.ids.height.value = 60; h.go(until=lambda: abs(a.pilot.status.height - .06) < .003 and a.pilot.chose is None, timeout=5); a.view.ids.height.value = 66          # the sliders work as usual there
-    h.tap(h.find('Drive')); h.go(until=lambda: a.pilot.chose); h.tap(h.find('Stop')); h.go(1); assert not a.steering and a.pilot.chose is None; h.tap(h.find('Continue')); h.go(until=lambda: a.steering); h.tap(h.find('AI walking is on')); h.go(until=lambda: not a.smart); h.go(.3); assert a.pilot.chose is None
+    h.tap(h.find('Drive')); h.go(until=lambda: a.pilot.chose); h.tap(h.find('Stop')); h.go(1); assert not a.steering and a.pilot.chose is None; h.tap(h.find('Continue')); h.go(until=lambda: a.steering); h.tap(a.view.ids.smart); h.go(until=lambda: not a.smart); h.go(.3); assert a.pilot.chose is None
     h.tap(h.find('Sit down')); h.go(until=lambda: a.headline == 'Seated'); h.tap(h.find('Switch servos off')); h.go(until=lambda: a.headline == 'Servos off')
 
 
 def test_emotes_page(w):
-    a, h = w.app, w.h; h.tap(h.find('Emotes')); h.shot('9_emotes_off'); assert h.find('Hula').disabled
-    h.tap(h.find('Drive')); h.tap(h.find('Switch servos on')); h.go(until=lambda: a.headline == 'Seated'); h.tap(h.find('Stand up')); h.go(until=lambda: a.steering); h.tap(h.find('Emotes'))
+    a, h = w.app, w.h; (h.tap(h.find('Body')), h.tap(h.find('Emotes'))); h.shot('9_emotes_off'); assert h.find('Hula').disabled
+    h.tap(h.find('Drive')); h.tap(h.find('Switch servos on')); h.go(until=lambda: a.headline == 'Seated'); h.tap(h.find('Stand up')); h.go(until=lambda: a.steering); (h.tap(h.find('Body')), h.tap(h.find('Emotes')))
     h.tap(h.find('Spider threat')); h.go(until=lambda: a.emote == 'threat' and a.headline == 'Spider threat'); h.go(1.5); h.shot('10_emote'); h.tap(h.find('Spider threat')); h.go(until=lambda: not a.emote, timeout=2)       # again: ends it
     h.tap(h.find('Full dance')); h.go(until=lambda: a.emote == 'dance'); h.go(1); h.tap(h.find('Stop')); h.go(until=lambda: not a.emote and not a.steering, timeout=2); h.tap(h.find('Drive')); h.tap(h.find('Continue')); h.go(until=lambda: a.steering)
     h.tap(h.find('Sit down')); h.go(until=lambda: a.headline == 'Seated'); h.tap(h.find('Switch servos off')); h.go(until=lambda: a.headline == 'Servos off')
 
 
 def test_settings_page(w):
-    a, h = w.app, w.h; h.tap(h.find('Settings')); box = a.view.ids.settings; h.go(until=lambda: len(box.children) > 25); h.shot('5_settings'); row = {r.name: r for r in box.children}
+    a, h = w.app, w.h; h.tap(h.find('Settings')); h.tap(h.find('Robot')); box = a.view.ids.settings; h.go(until=lambda: len(box.children) > 25); h.shot('5_settings'); row = {r.name: r for r in box.children}
     h.go(.5); assert all(r.note == '' for r in box.children), [r.name for r in box.children if r.note]           # opening the page changes nothing
     row['gait.type'].apply('wave'); h.go(until=lambda: row['gait.type'].note == 'Saved'); assert w.sim.main.robot.gait_type == 3
     row['limits.forward'].apply('9'); h.go(until=lambda: row['limits.forward'].note not in ('', 'Saving')); assert row['limits.forward'].value == '0.12' and row['limits.forward'].note != 'Saved'
     row['limits.forward'].apply('fast'); assert row['limits.forward'].note == 'That is not a number'
     row['stabilise.enabled'].apply(False); h.go(until=lambda: row['stabilise.enabled'].note == 'Saved'); assert not w.sim.main.robot.level.enabled
     row['stabilise.enabled'].apply(True); row['gait.type'].apply('tripod'); h.go(until=lambda: w.sim.main.robot.gait_type == 1 and w.sim.main.robot.level.enabled)
-    h.tap(h.find('Camera')); h.go(until=lambda: any(r.name == 'depth.binning' for r in box.children)); h.shot('6_vision'); h.tap(h.find('Connection')); h.shot('7_connection'); h.tap(h.find('Drive'))
+    (h.tap(h.find('Settings')), h.tap(h.find('Camera'))); h.go(until=lambda: any(r.name == 'depth.binning' for r in box.children)); h.shot('6_vision'); (h.tap(h.find('Settings')), h.tap(h.find('Connection'))); h.shot('7_connection'); h.tap(h.find('Drive'))
 
 
 def test_switch_linking_off_and_on(w):
-    a, h = w.app, w.h; h.tap(h.find('Connection')); old = a.pilot; a.use_router('', False); h.go(until=lambda: a.pilot and a.pilot is not old); h.go(3); assert a.links == '' and not a.connected       # alone: the robot is at the other router
+    a, h = w.app, w.h; (h.tap(h.find('Settings')), h.tap(h.find('Connection'))); old = a.pilot; a.use_router('', False); h.go(until=lambda: a.pilot and a.pilot is not old); h.go(3); assert a.links == '' and not a.connected       # alone: the robot is at the other router
     a.use_router(w.at, True); h.go(until=lambda: a.connected and a.links == '127.0.0.1'); h.tap(h.find('Drive'))
 
 
@@ -156,14 +158,15 @@ def overlaps(app, page):
     """widgets on this page that a person touches or reads, and that leave the window or cover each other"""
     seen = []
     def visit(x, clip):
+        if not x.opacity: return                                # and all that is in it
         if x is app.view.ids.toast.__self__: return           # lies over the page on purpose, for five seconds
         if x.__class__.__name__ in ('ScrollView',):
             a, b = x.to_window(x.x, x.y); clip = (a, b, a + x.width, b + x.height)
-        if getattr(x, 'text', '') or x.__class__.__name__ in ('Stick', 'Slider', 'Switch', 'TextInput'):
+        if getattr(x, 'text', '') or x.__class__.__name__ in ('Stick', 'Glide', 'Turnable', 'Field', 'Plain'):
             if x.opacity and x.width > 1 and x.height > 1:
                 a, b = x.to_window(x.x, x.y); r = (max(a, clip[0]), max(b, clip[1]), min(a + x.width, clip[2]), min(b + x.height, clip[3])) if clip else (a, b, a + x.width, b + x.height)
                 if r[2] - r[0] > 1 and r[3] - r[1] > 1 and -1 < a < Window.width * 2: seen.append((getattr(x, 'text', '')[:20] or x.__class__.__name__, r))
-        elif x.__class__.__name__ != 'Spinner': [visit(c, clip) for c in x.children]
+        else: [visit(c, clip) for c in x.children]
     visit(app.view, None); bad = [(n, tuple(map(round, r))) for n, r in seen if r[0] < -1 or r[1] < -1 or r[2] > Window.width + 1 or r[3] > Window.height + 1]
     for i, (n, a) in enumerate(seen):
         for m, b in seen[i + 1:]:
@@ -176,7 +179,7 @@ def test_everything_fits_on_a_phone(w):
     a.where = 'Could not start the connection. Press Connect on the Connection page to try again.'; a.say(brief('JVM exception occurred: ' + 'java.lang.ClassNotFoundException: no such class on path ' * 6 + '\nmore')); bad = []
     a.can_tilt, a.motion, a.tilting = True, Phone(), True; a.view.ids.reach.text = 'This is as far as the legs reach. Another body height may allow more.'
     a.camera = [40, 0]      # the hole beside the screen, as on that phone
-    for page in ('drive', 'guide', 'posture', 'network', 'emotes', 'tarsus', 'tarsus_vision', 'connection'): a.page = page; h.go(.3); h.shot('phone_' + page); bad += overlaps(a, page)
+    for page in ('drive', 'guide', 'posture', 'network', 'assistant', 'emotes', 'tarsus', 'tarsus_vision', 'connection'): a.page = page; h.go(.3); h.shot('phone_' + page); bad += overlaps(a, page)
     a.page = 'drive'; a.say('The robot must stand before it can do that.'); h.go(.3); h.shot('phone_message'); toast = a.view.ids.toast; assert toast.opacity == 1 and toast.is_shortened is False and toast.texture_size[0] <= toast.width and toast.top <= a.view.ids.stop.y; s = a.view.ids.move; assert toast.y > s.to_window(*s.pos)[1] + s.height
     stop = a.view.ids.stop; x, y = stop.to_window(*stop.pos); assert x >= 0 and x + stop.width <= Window.width and stop.width >= 120 and stop.height >= 44
     a.page = 'drive'; h.go(.2); assert min(a.view.ids.move.size) >= 100 and a.view.ids.move.to_window(*a.view.ids.move.pos)[0] >= 40; a.camera = [0, 0]; a.tilting = a.can_tilt = False; a.motion = None; Window.size = old; h.go(.3); assert not bad, bad

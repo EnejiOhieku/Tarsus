@@ -21,7 +21,7 @@ class Pilot:
     def __init__(s, link, domain=0):
         s.node = Node(link, 'tarsus_lair', domain); s.closed = threading.Event(); s.lock = threading.Lock()
         s.status, s.seen, s.battery, s.feet, s.imu, s.jpeg, s.depth = None, 0.0, NAN, [0.0] * 6, None, None, None      # the newest of each
-        s.joints = None; s.jpeg_n = s.depth_n = 0; s.want = SimpleNamespace(forward=0.0, left=0.0, turn=0.0, height=NAN, pitch=0.0, roll=0.0, gait=0); s.heading = s.north = s.imu_seen = 0.0; s.auto, s.smart, s.chose = None, False, None; s.guide = None; s.scaled = False; s.limits = dict(forward=.12, sideways=.10, turn=.8)
+        s.joints = None; s.jpeg_n = s.depth_n = 0; s.want = SimpleNamespace(forward=0.0, left=0.0, turn=0.0, height=NAN, pitch=0.0, roll=0.0, gait=0); s.heading = s.north = s.imu_seen = 0.0; s.auto, s.smart, s.chose = None, False, None; s.guide = s.camera = None; s.scaled = False; s.limits = dict(forward=.12, sideways=.10, turn=.8)
         def on(topic, type_, use): s.node.subscribe(topic, type_, lambda d: use(decode(type_.split('/')[1], d)))
         on('tarsus/status', 'tarsus_msgs/RobotStatus', s._status); on('foot_loads', 'tarsus_msgs/FootLoads', s._feet)
         on('imu', 'sensor_msgs/Imu', s._imu)
@@ -52,7 +52,7 @@ class Pilot:
         return math.degrees(math.remainder(s.heading - s.north, 2 * math.pi)), -math.degrees(s.status.pitch), math.degrees(s.status.roll)
     def zero_yaw(s): s.north = s.heading
 
-    def _jpeg(s, m): s.jpeg = bytes(m.data); s.jpeg_n += 1; s.guide and s.guide.picture(s.jpeg)
+    def _jpeg(s, m): s.jpeg = bytes(m.data); s.jpeg_n += 1; s.guide and s.guide.picture(s.jpeg); s.camera and s.camera.show(s.jpeg)
     def _depth(s, m): s.depth = (m.width, m.height, bytes(m.data)); s.depth_n += 1; s.auto and s.auto.depth(*s.depth); s.guide and s.guide.depth(*s.depth)
 
     @property

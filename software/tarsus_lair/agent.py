@@ -62,6 +62,13 @@ def emote(a, name):
     while time.monotonic() - began < 40 and not a.stopping.wait(.2):
         if time.monotonic() - began > 1 and not (a.guide.m and a.guide.m.emote): break
     return 'Done'
+@tool('Take a photo with the camera and save it for the person.')
+def take_photo(a): return f'Saved in {a.camera.photo()}' if a.camera else 'Photos can only be taken from the app'
+@tool('Start or stop recording a video for the person. It goes on while you do other things; stop it when the job is done.', what=('string', 'start or stop'))
+def video(a, what):
+    if not a.camera: return 'Videos can only be recorded from the app'
+    if what not in ('start', 'stop'): return 'what must be start or stop'
+    r = getattr(a.camera, what)(); return 'Recording' if what == 'start' else f'Saved in {r}'
 @tool('Wait before the next step.', seconds=('number', '1 to 600'))
 def wait(a, seconds): a.stopping.wait(max(1, min(600, seconds))); return 'Waited'
 @tool('Save the place where the robot stands, or the given one, under a name, on this map.', name=('string', 'short name'), x_=('number', 'metres'), y_=('number', 'metres'))
@@ -91,10 +98,10 @@ def at_home(address):
 
 
 class Agent:
-    def __init__(s, guide, folder, key='', address=ADDRESS, model=MODEL, pictures=True, emote=None, told=None):
-        """emote(name) -> (done, reason). told(text) hears each step as it happens"""
+    def __init__(s, guide, folder, key='', address=ADDRESS, model=MODEL, pictures=True, emote=None, told=None, camera=None):
+        """emote(name) -> (done, reason). told(text) hears each step as it happens. camera is a footage.Camera"""
         s.guide, s.folder, s.key, s.address, s.model, s.pictures, s.emote, s.told = guide, pathlib.Path(folder), key, address, model, pictures, emote, told or (lambda t: None)
-        s.stopping, s.busy, s.talk, s.show, s.sees = threading.Event(), threading.Lock(), [], False, True; s.used = 0
+        s.camera = camera; s.stopping, s.busy, s.talk, s.show, s.sees = threading.Event(), threading.Lock(), [], False, True; s.used = 0
 
     # what it keeps between days
     def file(s): return s.folder / 'assistant.json'
@@ -140,7 +147,7 @@ class Agent:
         except (KeyError, TypeError): raise Trouble('The service sent no list of models')
 
     def _reply(s, messages):
-        if not s.model.strip(): raise Trouble('Choose a model first, on the AI page')
+        if not s.model.strip(): raise Trouble('Choose a model first, under AI, Assistant')
         body = dict(model=s.model.strip(), messages=messages, tools=[t for _, t, _ in TOOLS.values()])
         try: r = s.call('/chat/completions', body)
         except Refused as e:
