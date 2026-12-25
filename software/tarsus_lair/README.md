@@ -45,7 +45,7 @@ The side bar has five places: **Drive**, **Go**, **Body** (posture and emotes), 
     - A file is checked first: if it does not fit this robot, the old weights stay. Weights are only numbers, nothing in the file is run. Even so, bad weights can make the robot walk badly, so use files you trust and try them in the simulator first. The robot's own limits always stay on.
     - Train your own: [tarsus_rl](../tarsus_rl/README.md#train-longer-on-a-graphics-card). Tested in simulation only.
 - **The Go page lets the robot go by itself**: see [below](#go-by-itself).
-- **The two buttons on the camera picture take a photo or record a video**, without sound. On a phone they go to the gallery, album *Tarsus* (Android 10 or newer). On a computer they go to `Pictures/Tarsus`; videos become MP4 if ffmpeg is installed, otherwise AVI. A video ends after 30 minutes, when the robot is gone or when you leave the app. Saving on a phone has not been tried yet.
+- **The two buttons on the camera picture, on Drive and on Go, take a photo or record a video**, without sound. On a phone they go to the gallery, album *Tarsus* (Android 10 or newer). On a computer they go to `Pictures/Tarsus`; videos become MP4 if ffmpeg is installed, otherwise AVI. A video ends after 30 minutes, when the robot is gone or when you leave the app. Saving on a phone has not been tried yet.
 - **Body > Emotes** has nine short moves and a dance, once the robot stands.
 - **Stop** is on every page. After it, press **Continue** to walk again.
 - The robot also stops if you switch to another window, close the app, or lose Wi-Fi.

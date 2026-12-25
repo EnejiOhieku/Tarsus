@@ -566,7 +566,7 @@ class LairApp(MDApp):
                 if not s.motion: s.motion = android.Motion()
                 s.motion.start()
             elif s.motion: s.motion.stop()
-        except Exception as e: print('motion:', e); s.tilting = s.can_tilt = False; s.say('This phone has no motion sensor the app can use')
+        except Exception as e: print('motion:', e); asked, s.tilting, s.can_tilt = s.tilting, False, False; asked and s.say('No motion sensor on this phone')          # said only to who switched it on: else the button just goes
 
     def use_tilt(s, on):
         s.tilting = on

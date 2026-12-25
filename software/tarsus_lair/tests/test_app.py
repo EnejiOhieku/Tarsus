@@ -201,3 +201,20 @@ def test_no_technical_words_when_nothing_works(w, monkeypatch):
     import main; a, h = w.app, w.h; old = a.pilot; a.pilot = None
     def broken(*k): raise RuntimeError("JVM exception occurred: Didn't find class")
     monkeypatch.setattr(main, 'own_router', broken); a.connect(); h.go(until=lambda: not a.trying); assert a.where.startswith('Could not start') and 'JVM' not in a.where; a.pilot = old
+
+
+def test_missing_motion_sensor_is_mentioned_only_if_asked_for(w, monkeypatch):
+    import main; a, h = w.app, w.h; monkeypatch.setattr(main.android, 'Motion', lambda: 1 / 0, raising=False)
+    try:
+        a.page, a.motion, a.message = 'drive', None, ''; a.can_tilt = True; a.page = 'posture'; h.go(.3); assert not a.can_tilt and not a.message
+        a.page = 'drive'; a.can_tilt = True; a.use_tilt(True); h.go(.3); assert not a.tilting and a.message == 'No motion sensor on this phone'; box = a.view.ids.toast; assert box.height < 40 and box.width < .35 * Window.width; h.shot('9_message')
+    finally: a.can_tilt = a.tilting = False; a.message = ''; a.page = 'drive'
+
+
+def test_record_on_the_drive_page(w, tmp_path):
+    a, h = w.app, w.h; a.page = 'drive'; old, a.camera_.folder = a.camera_.folder, tmp_path; h.go(until=lambda: a.video)
+    shot = lambda icon: next(b for b in a.view.walk() if getattr(b, 'icon', '') == icon and 0 < b.to_window(*b.center)[0] < Window.width)
+    try:
+        h.tap(shot('camera')); h.go(until=lambda: 'Photo saved' in a.message); h.shot('9_record'); h.tap(shot('video')); h.go(until=lambda: a.filming == '0:01'); h.shot('9_recording')
+        h.tap(shot('stop')); h.go(until=lambda: 'Video saved' in a.message); assert {x.suffix for x in tmp_path.iterdir()} in ({'.jpg', '.mp4'}, {'.jpg', '.avi'})
+    finally: a.end_film(); a.camera_.folder = old

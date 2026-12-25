@@ -85,10 +85,10 @@
         on_release: app.photo()
     Shot:
         icon: 'stop' if app.filming else 'video'
-        text: 'Saving' if app.saving else app.filming
-        fill: AMBER if app.filming else (.07, .095, .11, .75)
+        text: 'Saving' if app.saving else app.filming or 'Record'
+        fill: AMBER if app.filming else SHELL
         ink: DEEP if app.filming else STEEL
-        width: dp(86) if self.text else dp(44)
+        width: dp(100)
         on_release: app.film()
 
 <Shot@Press>:
@@ -96,7 +96,7 @@
     width: dp(44)
     height: dp(44)
     disabled: not app.video
-    fill: .07, .095, .11, .75
+    fill: SHELL
     padding: dp(36), 0, dp(6), 0
 
 <Main@Press>:
@@ -941,17 +941,16 @@
                 id: toast
                 text: app.message
                 opacity: 1 if self.text else 0
-                color: DEEP
-                bold: True
-                font_size: '15sp'
-                size_hint: .4, None
-                height: self.texture_size[1] + dp(12)
-                text_size: self.width - dp(20), None
+                color: STEEL
+                font_size: '12sp'
+                size_hint: None, None
+                size: self.texture_size[0] + dp(24), self.texture_size[1] + dp(8)
+                text_size: dp(256) if len(self.text) > 38 else None, None          # only as wide as its words, and never over the buttons beside the picture
                 halign: 'center'
                 pos_hint: {'center_x': .5, 'top': 1}
                 canvas.before:
                     Color:
-                        rgba: AMBER
+                        rgba: [*SHELL[:3], .95]
                     RoundedRectangle:
                         pos: self.pos
                         size: self.size
