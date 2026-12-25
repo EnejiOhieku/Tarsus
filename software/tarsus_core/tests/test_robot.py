@@ -106,6 +106,18 @@ def test_command_fields_and_limits():
     assert not r.r.gait_rejected
 
 
+@pytest.mark.parametrize('rx,ry', [(.14, -.105), (-.26, 0), (.26, .26), (0, .26)])
+def test_a_lean_out_of_reach_goes_as_far_as_the_legs_do(rx, ry):
+    """at the lowest usual height most leans are out of reach. They used to be ignored"""
+    r = Robot().standing(); r.r.cfg.level.enabled = False; g = r.r.gait; at = []          # there is no body here that levelling could feel
+    for _ in range(150): r.cmd(rx=rx, ry=ry); r.tick(); at.append((g.rx, g.ry))
+    n = math.hypot(rx, ry); lean = (g.rx * rx + g.ry * ry) / n; assert .05 < lean <= n + 1e-6 and r.mode == 'standing' and r.r.command_limited == (lean < n - 1e-3)
+    assert abs(g.rx * ry - g.ry * rx) / n < .01 and math.dist(at[-1], at[-40]) < 2e-3          # in the direction asked, and then it holds still
+    assert max(math.dist(a, b) for a, b in zip(at, at[1:])) < .02
+    for _ in range(100): r.cmd(rx=0, ry=0); r.tick()
+    assert abs(g.rx) + abs(g.ry) < 1e-3
+
+
 def test_battery():
     r = Robot().walking(); r.i.battery = 6.9; r.tick(1.5, (.08,)); assert not r.r.buzzer
     r.tick(1, (.08,)); assert r.r.buzzer and r.mode == 'walking'
