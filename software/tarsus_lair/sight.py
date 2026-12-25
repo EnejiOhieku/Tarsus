@@ -38,14 +38,32 @@ class Detector:
 
     def see(s, jpeg, least=.4):
         """[(name, how sure, (left, top, right, bottom) as shares of the picture)], surest first"""
-        from PIL import Image
-        im = Image.open(io.BytesIO(jpeg)).convert('RGB'); w, h = im.size; k = min(SIZE / w, SIZE / h); im = im.resize((round(w * k), round(h * k)), Image.BILINEAR)
-        a = np.full((SIZE, SIZE, 3), 114, np.float32); a[:im.height, :im.width] = np.asarray(im)[:, :, ::-1]; p = s.run(np.ascontiguousarray(a.transpose(2, 0, 1)[None]))
+        im = pixels(jpeg); h, w = im.shape[:2]; k = min(SIZE / w, SIZE / h); im = smaller(im, round(h * k), round(w * k))
+        a = np.full((SIZE, SIZE, 3), 114, np.float32); a[:im.shape[0], :im.shape[1]] = im[:, :, ::-1]; p = s.run(np.ascontiguousarray(a.transpose(2, 0, 1)[None]))
         sure = p[:, 4:5] * p[:, 5:]; what, sure = sure.argmax(1), sure.max(1); ok = np.nonzero(sure > least)[0]; ok = ok[np.argsort(-sure[ok])]; mid = (p[ok, :2] + s.grid[ok]) * s.stride[ok]; half = np.exp(np.minimum(p[ok, 2:4], 10)) * s.stride[ok] / 2
         box = np.concatenate([mid - half, mid + half], 1) / k; out = []
         for i, b in zip(ok, box):
             if not any(what[i] == j and _overlap(b, c) > .45 for j, _, c in out): out.append((what[i], float(sure[i]), b))
         return [(NAMES[j], q, tuple(float(min(1, max(0, v))) for v in b / (w, h, w, h))) for j, q, b in out]
+
+
+def pixels(jpeg):
+    """height x width x 3. Without Pillow, as on Android, Kivy unpacks it, and nothing of that touches the screen"""
+    try: from PIL import Image
+    except ImportError: return kivy_pixels(jpeg)
+    return np.asarray(Image.open(io.BytesIO(jpeg)).convert('RGB'))
+
+
+def kivy_pixels(jpeg):
+    from kivy.core.image import ImageLoader
+    load = next(l for l in ImageLoader.loaders if l.can_load_memory() and 'jpg' in l.extensions()); d = load('sight.jpg', ext='jpg', rawdata=io.BytesIO(jpeg), inline=True, nocache=True)._data[0]; n = len(d.fmt); row = d.rowlength or d.width * n
+    a = np.frombuffer(d.data, np.uint8)[:row * d.height].reshape(d.height, row)[:, :d.width * n].reshape(d.height, d.width, n)[:, :, :3]; return a[:, :, ::-1] if d.fmt.startswith('bgr') else a
+
+
+def smaller(a, h, w):
+    """to h x w, each new pixel mixed from the four around its middle"""
+    y, x = ((np.arange(n) + .5) * m / n - .5 for n, m in ((h, a.shape[0]), (w, a.shape[1]))); y, x = np.clip(y, 0, a.shape[0] - 1), np.clip(x, 0, a.shape[1] - 1); i, j = np.minimum(y.astype(int), a.shape[0] - 2), np.minimum(x.astype(int), a.shape[1] - 2); fy, fx = (y - i)[:, None, None].astype(np.float32), (x - j)[None, :, None].astype(np.float32)
+    a = a.astype(np.float32); t = a[i] * (1 - fy) + a[i + 1] * fy; return t[:, j] * (1 - fx) + t[:, j + 1] * fx
 
 
 def _overlap(a, b): i = np.maximum(0, np.minimum(a[2:], b[2:]) - np.maximum(a[:2], b[:2])).prod(); return i / ((a[2:] - a[:2]).prod() + (b[2:] - b[:2]).prod() - i + 1e-9)

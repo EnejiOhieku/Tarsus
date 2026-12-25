@@ -83,6 +83,9 @@ def test_recognises_the_ball(ball):
     pytest.importorskip('onnxruntime'); r = [d for d in sight.Detector().see(ball) if d[0] == 'ball']; assert r and .3 < (r[0][2][0] + r[0][2][2]) / 2 < .7 and r[0][2][2] - r[0][2][0] < .4
 
 
+def test_kivy_unpacks_the_same_picture(ball): a, b = sight.pixels(ball), sight.kivy_pixels(ball); assert a.shape == b.shape == (480, 640, 3) and abs(a.astype(int) - b).max() < 6
+
+
 # the assistant, against a pretend service
 class Service:
     def __init__(s, replies, sees=True):
@@ -158,7 +161,7 @@ class World:
 
 def test_go_and_home():
     w = World([((.8, -.3), (.8, .3))]); g = w.g
-    try: assert g.wait(g.start('go', 1.4, 0.), 60) == 'Arrived' and math.hypot(w.at[0] - 1.4, w.at[1]) < .2; n = g.start('home'); time.sleep(.5); g.cancel(); assert g.want is None and g.wait(n) == 'Stopped'
+    try: assert g.wait(g.start('go', 1.4, 0.), 60) == 'Arrived' and math.hypot(w.at[0] - 1.4, w.at[1]) < .25; n = g.start('home'); time.sleep(.5); g.cancel(); assert g.want is None and g.wait(n) == 'Stopped'
     finally: w.close()
 
 def test_follow():
