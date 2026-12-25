@@ -30,6 +30,8 @@ python3 robot.py --world parlour --view    # a place to play in, see below
 python3 robot.py --world steps  # rough ground: hills, rough, stones, steps, slope, ditches or rubble. --level 0.5 is easier, --seed 2 another piece
 python3 robot.py --view         # with a window. --truth prints where it really is
 python3 robot.py --volts 6.9    # as if the battery were nearly empty
+python3 robot.py --world flat --person    # a figure walks around slowly, to be followed
+python3 film.py                # a video: finds the ball, with camera and map beside it. --ball -0.95 2.35 hides it
 ```
 
 | Place | What is there |
@@ -61,6 +63,7 @@ Then drive it like the robot, see the [firmware README](../tarsus_firmware/READM
 | `pytest test_ros_robot.py test_ros_tools.py` | Real ROS 2, the launch file and teleop drive it. Set `SIM_PYTHON` if MuJoCo is in another Python |
 | `pytest test_worlds.py -n auto` | Every place loads, nothing in it falls over by itself, and the robot can walk there |
 | `pytest test_ros_walk.py` | The trained network walks over rough ground and steps through real ROS 2, from rendered depth |
+| `pytest test_ros_guide.py` | The guide node finds the ball in the parlour by camera and depth, and goes to a goal, through real ROS 2. Needs onnxruntime |
 
 ## Files
 

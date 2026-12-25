@@ -396,3 +396,4 @@ Left to the builder: filter type, thread stack sizes, exact parameter defaults i
 - **Lair was opened on a phone.** Its router service must be started from the app's main thread. A Posture page shows and sets yaw, pitch and roll.
 - **A lean the legs cannot reach is reduced**, as `command_limited` says. Before, the whole pose was ignored, which showed when a phone's tilt was sent to the robot at its usual height.
 - **Lair can run the walking network itself**, with weights from the project, a file or a link. It still sends only `BodyCommand`.
+- **Going by itself was added:** `guide.py`, `places.py`, `sight.py` and `agent.py` in Lair, and the ROS package `tarsus_guide` that runs the same files. Vision, map and planning are local; an optional language model only chooses between whole tasks. The robot's own software is unchanged, and it still gets only body-level commands.

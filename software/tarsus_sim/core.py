@@ -50,7 +50,7 @@ class Eyes:
             r = s.r[w, h, depth] = mujoco.Renderer(s.sim.m, h, w); depth and r.enable_depth_rendering()
         return s.r[w, h, depth]
     def _look(s, camera, w, h, depth):
-        with s.sim.lock: s.d.qpos[:] = s.sim.d.qpos
+        with s.sim.lock: s.d.qpos[:] = s.sim.d.qpos; s.d.mocap_pos[:], s.d.mocap_quat[:] = s.sim.d.mocap_pos, s.sim.d.mocap_quat
         mujoco.mj_kinematics(s.sim.m, s.d); mujoco.mj_comPos(s.sim.m, s.d); mujoco.mj_camlight(s.sim.m, s.d)
         r = s._renderer(w, h, depth); r.update_scene(s.d, camera); return r.render()
 

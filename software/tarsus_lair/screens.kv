@@ -1,9 +1,11 @@
 # Colours are the robot's own: slate shell, orange legs, light steel shins. Red is only for Stop and faults.
 #:import dp kivy.metrics.dp
 #:set SHELL (.216, .278, .310, 1)
-#:set DEEP (.129, .169, .192, 1)
+#:set DEEP (.106, .141, .161, 1)
+#:set CARD (.153, .200, .227, 1)
 #:set AMBER (1, .478, .102, 1)
 #:set STEEL (.812, .847, .863, 1)
+#:set DIM (.62, .68, .71, 1)
 #:set RED (.776, .157, .157, 1)
 
 <Label>:
@@ -17,39 +19,204 @@
     height: self.texture_size[1]
     halign: 'left'
 
-<Press>:
-    font_size: '15sp'
+<Heading@Text>:
+    font_size: '18sp'
+    bold: True
+
+<Icon@MDIcon>:
+    tint: STEEL
+    theme_text_color: 'Custom'
+    text_color: self.tint
+    theme_icon_color: 'Custom'
+    icon_color: self.tint
+    theme_font_size: 'Custom'
+    font_size: '22sp'
+    size_hint: None, None
+    size: dp(24), dp(24)
+
+<Card@BoxLayout>:
+    orientation: 'vertical'
+    padding: dp(16), dp(14)
+    spacing: dp(10)
+    size_hint_y: None
+    height: self.minimum_height
     canvas.before:
         Color:
-            rgba: [c * (.8 if self.state == 'down' else 1) for c in self.fill[:3]] + [1 if not self.disabled else .4]
+            rgba: CARD
         RoundedRectangle:
             pos: self.pos
             size: self.size
-            radius: [dp(6)]
+            radius: [dp(16)]
+
+<Press>:
+    font_size: '14sp'
+    size_hint_y: None
+    height: dp(42)
+    radius: [min(self.height / 2, dp(21))]
+    padding: [dp(38) if self.icon else dp(12), 0, dp(26) if self.menu else dp(12), 0]
+    color: self.ink
+    canvas.before:
+        Color:
+            rgba: [*[c * (.75 if self.state == 'down' else 1) for c in self.fill[:3]], self.fill[3] * (.45 if self.disabled else 1)]
+        RoundedRectangle:
+            pos: self.pos
+            size: self.size
+            radius: self.radius
+    Icon:
+        icon: root.icon or 'blank'
+        tint: [*root.ink[:3], .5 if root.disabled else 1]
+        pos: root.x + dp(12), root.center_y - dp(10)
+        font_size: '20sp'
+        opacity: 1 if root.icon else 0
+    Icon:
+        icon: 'menu-down'
+        tint: [*root.ink[:3], .5 if root.disabled else 1]
+        pos: root.right - dp(28), root.center_y - dp(10)
+        opacity: 1 if root.menu else 0
+
+<Shots@BoxLayout>:          # the two camera buttons, over the picture
+    size_hint: None, None
+    size: self.minimum_size
+    spacing: dp(6)
+    pos_hint: {'x': .015, 'y': .02}
+    opacity: 1 if app.video else 0
+    Shot:
+        icon: 'camera'
+        on_release: app.photo()
+    Shot:
+        icon: 'stop' if app.filming else 'video'
+        text: 'Saving' if app.saving else app.filming or 'Record'
+        fill: AMBER if app.filming else SHELL
+        ink: DEEP if app.filming else STEEL
+        width: dp(100)
+        on_release: app.film()
+
+<Shot@Press>:
+    size_hint_x: None
+    width: dp(44)
+    height: dp(44)
+    disabled: not app.video
+    fill: SHELL
+    padding: dp(36), 0, dp(6), 0
+
+<Main@Press>:
+    fill: AMBER
+    ink: DEEP
+    bold: True
 
 <Tab>:
-    size_hint_x: None
-    width: self.texture_size[0] + (dp(20) if app.small else dp(28))
-    fill: AMBER if app.page == self.page else SHELL
-    color: DEEP if app.page == self.page else STEEL
+    fill: AMBER if app.page == self.page else CARD
+    ink: DEEP if app.page == self.page else STEEL
+    size_hint: None, None
+    height: dp(36)
+    width: self.texture_size[0]
+    pos_hint: {'center_y': .5}
+    on_release: app.open(self.page)
+
+<Place>:
+    here: app.section == self.text
+    fill: 0, 0, 0, 0
+    ink: STEEL if self.here else DIM
+    font_size: '12sp'
+    bold: self.here
+    padding: 0
+    size_hint_y: 1
+    radius: [dp(12)]
+    text_size: self.width, self.height
+    halign: 'center'
+    valign: 'bottom'
+    padding: 0, 0, 0, max(0, self.height / 2 - dp(28))
+    on_release: app.open_section(self.text)
+    canvas.before:
+        Color:
+            rgba: AMBER if self.here else (0, 0, 0, 0)
+        RoundedRectangle:
+            pos: self.center_x - dp(28), self.center_y - dp(6)
+            size: dp(56), dp(30)
+            radius: [dp(15)]
+    Icon:
+        icon: root.symbol
+        tint: DEEP if root.here else STEEL
+        pos: root.center_x - dp(12), root.center_y - dp(3)
+        font_size: '24sp'
 
 <Hold>:
-    font_size: '15sp'
+    font_size: '14sp'
     color: DEEP if self.held else STEEL
     canvas.before:
         Color:
-            rgba: [*(AMBER if self.held else SHELL)[:3], 1 if self.enabled else .4]
+            rgba: [*(AMBER if self.held else SHELL)[:3], 1 if self.enabled else .45]
         RoundedRectangle:
             pos: self.pos
             size: self.size
-            radius: [dp(6)]
+            radius: [dp(21)]
 
-<Emote@Press>:
-    font_size: '18sp'
+<Emote>:
+    on: bool(app.emote) and app.emote == __import__('pilot').EMOTES.get(self.text)
+    size_hint_y: 1
+    font_size: '15sp'
     disabled: not app.steering
-    fill: AMBER if app.emote and app.emote == __import__('pilot').EMOTES.get(self.text) else SHELL
-    color: DEEP if app.emote and app.emote == __import__('pilot').EMOTES.get(self.text) else STEEL
+    radius: [dp(16)]
+    fill: AMBER if self.on else CARD
+    ink: DEEP if self.on else STEEL
+    padding: dp(6), dp(44) if self.symbol else 0, dp(6), 0
     on_release: app.play(self.text)
+    Icon:
+        icon: root.symbol
+        tint: [*root.ink[:3], .45 if root.disabled else 1]
+        font_size: '30sp'
+        size: dp(32), dp(32)
+        pos: root.center_x - dp(16), root.center_y
+
+<Turnable@MDSwitch>:
+    pos_hint: {'center_y': .5}
+    track_color_active: AMBER
+    track_color_inactive: SHELL
+    thumb_color_active: DEEP
+    thumb_color_inactive: STEEL
+    theme_line_color: 'Custom'
+    line_color: AMBER if self.active else (.42, .49, .53, 1)
+
+<Named@BoxLayout>:
+    name: ''
+    size_hint_y: None
+    height: dp(44)
+    spacing: dp(8)
+    Label:
+        text: root.name
+        text_size: self.size
+        halign: 'left'
+        valign: 'middle'
+
+<Glide@MDSlider>:
+    size_hint_y: None
+    height: dp(34)
+    track_active_color: AMBER
+    track_inactive_color: SHELL
+    step_point_size: 0
+
+<Plain@MDTextField>:
+    theme_font_name: 'Custom'
+    mode: 'outlined'
+    font_name: 'B612'
+    size_hint_y: None
+    multiline: False
+    write_tab: False
+    theme_text_color: 'Custom'
+    text_color_normal: STEEL
+    text_color_focus: STEEL
+    theme_line_color: 'Custom'
+    line_color_normal: .36, .43, .47, 1
+    line_color_focus: AMBER
+    cursor_color: AMBER
+    radius: [dp(12)] * 4
+
+<Field@Plain>:
+    hint: ''
+    MDTextFieldHintText:
+        text: root.hint
+        text_color_normal: DIM
+        text_color_focus: AMBER
 
 <Stick>:
     canvas:
@@ -73,8 +240,8 @@
 
 <Setting>:
     size_hint_y: None
-    height: max(dp(58), words.height + dp(18))
-    padding: 0, dp(6)
+    height: max(dp(64), words.height + dp(16))
+    padding: 0, dp(8)
     BoxLayout:
         id: words
         padding: 0, 0, dp(16), 0
@@ -88,53 +255,27 @@
         Text:
             text: root.text + ('. ' + root.limits if root.limits else '')
             font_size: '13sp'
-            color: .62, .68, .71, 1
+            color: DIM
         Text:
             text: root.note
             font_size: '13sp'
             color: AMBER
             height: self.texture_size[1] if root.note else 0
-    Switch:
+    AnchorLayout:
+        id: editor
+        anchor_x: 'right'
         size_hint_x: None
-        width: dp(180) if root.kind == 'switch' else 0
-        opacity: 1 if root.kind == 'switch' else 0
-        disabled: root.kind != 'switch'
-        active: root.on
-        on_active: root.kind == 'switch' and self.active != root.p.value and root.apply(self.active)
-    Spinner:
-        size_hint: None, None
-        size: dp(180) if root.kind == 'choice' else 0, dp(42)
-        pos_hint: {'center_y': .5}
-        opacity: 1 if root.kind == 'choice' else 0
-        disabled: root.kind != 'choice'
-        text: root.value if root.kind == 'choice' else ''
-        values: root.choices
-        background_normal: ''
-        background_color: SHELL
-        on_text: root.kind == 'choice' and self.text and root.apply(self.text)
-    TextInput:
-        size_hint: None, None
-        size: dp(180) if root.kind == 'text' else 0, dp(42)
-        pos_hint: {'center_y': .5}
-        opacity: 1 if root.kind == 'text' else 0
-        disabled: root.kind != 'text'
-        text: root.value
-        multiline: False
-        write_tab: False
-        font_name: 'B612'
-        background_normal: ''
-        background_active: ''
-        background_color: SHELL
-        foreground_color: STEEL
-        cursor_color: AMBER
-        padding: dp(10), dp(11)
-        on_text_validate: root.apply(self.text)
-        on_focus: self.focus or root.kind != 'text' or root.apply(self.text)
+        width: dp(180)
+
+<SwitchEditor@Turnable>:
+<ChoiceEditor@Choice>:
+    height: dp(42)
+<TextEditor@Plain>:
+    size_hint_y: None
 
 <Lair>:
-    orientation: 'vertical'
-    padding: [max(edge, hole) for edge, hole in zip([dp(6) if app.small else dp(10)] * 4, [app.camera[0], 0, app.camera[1], 0])]
-    spacing: dp(6) if app.small else dp(10)
+    padding: [max(edge, hole) for edge, hole in zip([dp(4), dp(6), dp(8), dp(6)], [app.camera[0], 0, app.camera[1], 0])]
+    spacing: dp(8)
     canvas.before:
         Color:
             rgba: DEEP
@@ -143,541 +284,674 @@
             size: self.size
 
     BoxLayout:
-        size_hint_y: None
-        height: dp(46) if app.small else dp(52)
-        spacing: dp(5) if app.small else dp(8)
-        Tab:
-            text: 'Drive'
-            page: 'drive'
-            on_release: app.page = 'drive'
-        Tab:
-            text: 'Posture'
-            page: 'posture'
-            on_release: app.page = 'posture'
-        Tab:
-            text: 'Emotes'
-            page: 'emotes'
-            on_release: app.page = 'emotes'
-        Tab:
-            text: 'AI'
-            page: 'network'
-            on_release: app.page = 'network'
-        Tab:
-            text: 'Settings'
-            page: 'tarsus'
-            on_release: app.open_settings_page('tarsus')
-        Tab:
-            text: 'Camera'
-            page: 'tarsus_vision'
-            on_release: app.open_settings_page('tarsus_vision')
-        Tab:
-            text: 'Connection'
-            page: 'connection'
-            on_release: app.open_settings_page('connection')
-        Label:
-            text: '' if app.small else app.message
-            color: AMBER
-            font_size: '14sp'
-            text_size: self.size
-            shorten: True
-            halign: 'right'
-            valign: 'middle'
-            padding: dp(10), 0
-        Label:
-            text: app.battery
-            size_hint_x: None
-            width: dp(56) if app.small else dp(64)
-            bold: True
-            color: AMBER if app.low else STEEL
-        Press:
-            id: stop
-            text: 'Stop'
-            fill: RED
-            color: 1, 1, 1, 1
-            bold: True
-            font_size: '20sp'
-            size_hint_x: None
-            width: dp(130) if app.small else dp(170)
-            on_press: app.stop_robot()
+        id: places
+        orientation: 'vertical'
+        size_hint_x: None
+        width: dp(72) if app.small else dp(88)
+        spacing: dp(2)
 
-    FloatLayout:
+    BoxLayout:
+        orientation: 'vertical'
+        spacing: dp(6) if app.small else dp(10)
         BoxLayout:
-            id: drive
-            spacing: dp(10)
-            pos_hint: {'x': 0 if app.page == 'drive' else 5, 'y': 0}
+            size_hint_y: None
+            height: dp(46) if app.small else dp(54)
+            spacing: dp(8)
             BoxLayout:
                 orientation: 'vertical'
-                size_hint_x: None
-                width: dp(210)
-                spacing: dp(8)
-                Text:
+                Label:
                     text: app.headline
-                    font_size: '19sp' if app.small else '24sp'
+                    font_size: '17sp' if app.small else '20sp'
                     bold: True
                     color: (1, .45, .4, 1) if app.alarm else STEEL
-                Text:
-                    text: app.detail
-                    color: AMBER if app.blocked or app.low else (.7, .75, .78, 1)
-                RobotView:
-                    id: robot
-                    opacity: 1 if self.height > dp(60) else 0
-                Stick:
-                    id: move
-                    tilt: app.tilting
-                    enabled: app.steering
-                    size_hint_y: None
-                    height: min(dp(190), root.height * (.46 if app.small else .36))
-            FloatLayout:
-                canvas.before:
-                    Color:
-                        rgba: .09, .12, .14, 1
-                    Rectangle:
-                        pos: self.pos
-                        size: self.size
-                Image:
-                    texture: app.video
-                    opacity: 1 if app.video else 0
-                    fit_mode: 'contain'
-                    pos_hint: {'x': 0, 'y': 0}
+                    text_size: self.size
+                    shorten: True
+                    shorten_from: 'right'
+                    halign: 'left'
+                    valign: 'bottom'
                 Label:
-                    text: '' if app.video else ('Waiting for video' if app.connected else app.where)
-                    text_size: self.width - dp(40), None
-                    halign: 'center'
-                    pos_hint: {'x': 0, 'y': 0}
-                Image:
-                    id: depth
-                    texture: app.depth
-                    opacity: 1 if app.depth and app.depth_on else 0
-                    fit_mode: 'contain'
-                    size_hint: None, None
-                    size: [min(dp(150), self.parent.width * .3 if self.parent else dp(150))] * 2
-                    pos_hint: {'right': 1, 'top': 1}
+                    text: app.detail
+                    font_size: '12sp' if app.small else '14sp'
+                    color: AMBER if app.blocked or app.low else DIM
+                    text_size: self.size
+                    shorten: True
+                    shorten_from: 'right'
+                    halign: 'left'
+                    valign: 'top'
             BoxLayout:
-                orientation: 'vertical'
+                id: tabs
                 size_hint_x: None
-                width: dp(210)
-                spacing: dp(8)
-                Press:
-                    text: app.action_text or 'Wait'
-                    disabled: not app.action
-                    fill: AMBER
-                    color: DEEP
-                    bold: True
-                    font_size: '17sp'
-                    size_hint_y: None
-                    height: dp(46) if app.small else dp(54)
-                    on_release: app.ask(app.action)
-                ScrollView:
-                    id: options
-                    bar_width: dp(4)
-                    scroll_type: ['bars', 'content']
-                    bar_color: AMBER
-                    bar_inactive_color: STEEL
-                    BoxLayout:
-                        orientation: 'vertical'
-                        spacing: dp(8)
-                        padding: 0, 0, dp(10) if app.small else 0, 0
-                        size_hint_y: None
-                        height: self.minimum_height
-                        Press:
-                            text: 'Switch servos off'
-                            disabled: app.action != 'stand' or app.headline != 'Seated'
-                            size_hint_y: None
-                            height: 0 if app.small and self.disabled else dp(42)
-                            opacity: 1 if self.height else 0
-                            on_release: app.ask('sit')
-                        Press:
-                            text: 'AI walking is on' if app.smart else 'AI walking is off'
-                            fill: AMBER if app.smart else SHELL
-                            color: DEEP if app.smart else STEEL
-                            size_hint_y: None
-                            height: dp(42)
-                            on_release: app.use_network(not app.smart)
-                        Press:
-                            text: 'Steer with sticks' if app.tilting else 'Steer by tilting'
-                            fill: AMBER if app.tilting else SHELL
-                            color: DEEP if app.tilting else STEEL
-                            disabled: not app.can_tilt
-                            size_hint_y: None
-                            height: dp(42) if app.can_tilt else 0
-                            opacity: 1 if app.can_tilt else 0
-                            on_release: app.use_tilt(not app.tilting)
-                        Text:
-                            text: 'Gait'
-                        Spinner:
-                            text: app.gait
-                            values: list(__import__('pilot').GAITS)
-                            size_hint_y: None
-                            height: dp(42)
-                            background_normal: ''
-                            background_color: SHELL
-                            on_text: app.set_gait(self.text)
-                        Press:
-                            text: 'Hide depth' if app.depth_on else 'Show depth'
-                            size_hint_y: None
-                            height: dp(42)
-                            on_release: app.depth_on = not app.depth_on
-                Text:
-                    text: 'Turn'
-                Stick:
-                    id: turn
-                    sideways_only: True
-                    enabled: app.steering
-                    size_hint_y: None
-                    height: dp(60) if app.small else dp(64)
+                width: self.minimum_width
+                spacing: dp(4)
+            Label:
+                text: app.battery
+                size_hint_x: None
+                width: dp(52) if app.small else dp(64)
+                bold: True
+                color: AMBER if app.low else STEEL
+            Press:
+                id: stop
+                text: 'Stop'
+                fill: RED
+                ink: 1, 1, 1, 1
+                bold: True
+                font_size: '20sp'
+                size_hint: None, 1
+                width: dp(130) if app.small else dp(170)
+                on_press: app.stop_robot()
 
-        BoxLayout:
-            orientation: 'vertical'
-            spacing: dp(8)
-            pos_hint: {'x': 0 if app.page in ('tarsus', 'tarsus_vision') else 5, 'y': 0}
-            Text:
-                id: settings_note
-            ScrollView:
-                id: scroll
-                bar_width: dp(6)
+        FloatLayout:
+            BoxLayout:
+                id: drive
+                spacing: dp(10)
+                pos_hint: {'x': 0 if app.page == 'drive' else 5, 'y': 0}
                 BoxLayout:
-                    id: settings
                     orientation: 'vertical'
-                    size_hint_y: None
-                    height: self.minimum_height
-                    padding: 0, 0, dp(16), 0
+                    size_hint_x: None
+                    width: dp(170) if app.small else dp(220)
+                    spacing: dp(8)
+                    RobotView:
+                        id: robot
+                        opacity: 1 if self.height > dp(60) else 0
+                    Stick:
+                        id: move
+                        tilt: app.tilting
+                        enabled: app.steering
+                        size_hint_y: None
+                        height: min(self.width, root.height * (.46 if app.small else .36))
+                FloatLayout:
+                    canvas.before:
+                        Color:
+                            rgba: .07, .095, .11, 1
+                        RoundedRectangle:
+                            pos: self.pos
+                            size: self.size
+                            radius: [dp(12)]
+                    Image:
+                        texture: app.video
+                        opacity: 1 if app.video else 0
+                        fit_mode: 'contain'
+                        pos_hint: {'x': 0, 'y': 0}
+                    Label:
+                        text: '' if app.video else ('Waiting for video' if app.connected else app.where)
+                        text_size: self.width - dp(40), None
+                        halign: 'center'
+                        pos_hint: {'x': 0, 'y': 0}
+                    Image:
+                        id: depth
+                        texture: app.depth
+                        opacity: 1 if app.depth and app.depth_on else 0
+                        fit_mode: 'contain'
+                        size_hint: None, None
+                        size: [min(dp(150), self.parent.width * .3 if self.parent else dp(150))] * 2
+                        pos_hint: {'right': 1, 'top': 1}
+                    Shots:
+                BoxLayout:
+                    orientation: 'vertical'
+                    size_hint_x: None
+                    width: dp(200) if app.small else dp(230)
+                    spacing: dp(8)
+                    Main:
+                        text: app.action_text or 'Wait'
+                        disabled: not app.action
+                        font_size: '16sp'
+                        height: dp(46) if app.small else dp(54)
+                        on_release: app.ask(app.action)
+                    ScrollView:
+                        id: options
+                        bar_width: dp(4)
+                        scroll_type: ['bars', 'content']
+                        bar_color: AMBER
+                        bar_inactive_color: SHELL
+                        BoxLayout:
+                            orientation: 'vertical'
+                            spacing: dp(4)
+                            padding: dp(4), 0, dp(10), 0
+                            size_hint_y: None
+                            height: self.minimum_height
+                            Press:
+                                text: 'Switch servos off'
+                                disabled: app.action != 'stand' or app.headline != 'Seated'
+                                fill: SHELL
+                                height: 0 if self.disabled else dp(42)
+                                opacity: 1 if self.height else 0
+                                on_release: app.ask('sit')
+                            Named:
+                                name: 'AI walking'
+                                Turnable:
+                                    id: smart
+                                    active: app.smart
+                                    on_active: self.active != app.smart and app.use_network(self.active)
+                            Named:
+                                name: 'Steer by tilting'
+                                height: dp(44) if app.can_tilt else 0
+                                opacity: 1 if app.can_tilt else 0
+                                Turnable:
+                                    id: tilting
+                                    active: app.tilting
+                                    disabled: not app.can_tilt
+                                    on_active: self.active != app.tilting and app.use_tilt(self.active)
+                            Named:
+                                name: 'Depth picture'
+                                Turnable:
+                                    active: app.depth_on
+                                    on_active: app.depth_on = self.active
+                            Named:
+                                name: 'Gait'
+                                Choice:
+                                    text: app.gait
+                                    values: list(__import__('pilot').GAITS)
+                                    size_hint_x: 2.4
+                                    height: dp(38)
+                                    pos_hint: {'center_y': .5}
+                                    on_choose: app.set_gait(args[1])
+                    Stick:
+                        id: turn
+                        sideways_only: True
+                        enabled: app.steering
+                        size_hint_y: None
+                        height: dp(60) if app.small else dp(64)
 
-        BoxLayout:
-            spacing: dp(16)
-            pos_hint: {'x': 0 if app.page == 'posture' else 5, 'y': 0}
             BoxLayout:
                 orientation: 'vertical'
                 spacing: dp(6)
-                Horizon:
-                    yaw: app.yaw
-                    pitch: app.pitch
-                    roll: app.roll
-                    live: app.connected
+                pos_hint: {'x': 0 if app.page == 'guide' else 5, 'y': 0}
                 BoxLayout:
-                    size_hint_y: None
-                    height: dp(50)
-                    Label:
-                        text: 'Yaw\n[b][size=%dsp]%s[/size][/b]' % (20, '%+.0f°' % app.yaw if app.connected else '–')
-                        markup: True
-                        halign: 'center'
-                        font_size: '13sp'
-                    Label:
-                        text: 'Pitch\n[b][size=%dsp]%s[/size][/b]' % (20, '%+.0f°' % app.pitch if app.connected else '–')
-                        markup: True
-                        halign: 'center'
-                        font_size: '13sp'
-                    Label:
-                        text: 'Roll\n[b][size=%dsp]%s[/size][/b]' % (20, '%+.0f°' % app.roll if app.connected else '–')
-                        markup: True
-                        halign: 'center'
-                        font_size: '13sp'
-            BoxLayout:
-                orientation: 'vertical'
-                spacing: dp(2) if app.small else dp(8)
-                BoxLayout:
-                    size_hint_y: None
-                    height: dp(30)
-                    Text:
-                        text: 'Body height'
-                        size_hint_y: 1
-                        height: dp(30)
-                        text_size: self.size
-                        valign: 'middle'
-                    Label:
-                        text: '%d mm' % height.value
-                        bold: True
-                        size_hint_x: None
-                        width: dp(80)
-                        text_size: self.size
-                        halign: 'right'
-                        valign: 'middle'
-                Slider:
-                    id: height
-                    min: 50
-                    max: 100
-                    value: 66
-                    size_hint_y: None
-                    height: dp(36)
-                    cursor_size: dp(26), dp(26)
-                    value_track: True
-                    value_track_color: AMBER
-                    on_value: app.set_height(self.value)
-                BoxLayout:
-                    size_hint_y: None
-                    height: dp(30)
-                    Text:
-                        text: 'Pitch, nose up'
-                        size_hint_y: 1
-                        height: dp(30)
-                        text_size: self.size
-                        valign: 'middle'
-                    Label:
-                        text: '%+d°' % round(pitch.value)
-                        bold: True
-                        size_hint_x: None
-                        width: dp(80)
-                        text_size: self.size
-                        halign: 'right'
-                        valign: 'middle'
-                Slider:
-                    id: pitch
-                    min: -15
-                    max: 15
-                    value: 0
-                    size_hint_y: None
-                    height: dp(36)
-                    cursor_size: dp(26), dp(26)
-                    value_track: True
-                    value_track_color: AMBER
-                    on_value: app.lean()
-                BoxLayout:
-                    size_hint_y: None
-                    height: dp(30)
-                    Text:
-                        text: 'Roll, right side down'
-                        size_hint_y: 1
-                        height: dp(30)
-                        text_size: self.size
-                        valign: 'middle'
-                    Label:
-                        text: '%+d°' % round(roll.value)
-                        bold: True
-                        size_hint_x: None
-                        width: dp(80)
-                        text_size: self.size
-                        halign: 'right'
-                        valign: 'middle'
-                Slider:
-                    id: roll
-                    min: -15
-                    max: 15
-                    value: 0
-                    size_hint_y: None
-                    height: dp(36)
-                    cursor_size: dp(26), dp(26)
-                    value_track: True
-                    value_track_color: AMBER
-                    on_value: app.lean()
+                    spacing: dp(8)
+                    FloatLayout:
+                        Sight:
+                            id: sight
+                            pos_hint: {'x': 0, 'y': 0}
+                        Shots:
+                    Chart:
+                        id: chart
+                Text:
+                    text: app.guide_note
+                    color: AMBER if app.guiding else STEEL
                 BoxLayout:
                     size_hint_y: None
                     height: dp(42)
-                    spacing: dp(8)
+                    spacing: dp(6)
                     Press:
-                        text: 'Level'
-                        fill: AMBER
-                        color: DEEP
-                        bold: True
-                        on_release: app.level()
+                        text: 'Explore'
+                        icon: 'compass-outline'
+                        disabled: not app.steering
+                        on_release: app.guide_to('explore')
+                    Choice:
+                        id: things
+                        text: 'Find'
+                        icon: 'magnify'
+                        values: ['ball', 'person', 'chair', 'sofa', 'table', 'bed', 'tv', 'potted plant', 'bottle', 'cup', 'backpack', 'book', 'teddy bear', 'cat', 'dog']
+                        disabled: not app.steering
+                        on_choose: app.guide_to('find', args[1])
                     Press:
-                        text: 'Zero yaw'
-                        on_release: app.zero_yaw()
-                    Hold:
-                        id: mirror
-                        text: 'Hold and tilt'
-                        enabled: app.steering and app.can_tilt
-                        size_hint_x: 1.2 if app.can_tilt else None
-                        width: 0
-                        opacity: 1 if app.can_tilt else 0
+                        text: 'Follow'
+                        icon: 'walk'
+                        disabled: not app.steering
+                        on_release: app.guide_to('follow')
+                    Press:
+                        text: 'Come back'
+                        icon: 'home-outline'
+                        disabled: not app.steering
+                        on_release: app.guide_to('home')
+                    Press:
+                        text: 'New map'
+                        icon: 'map-plus'
+                        on_release: app.new_map()
                 Text:
-                    id: reach
-                    text: 'This is as far as the legs reach. Another body height may allow more.' if app.at_limit else ''
-                    color: AMBER
-                Widget:
-        BoxLayout:
-            orientation: 'vertical'
-            spacing: dp(12)
-            padding: 0, dp(6)
-            pos_hint: {'x': 0 if app.page == 'emotes' else 5, 'y': 0}
-            Text:
-                text: 'Give the robot half a metre on each side. Tap the same one again to end it early.' if app.steering else 'The robot must be standing, and under your control. Use the orange button on the Drive page.'
-            GridLayout:
-                id: emotes
-                cols: 5
-                spacing: dp(10)
-                Emote:
-                    text: 'Wave hello'
-                Emote:
-                    text: 'Bow'
-                Emote:
-                    text: 'Wiggle'
-                Emote:
-                    text: 'Push-ups'
-                Emote:
-                    text: 'Spider threat'
-                Emote:
-                    text: 'Leg ripple'
-                Emote:
-                    text: 'Hula'
-                Emote:
-                    text: 'Twist'
-                Emote:
-                    text: 'Stomp'
-                Emote:
-                    text: 'Full dance'
+                    text: app.chat
+                    height: self.texture_size[1] if self.text else 0
+                    color: DIM
+                BoxLayout:
+                    size_hint_y: None
+                    height: dp(50)
+                    spacing: dp(8)
+                    Field:
+                        id: words
+                        height: dp(48)
+                        hint: 'Tell it in words: find the ball, then come back' if app.has_key else 'For the assistant, enter your key under AI'
+                        on_text_validate: app.tell(self.text); self.text = ''
+                    Main:
+                        text: 'Wait' if app.thinking else 'Send'
+                        icon: 'send'
+                        disabled: app.thinking
+                        size_hint_x: None
+                        width: dp(110)
+                        pos_hint: {'y': 0}
+                        height: dp(46)
+                        on_release: app.tell(words.text); words.text = ''
 
-        ScrollView:
-            pos_hint: {'x': 0 if app.page == 'network' else 5, 'y': 0}
-            bar_width: dp(6)
+            BoxLayout:
+                spacing: dp(16)
+                pos_hint: {'x': 0 if app.page == 'posture' else 5, 'y': 0}
+                BoxLayout:
+                    orientation: 'vertical'
+                    spacing: dp(6)
+                    Horizon:
+                        yaw: app.yaw
+                        pitch: app.pitch
+                        roll: app.roll
+                        live: app.connected
+                    BoxLayout:
+                        size_hint_y: None
+                        height: dp(48)
+                        Label:
+                            text: 'Yaw\n[b][size=%dsp]%s[/size][/b]' % (20, '%+.0f°' % app.yaw if app.connected else '–')
+                            markup: True
+                            halign: 'center'
+                            font_size: '13sp'
+                        Label:
+                            text: 'Pitch\n[b][size=%dsp]%s[/size][/b]' % (20, '%+.0f°' % app.pitch if app.connected else '–')
+                            markup: True
+                            halign: 'center'
+                            font_size: '13sp'
+                        Label:
+                            text: 'Roll\n[b][size=%dsp]%s[/size][/b]' % (20, '%+.0f°' % app.roll if app.connected else '–')
+                            markup: True
+                            halign: 'center'
+                            font_size: '13sp'
+                BoxLayout:
+                    orientation: 'vertical'
+                    spacing: dp(0) if app.small else dp(8)
+                    Named:
+                        name: 'Body height'
+                        height: dp(28)
+                        Label:
+                            text: '%d mm' % height.value
+                            bold: True
+                            size_hint_x: None
+                            width: dp(80)
+                            text_size: self.size
+                            halign: 'right'
+                            valign: 'middle'
+                    Glide:
+                        id: height
+                        min: 50
+                        max: 100
+                        value: 66
+                        on_value: app.set_height(self.value)
+                        MDSliderHandle:
+                            theme_bg_color: 'Custom'
+                            md_bg_color: AMBER
+                    Named:
+                        name: 'Pitch, nose up'
+                        height: dp(28)
+                        Label:
+                            text: '%+d°' % round(pitch.value)
+                            bold: True
+                            size_hint_x: None
+                            width: dp(80)
+                            text_size: self.size
+                            halign: 'right'
+                            valign: 'middle'
+                    Glide:
+                        id: pitch
+                        min: -15
+                        max: 15
+                        value: 0
+                        on_value: app.lean()
+                        MDSliderHandle:
+                            theme_bg_color: 'Custom'
+                            md_bg_color: AMBER
+                    Named:
+                        name: 'Roll, right side down'
+                        height: dp(28)
+                        Label:
+                            text: '%+d°' % round(roll.value)
+                            bold: True
+                            size_hint_x: None
+                            width: dp(80)
+                            text_size: self.size
+                            halign: 'right'
+                            valign: 'middle'
+                    Glide:
+                        id: roll
+                        min: -15
+                        max: 15
+                        value: 0
+                        on_value: app.lean()
+                        MDSliderHandle:
+                            theme_bg_color: 'Custom'
+                            md_bg_color: AMBER
+                    BoxLayout:
+                        size_hint_y: None
+                        height: dp(42)
+                        spacing: dp(8)
+                        Main:
+                            text: 'Level'
+                            on_release: app.level()
+                        Press:
+                            text: 'Zero yaw'
+                            on_release: app.zero_yaw()
+                        Hold:
+                            id: mirror
+                            text: 'Hold and tilt'
+                            enabled: app.steering and app.can_tilt
+                            size_hint_x: 1.2 if app.can_tilt else None
+                            width: 0
+                            opacity: 1 if app.can_tilt else 0
+                    Text:
+                        id: reach
+                        text: 'This is as far as the legs reach. Another body height may allow more.' if app.at_limit else ''
+                        color: AMBER
+                    Widget:
+
             BoxLayout:
                 orientation: 'vertical'
                 spacing: dp(10)
-                padding: 0, dp(4), dp(10), dp(6)
-                size_hint_y: None
-                height: self.minimum_height
-                BoxLayout:
-                    size_hint_y: None
-                    height: dp(46)
-                    Label:
-                        text: 'Walk with the neural network'
-                        font_size: '20sp'
-                        bold: True
-                        text_size: self.size
-                        valign: 'middle'
-                    Press:
-                        text: 'On' if app.smart else 'Off'
-                        fill: AMBER if app.smart else SHELL
-                        color: DEEP if app.smart else STEEL
-                        bold: True
-                        size_hint_x: None
-                        width: dp(140)
-                        on_release: app.use_network(not app.smart)
+                pos_hint: {'x': 0 if app.page == 'emotes' else 5, 'y': 0}
                 Text:
-                    text: 'You steer as before. The network looks at the ground with the depth sensor, the IMU and the feet, and chooses speed, gait, step and posture. It was trained in simulation only.'
-                Text:
-                    text: app.net_doing
-                    color: AMBER
-                Text:
-                    text: 'Weights in use: ' + app.net_from
-                    bold: True
-                Text:
-                    text: app.net_about
-                    color: .7, .75, .78, 1
-                BoxLayout:
-                    size_hint_y: None
-                    height: dp(44)
+                    text: 'Give the robot half a metre on each side. Tap the same one again to end it early.' if app.steering else 'The robot must be standing, and under your control. Use the orange button on the Drive page.'
+                    color: DIM
+                GridLayout:
+                    id: emotes
+                    cols: 5
                     spacing: dp(8)
-                    Press:
-                        text: 'Get the newest'
-                        fill: AMBER
-                        color: DEEP
-                        bold: True
-                        disabled: app.net_busy
-                        on_release: app.fetch_weights()
-                    Press:
-                        text: 'Choose a file'
-                        size_hint_x: 1 if app.phone else None
-                        width: 0
-                        opacity: 1 if app.phone else 0
-                        disabled: not app.phone
-                        on_release: app.choose_weights()
-                    Press:
-                        text: 'Use the built-in'
-                        on_release: app.built_in_weights()
-                Text:
-                    text: app.net_note
-                    color: AMBER
-                Text:
-                    text: 'Weights from somewhere else' if app.phone else 'Weights from somewhere else: an address, a file, or drop a policy.npz here'
+                    Emote:
+                        text: 'Wave hello'
+                        symbol: 'hand-wave'
+                    Emote:
+                        text: 'Bow'
+                        symbol: 'arrow-down-bold'
+                    Emote:
+                        text: 'Wiggle'
+                        symbol: 'wave'
+                    Emote:
+                        text: 'Push-ups'
+                        symbol: 'dumbbell'
+                    Emote:
+                        text: 'Spider threat'
+                        symbol: 'spider'
+                    Emote:
+                        text: 'Leg ripple'
+                        symbol: 'sine-wave'
+                    Emote:
+                        text: 'Hula'
+                        symbol: 'rotate-orbit'
+                    Emote:
+                        text: 'Twist'
+                        symbol: 'rotate-3d-variant'
+                    Emote:
+                        text: 'Stomp'
+                        symbol: 'shoe-print'
+                    Emote:
+                        text: 'Full dance'
+                        symbol: 'music'
+
+            ScrollView:
+                pos_hint: {'x': 0 if app.page == 'assistant' else 5, 'y': 0}
+                bar_width: dp(6)
+                scroll_type: ['bars', 'content']
                 BoxLayout:
-                    size_hint_y: None
-                    height: dp(44)
+                    id: assistant
+                    orientation: 'vertical'
                     spacing: dp(10)
-                    TextInput:
-                        id: weights
-                        text: app.net_url
-                        hint_text: 'https://... or a shared Google Drive link'
-                        multiline: False
-                        font_name: 'B612'
-                        background_normal: ''
-                        background_active: ''
-                        background_color: SHELL
-                        foreground_color: STEEL
-                        hint_text_color: .6, .66, .7, 1
-                        cursor_color: AMBER
-                        padding: dp(10), dp(12)
-                        on_text_validate: self.text.strip() and app.fetch_weights(self.text)
-                    Press:
-                        text: 'Load'
-                        disabled: app.net_busy or not weights.text
-                        size_hint_x: None
-                        width: dp(140)
-                        on_release: weights.text.strip() and app.fetch_weights(weights.text)
-        ScrollView:
-            pos_hint: {'x': 0 if app.page == 'connection' else 5, 'y': 0}
-            bar_width: dp(6)
+                    padding: 0, 0, dp(10), dp(6)
+                    size_hint_y: None
+                    height: self.minimum_height
+                    Text:
+                        text: 'On the Go page, tell the robot in words what to do. A language model on the internet then picks from what the robot can do by itself. Most models cost money.'
+                        color: DIM
+                    Card:
+                        BoxLayout:
+                            size_hint_y: None
+                            height: dp(42)
+                            spacing: dp(8)
+                            Heading:
+                                text: 'Provider'
+                                size_hint_y: 1
+                                text_size: self.size
+                                valign: 'middle'
+                            Choice:
+                                id: provider
+                                text: app.ai_provider
+                                values: [*app.ai_providers, 'Add another']
+                                size_hint_x: 1.5
+                                on_choose: app.choose_provider(args[1])
+                            Press:
+                                text: 'Remove'
+                                icon: 'delete-outline'
+                                size_hint_x: None
+                                width: dp(120) if app.ai_own else 0
+                                opacity: 1 if app.ai_own else 0
+                                disabled: not app.ai_own
+                                on_release: app.remove_provider()
+                        BoxLayout:
+                            size_hint_y: None
+                            height: dp(56) if app.ai_adding else 0
+                            opacity: 1 if app.ai_adding else 0
+                            spacing: dp(8)
+                            Field:
+                                id: newcomer
+                                hint: 'Name of the new provider'
+                                disabled: not app.ai_adding
+                                height: dp(50) if app.ai_adding else 0
+                                on_text_validate: app.add_provider(self.text); self.text = ''
+                            Main:
+                                text: 'Add'
+                                disabled: not app.ai_adding
+                                height: dp(44) if app.ai_adding else 0
+                                size_hint_x: None
+                                width: dp(100)
+                                on_release: app.add_provider(newcomer.text); newcomer.text = ''
+                        Field:
+                            id: address
+                            hint: 'Address, like https://api.example.com/v1'
+                            text: app.ai_address
+                            height: dp(50)
+                            on_text_validate: app.set_agent(address=self.text)
+                            on_focus: self.focus or app.set_agent(address=self.text)
+                        BoxLayout:
+                            size_hint_y: None
+                            height: dp(56)
+                            spacing: dp(8)
+                            Field:
+                                id: key
+                                password: True
+                                hint: 'A key is saved. Type a new one to change it' if app.ai_keyed else 'Your key from ' + app.ai_provider
+                                height: dp(50)
+                                on_text_validate: app.set_agent(key=self.text); self.text = ''; app.try_agent()
+                            Main:
+                                text: 'Save and test'
+                                size_hint_x: None
+                                width: dp(140)
+                                height: dp(44)
+                                on_release: app.set_agent(key=key.text or None); key.text = ''; app.try_agent()
+                            Press:
+                                text: 'Delete key'
+                                disabled: not app.ai_keyed
+                                size_hint_x: None
+                                width: dp(110)
+                                height: dp(44)
+                                on_release: app.set_agent(key=''); setattr(app, 'ai_note', 'The key is deleted from this device.')
+                        BoxLayout:
+                            size_hint_y: None
+                            height: dp(56)
+                            spacing: dp(8)
+                            Field:
+                                id: model
+                                hint: 'Model'
+                                text: app.ai_model
+                                height: dp(50)
+                                on_text_validate: app.set_agent(model=self.text)
+                                on_focus: self.focus or app.set_agent(model=self.text)
+                            Choice:
+                                text: 'Choose'
+                                values: app.ai_models
+                                disabled: not app.ai_models
+                                size_hint_x: None
+                                width: dp(140)
+                                height: dp(44)
+                                on_choose: app.set_agent(model=args[1])
+                        Text:
+                            text: app.ai_note
+                            color: AMBER
+                    Card:
+                        Named:
+                            name: 'Send camera pictures to the provider'
+                            Turnable:
+                                active: app.ai_pictures
+                                on_active: self.active != app.ai_pictures and app.set_agent(pictures=self.active)
+                        Text:
+                            text: 'It always receives your words, and what the robot recognised.'
+                            color: DIM
+
+            ScrollView:
+                pos_hint: {'x': 0 if app.page == 'network' else 5, 'y': 0}
+                bar_width: dp(6)
+                scroll_type: ['bars', 'content']
+                BoxLayout:
+                    orientation: 'vertical'
+                    spacing: dp(10)
+                    padding: 0, 0, dp(10), dp(6)
+                    size_hint_y: None
+                    height: self.minimum_height
+                    Card:
+                        BoxLayout:
+                            size_hint_y: None
+                            height: dp(36)
+                            Heading:
+                                text: 'Walk with the neural network'
+                                size_hint_y: 1
+                                text_size: self.size
+                                valign: 'middle'
+                            Turnable:
+                                id: smarter
+                                active: app.smart
+                                on_active: self.active != app.smart and app.use_network(self.active)
+                        Text:
+                            text: 'You steer as before. The network looks at the ground with the depth sensor, the IMU and the feet, and chooses speed, gait, step and posture. It was trained in simulation only.'
+                            color: DIM
+                        Text:
+                            text: app.net_doing
+                            color: AMBER
+                            height: self.texture_size[1] if self.text else 0
+                    Card:
+                        Heading:
+                            text: 'Weights in use: ' + app.net_from
+                        Text:
+                            text: app.net_about
+                            color: DIM
+                        BoxLayout:
+                            size_hint_y: None
+                            height: dp(42)
+                            spacing: dp(8)
+                            Main:
+                                text: 'Get the newest'
+                                icon: 'download'
+                                disabled: app.net_busy
+                                on_release: app.fetch_weights()
+                            Press:
+                                text: 'Choose a file'
+                                icon: 'file-outline'
+                                size_hint_x: 1 if app.phone else None
+                                width: 0
+                                opacity: 1 if app.phone else 0
+                                disabled: not app.phone
+                                on_release: app.choose_weights()
+                            Press:
+                                text: 'Use the built-in'
+                                on_release: app.built_in_weights()
+                        BoxLayout:
+                            size_hint_y: None
+                            height: dp(56)
+                            spacing: dp(8)
+                            Field:
+                                id: weights
+                                text: app.net_url
+                                height: dp(50)
+                                hint: 'Address, or a shared Google Drive link' if app.phone else 'Address or file, or drop a policy.npz here'
+                                on_text_validate: self.text.strip() and app.fetch_weights(self.text)
+                            Press:
+                                text: 'Load'
+                                disabled: app.net_busy or not weights.text
+                                size_hint_x: None
+                                width: dp(110)
+                                height: dp(44)
+                                on_release: weights.text.strip() and app.fetch_weights(weights.text)
+                        Text:
+                            text: app.net_note
+                            color: AMBER
+                            height: self.texture_size[1] if self.text else 0
+
             BoxLayout:
                 orientation: 'vertical'
-                spacing: dp(12)
-                padding: 0, dp(6), dp(10), dp(6)
-                size_hint_y: None
-                height: self.minimum_height
+                spacing: dp(6)
+                pos_hint: {'x': 0 if app.page in ('tarsus', 'tarsus_vision') else 5, 'y': 0}
                 Text:
-                    text: app.where + ('. Linked with ' + app.links if app.links else '')
-                    font_size: '20sp'
-                    bold: True
-                Text:
-                    text: 'The robot connects to this app, so no laptop is needed. If a laptop or another device on this Wi-Fi is a router too, they link up and share the robot. If the robot does not find the app, connect the robot by USB and type the router command from its README, or make this phone the Wi-Fi hotspot.'
+                    id: settings_note
+                    color: DIM
+                ScrollView:
+                    id: scroll
+                    bar_width: dp(6)
+                    scroll_type: ['bars', 'content']
+                    BoxLayout:
+                        id: settings
+                        orientation: 'vertical'
+                        size_hint_y: None
+                        height: self.minimum_height
+                        padding: 0, 0, dp(16), 0
+
+            ScrollView:
+                pos_hint: {'x': 0 if app.page == 'connection' else 5, 'y': 0}
+                bar_width: dp(6)
+                scroll_type: ['bars', 'content']
                 BoxLayout:
-                    size_hint_y: None
-                    height: dp(44)
-                    Label:
-                        text: 'Link with other routers on this Wi-Fi'
-                        text_size: self.size
-                        valign: 'middle'
-                    Switch:
-                        size_hint_x: None
-                        width: dp(140)
-                        active: app.joining
-                        on_active: self.active != app.joining and app.use_router(router.text, self.active)
-                Text:
-                    text: 'Router on another network, or one that is not found by itself'
-                BoxLayout:
-                    size_hint_y: None
-                    height: dp(44)
+                    orientation: 'vertical'
                     spacing: dp(10)
-                    TextInput:
-                        id: router
-                        text: app.router_text
-                        hint_text: 'For example 192.168.1.5:7447'
-                        multiline: False
-                        font_name: 'B612'
-                        background_normal: ''
-                        background_active: ''
-                        background_color: SHELL
-                        foreground_color: STEEL
-                        hint_text_color: .6, .66, .7, 1
-                        cursor_color: AMBER
-                        padding: dp(10), dp(12)
-                        on_text_validate: app.use_router(self.text)
-                    Press:
-                        text: 'Connect'
-                        fill: AMBER
-                        color: DEEP
-                        bold: True
-                        size_hint_x: None
-                        width: dp(140)
-                        on_release: app.use_router(router.text)
-                Text:
-                    text: 'Anyone on this Wi-Fi can drive the robot. Use a network with a password that only you know.'
-                    color: AMBER
-                Text:
-                    text: '' if app.phone else 'Keyboard: W A S D to walk, Q and E to turn, space to stop.'
-        Label:          # on a phone the bar has no room for a message, so it lies over the page. Touches go through it
-            id: toast
-            text: app.message if app.small else ''
-            opacity: 1 if self.text else 0
-            color: DEEP
-            bold: True
-            font_size: '15sp'
-            size_hint: .4, None
-            height: self.texture_size[1] + dp(12)
-            text_size: self.width - dp(20), None
-            halign: 'center'
-            pos_hint: {'center_x': .5, 'top': 1}
-            canvas.before:
-                Color:
-                    rgba: AMBER
-                RoundedRectangle:
-                    pos: self.pos
-                    size: self.size
-                    radius: [dp(6)]
+                    padding: 0, 0, dp(10), dp(6)
+                    size_hint_y: None
+                    height: self.minimum_height
+                    Card:
+                        Heading:
+                            text: app.where + ('. Linked with ' + app.links if app.links else '')
+                        Text:
+                            text: 'The robot connects to this app, so no laptop is needed. If a laptop or another device on this Wi-Fi is a router too, they link up and share the robot. If the robot does not find the app, connect the robot by USB and type the router command from its README, or make this phone the Wi-Fi hotspot.'
+                            color: DIM
+                    Card:
+                        Named:
+                            name: 'Link with other routers on this Wi-Fi'
+                            Turnable:
+                                active: app.joining
+                                on_active: self.active != app.joining and app.use_router(router.text, self.active)
+                        BoxLayout:
+                            size_hint_y: None
+                            height: dp(56)
+                            spacing: dp(8)
+                            Field:
+                                id: router
+                                text: app.router_text
+                                height: dp(50)
+                                hint: 'A router that is not found by itself, like 192.168.1.5:7447'
+                                on_text_validate: app.use_router(self.text)
+                            Main:
+                                text: 'Connect'
+                                size_hint_x: None
+                                width: dp(130)
+                                height: dp(44)
+                                on_release: app.use_router(router.text)
+                    Text:
+                        text: 'Anyone on this Wi-Fi can drive the robot. Use a network with a password that only you know.'
+                        color: AMBER
+                    Text:
+                        text: '' if app.phone else 'Keyboard: W A S D to walk, Q and E to turn, space to stop.'
+                        color: DIM
+
+            Label:          # lies over the page for five seconds. Touches go through it
+                id: toast
+                text: app.message
+                opacity: 1 if self.text else 0
+                color: STEEL
+                font_size: '12sp'
+                size_hint: None, None
+                size: self.texture_size[0] + dp(24), self.texture_size[1] + dp(8)
+                text_size: dp(256) if len(self.text) > 38 else None, None          # only as wide as its words, and never over the buttons beside the picture
+                halign: 'center'
+                pos_hint: {'center_x': .5, 'top': 1}
+                canvas.before:
+                    Color:
+                        rgba: [*SHELL[:3], .95]
+                    RoundedRectangle:
+                        pos: self.pos
+                        size: self.size
+                        radius: [dp(12)]

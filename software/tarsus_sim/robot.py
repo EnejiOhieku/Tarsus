@@ -10,7 +10,7 @@
 
 It appears as the ROS 2 nodes /tarsus and /tarsus_vision, and runs the firmware's own C code. Everything it reports is simulated.
 """
-import argparse, pathlib, sys, threading, time, traceback
+import argparse, math, pathlib, sys, threading, time, traceback
 from core import C, Eyes, HERE, SimRobot, ffi, worlds
 sys.path.insert(0, str(HERE.parent / 'tarsus_lair'))
 from rosz import Node, ZenohLink, find_router
@@ -108,6 +108,7 @@ def run(sim, net, seconds=None, view=False):
     while not net.stop.is_set() and (seconds is None or time.monotonic() - start < seconds) and (window is None or window.is_running()):
         with sim.lock:
             for _ in range(10): sim.step()
+            if sim.m.nmocap: x, y, a = worlds.stroll(sim.step_n / 1000); sim.d.mocap_pos[0, :2] = x, y; sim.d.mocap_quat[0] = worlds.turned(math.degrees(a))
         behind = time.monotonic() - start - (sim.step_n - base) / 1000
         if behind > .5: print(f'this computer is too slow: {behind:.1f} s lost', flush=True); start += behind
         if window and sim.step_n % 20 == 0:
@@ -132,8 +133,9 @@ def main():
     p.add_argument('--world', default='obstacles', choices=('obstacles', 'flat', 'room', *worlds.NAMES, *ROUGH), help='places: ' + ', '.join(worlds.NAMES) + '. Rough ground: ' + ', '.join(ROUGH)); p.add_argument('--slope', type=float, default=0, help='degrees, uphill ahead')
     p.add_argument('--volts', type=float, help='hold the battery at this voltage'); p.add_argument('--no-video', action='store_true', help='for slow computers'); p.add_argument('--view', action='store_true')
     p.add_argument('--level', type=float, default=.8, help='how rough, 0 to 1.2'); p.add_argument('--seed', type=int, default=1, help='another one gives other rough ground')
+    p.add_argument('--person', action='store_true', help='a figure walks slowly around the start, to be followed. Best with --world flat')
     p.add_argument('--truth', action='store_true', help='print where the robot really is, five times a second, to judge odometry and SLAM')
-    a = p.parse_args(); sim = rough(a.world, a.level, a.seed) if a.world in ROUGH else SimRobot(a.world, a.slope, seed=a.seed); sim.volts_forced = a.volts; router = a.router; net = None
+    a = p.parse_args(); sim = rough(a.world, a.level, a.seed) if a.world in ROUGH else SimRobot(a.world, a.slope, seed=a.seed, change=worlds.person if a.person else None); sim.volts_forced = a.volts; router = a.router; net = None
     while net is None:
         try: net = Networked(sim, router or '127.0.0.1:7447', a.domain)
         except Exception as e:

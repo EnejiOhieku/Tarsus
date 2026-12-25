@@ -1,0 +1,24 @@
+"""The guide node finds the ball in the simulated parlour through real ROS 2, by camera and depth. Like test_ros_walk.py, and needs onnxruntime"""
+import math, os, re, signal, subprocess
+import pytest
+pytest.importorskip('rclpy'); pytest.importorskip('onnxruntime')
+from test_ros_robot import HERE, Driver, Router, St, free_port, sys
+from geometry_msgs.msg import PoseStamped
+from nav_msgs.msg import OccupancyGrid
+from std_msgs.msg import String
+
+
+def test_find_goal_and_stop(tmp_path):
+    port = free_port(); router = Router(port); d = Driver(port); env = {**os.environ, 'ZENOH_CONFIG_OVERRIDE': f'connect/endpoints=["tcp/127.0.0.1:{port}"]', 'PYTHONUNBUFFERED': '1', 'HOME': str(tmp_path)}; env.pop('TOKENHARBOR_API_KEY', None); sim, log = tmp_path / 'sim', tmp_path / 'log'
+    clean = {k: v for k, v in os.environ.items() if 'SIM_PYTHON' not in os.environ or k not in ('PYTHONPATH', 'LD_LIBRARY_PATH')}
+    p = [subprocess.Popen([os.environ.get('SIM_PYTHON', sys.executable), str(HERE / 'robot.py'), '--router', f'127.0.0.1:{port}', '--world', 'parlour', '--truth'], env=clean, stdout=open(sim, 'w'), stderr=subprocess.STDOUT),
+         subprocess.Popen(['ros2', 'launch', 'tarsus_bringup', 'guide.launch.py', 'router:=false', 'rviz:=false'], env=env, start_new_session=True, stdout=open(log, 'w'), stderr=subprocess.STDOUT)]
+    said, maps = [], []; d.listen(String, '/guide/answer', lambda m: said.append(m.data)); d.listen(OccupancyGrid, '/guide/map', maps.append); ask, goal = d.n.create_publisher(String, '/guide/ask', 1), d.n.create_publisher(PoseStamped, '/goal_pose', 1); at = lambda: tuple(map(float, re.findall(r'^truth (\S+) (\S+)', sim.read_text(), re.M)[-1]))
+    try:
+        d.spin(until=lambda: d.st and d.st.vision_ok and ask.get_subscription_count() and maps, timeout=40); d.spin(1); ask.publish(String(data='explore')); d.spin(until=lambda: said, timeout=5); assert 'standing' in said[-1]
+        ask.publish(String(data='please dance')); d.spin(until=lambda: len(said) > 1, timeout=5); assert 'needs a key' in said[-1]
+        d.up(); d.spin(1); ask.publish(String(data='find the ball')); d.spin(until=lambda: len(said) > 2, timeout=90); x, y = at(); print('simulated:', said[-1], x, y); assert said[-1].startswith('Found the ball') and math.hypot(x - .55, y - .45) < .65
+        g = PoseStamped(); g.header.frame_id = 'map'; goal.publish(g); d.spin(until=lambda: len(said) > 3, timeout=5); assert 'guide_map' in said[-1]
+        g.header.frame_id = 'guide_map'; goal.publish(g); d.spin(until=lambda: said[-1] == 'Arrived', timeout=40); assert math.hypot(*at()) < .3
+        ask.publish(String(data='explore')); d.spin(3); assert d.st.mode == St.WALKING; ask.publish(String(data='stop')); d.spin(1.5); assert d.st.vx == d.st.wz == 0
+    finally: print(log.read_text()[-3000:]); p[0].terminate(); os.killpg(p[1].pid, signal.SIGINT); [q.wait(15) for q in p]; d.close(); router.stop()

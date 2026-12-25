@@ -23,7 +23,7 @@ Tarsus is an 18-DOF hexapod robot designed from scratch: 3D-printed body, custom
 | [Vision firmware](software/tarsus_vision_firmware/README.md) | Complete in software: video, depth, obstacle distance. Never run on hardware | Check the depth sensor's data format |
 | [ROS 2 workspace](software/tarsus_ros/README.md) | Robot model, messages, depth in metres, teleop | Try with the real robot |
 | [Rough ground](software/tarsus_rl/README.md) | A network trained in simulation chooses speed, posture and gait from the point cloud, IMU and foot contacts. Runs over ROS or in the app | Try it on the real robot |
-| [Control app](software/tarsus_lair/README.md) | Drives the simulated robot from a computer. On a phone it opens, but has not driven a robot yet | Drive the simulated robot from a phone |
+| [Control app](software/tarsus_lair/README.md) | Drives the simulated robot from a computer, and lets it go by itself: explore, find things, follow people, or do what you tell it in words. On a phone it opens, but has not driven a robot yet | Drive the simulated robot from a phone |
 
 ## Try it without hardware
 

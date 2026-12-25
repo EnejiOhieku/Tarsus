@@ -101,3 +101,41 @@ class Motion:
     def read(s):
         """the newest attitude, or None if there is no fresh one"""
         n = s.newest; return n[1] if s.on and n and time.monotonic() - n[0] < .3 else None
+
+
+# photos and videos. Only Android's own classes, so any thread may call these
+def to_gallery(name, kind, data=None, path=None):
+    """copies a photo or a video into the phone's gallery, into an album called Tarsus. Android 10 and newer need no permission for it"""
+    from jnius import autoclass
+    video = kind.startswith('video'); files = _context().getContentResolver(); sdk = autoclass('android.os.Build$VERSION').SDK_INT
+    if sdk < 29: raise ValueError('Saving to the gallery needs Android 10 or newer')
+    v = autoclass('android.content.ContentValues')(); text = autoclass('java.lang.String'); v.put('_display_name', text(name)); v.put('mime_type', text(kind)); v.put('relative_path', text(('Movies' if video else 'Pictures') + '/Tarsus'))
+    uri = files.insert(autoclass('android.provider.MediaStore$Video$Media' if video else 'android.provider.MediaStore$Images$Media').EXTERNAL_CONTENT_URI, v)
+    if not uri: raise ValueError('The gallery did not take it')
+    try:
+        with os.fdopen(files.openFileDescriptor(uri, 'w').detachFd(), 'wb') as out:
+            if data is not None: out.write(data)
+            else:
+                with open(path, 'rb') as f:
+                    while part := f.read(1 << 20): out.write(part)
+    except Exception: files.delete(uri, None, None); raise
+
+
+class Recorder:
+    """the phone's own video encoder. Every picture is drawn on its surface, and it keeps the time"""
+    def __init__(s, w, h):
+        from jnius import autoclass
+        s.path = os.path.join(_context().getCacheDir().getAbsolutePath(), 'video.mp4'); s.bitmaps, Rect = autoclass('android.graphics.BitmapFactory'), autoclass('android.graphics.Rect'); s.all = Rect(0, 0, w, h); s.drawn = 0
+        r = s.r = autoclass('android.media.MediaRecorder')(); r.setVideoSource(2); r.setOutputFormat(2); r.setOutputFile(s.path); r.setVideoEncoder(2); r.setVideoSize(w, h); r.setVideoFrameRate(30); r.setVideoEncodingBitRate(max(2_000_000, 5 * w * h)); r.prepare(); s.surface = r.getSurface(); r.start()       # surface, MPEG-4, H.264
+
+    def add(s, jpeg):
+        b = s.bitmaps.decodeByteArray(jpeg, 0, len(jpeg))
+        if not b: return False
+        c = s.surface.lockHardwareCanvas()
+        try: c.drawBitmap(b, None, s.all, None)
+        finally: s.surface.unlockCanvasAndPost(c); b.recycle()
+        s.drawn += 1; return True
+
+    def close(s, seconds):
+        try: s.drawn and s.r.stop()
+        finally: s.r.release()

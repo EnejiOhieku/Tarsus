@@ -230,6 +230,21 @@ def garden(p):
         for x, y, q in ((-2.9 + .25 * i, 2.92, 0), (2.92, -2.9 + .25 * i, 90), (-2.92, -2.9 + .25 * i, 90)): p.box([x, y, .28], [.10, .012, .36], (.72, .60, .44), turned(q))
 
 
+def person(spec, at=(0., 1.7)):
+    """a figure of 1.8 m that robot.py --person walks around. Nothing bumps into it"""
+    b = spec.worldbody.add_body(name='person', pos=[*at, 0], mocap=True); skin, shirt, jeans, dark = (.85, .63, .50, 1), (.75, .20, .18, 1), (.20, .28, .45, 1), (.12, .10, .09, 1); free = dict(contype=0, conaffinity=0, group=2)
+    def rod(p, q, r, c): b.add_geom(type=G.mjGEOM_CAPSULE, fromto=[*p, *q], size=[r, 0, 0], rgba=c, **free)
+    def egg(p, size, c): b.add_geom(type=G.mjGEOM_ELLIPSOID, pos=p, size=size, rgba=c, **free)
+    for x in (-.10, .10): rod((x, 0, .10), (x * .95, 0, .50), .055, jeans); rod((x * .95, 0, .50), (x * .8, 0, .88), .075, jeans); egg([x, -.05, .04], [.05, .14, .045], dark)
+    egg([0, 0, 1.18], [.19, .12, .33], shirt); egg([0, 0, .93], [.16, .12, .12], jeans); rod((0, 0, 1.45), (0, 0, 1.55), .05, skin); egg([0, 0, 1.66], [.08, .10, .125], skin); egg([0, .02, 1.71], [.087, .10, .10], dark)
+    for x in (-1, 1): rod((x * .19, 0, 1.40), (x * .27, 0, 1.12), .045, shirt); rod((x * .27, 0, 1.12), (x * .28, -.06, .86), .036, skin); egg([x * .28, -.07, .79], [.03, .04, .08], skin)
+
+
+def stroll(t, radius=1.7, speed=.06):
+    """where the figure is after t seconds: x, y, turn. Slowly around the start, because the robot is slow; it stands still at first"""
+    a = max(0., t - 8) * speed / radius; return -radius * math.sin(a), radius * math.cos(a), a
+
+
 def add(spec, name, seed=0):
     p = Place(spec, seed); {'pipeline': pipeline, 'pipe': pipe, 'construction': construction, 'parlour': parlour, 'warehouse': warehouse, 'garden': garden}[name](p)
     if name != 'pipe':

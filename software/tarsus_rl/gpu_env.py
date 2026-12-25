@@ -99,7 +99,7 @@ class Many:
         wp.config.quiet = True; wp.init(); s.device = device or ('cuda' if torch.cuda.is_available() else 'cpu'); s.n = n; s.rng = np.random.default_rng(seed); s.g = torch.Generator(s.device); s.g.manual_seed(seed); s.dev = torch.device(s.device); s.ffi, s.C = core()
         if s.dev.type == 'cuda':
             if not wp.is_cuda_available(): raise SystemExit('PyTorch can use the graphics card but Warp cannot: its build does not fit the driver. colab.ipynb shows how to install the one for older drivers.')
-            wp.set_stream(wp.stream_from_torch(s.dev), s.device)                # one queue for both libraries, or they would read each other's unfinished work
+            torch.cuda.set_stream(wp.stream_to_torch(s.device))                 # one queue for both libraries, or they would read each other's unfinished work. Warp's, because Warp cannot record on PyTorch's own
         e = one.Env(seed, coarse=True, randomise=False); e.reset('flat', 0., (0, 0, 0), seed=1); r = e.r; s.nx, s.ny = terrain.NX, terrain.NY; W, L = terrain.X[1] - terrain.X[0], terrain.Y[1] - terrain.Y[0]          # one ordinary robot, standing: every episode starts as it
         def ground(spec):
             f = spec.geom('floor'); w, l = SIDE * s.nx * terrain.CELL, SIDE * s.ny * terrain.CELL; spec.add_hfield(name='ground', nrow=SIDE * s.ny, ncol=SIDE * s.nx, userdata=np.zeros(SIDE * SIDE * s.nx * s.ny), size=[(w - terrain.CELL) / 2, (l - terrain.CELL) / 2, terrain.TOP, .1]); f.type, f.hfieldname, f.pos = mujoco.mjtGeom.mjGEOM_HFIELD, 'ground', [0, 0, -terrain.TOP / 2]
@@ -119,8 +119,10 @@ class Many:
         t = lambda *k: torch.zeros(n, *k, device=s.dev); s.senses = Senses(n, s.dev); s.piece = torch.zeros(n, dtype=torch.long, device=s.dev); s.off, s.want, s.vel, s.mean, s.old, s.before, s.bias, s.friction, s.noise, s.lost, s.blind = t(2), t(3), t(3), t(3), t(9), t(11), t(6), t(), t(), t(), t(); s.t, s.left, s.until, s.late, s.old_gait = (torch.zeros(n, dtype=torch.long, device=s.dev) for _ in range(5)); s.fsr = t(6); s.way = t(); s.ray = torch.tensor(one.RAY, device=s.dev, dtype=torch.float32); s.along = torch.tensor(one._t, device=s.dev, dtype=torch.float32)
         s.judge = False; s.graph = None
         if s.dev.type == 'cuda':                # record two physics steps once, and replay them
-            with wp.ScopedDevice(s.device), wp.ScopedCapture() as c: mjw.step(s.m, s.d); mjw.step(s.m, s.d)
-            s.graph = c.graph
+            try:
+                with wp.ScopedDevice(s.device), wp.ScopedCapture() as c: mjw.step(s.m, s.d); mjw.step(s.m, s.d)
+                s.graph = c.graph
+            except RuntimeError as e: print(f'The physics could not be recorded, so it runs slower: {e}', flush=True)
 
     # the ground
     def _where(s, i): a, b = divmod(i, SIDE); return slice(a * s.ny, (a + 1) * s.ny), slice(b * s.nx, (b + 1) * s.nx)

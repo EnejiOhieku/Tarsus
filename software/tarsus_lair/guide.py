@@ -1,0 +1,302 @@
+"""Goes to places, explores, finds things and follows people, with the map in places.py and the eyes in sight.py. All of it runs
+on this phone or computer. No user interface and no network here: the app and the ROS node tarsus_guide feed it what the robot
+sends, and pass on the speeds it wants.
+
+    g = Guide(); g.start('find', 'ball'); ...; g.want            -> (forward, left, turn) or None when it is not driving
+
+It only ever asks for walking speeds. Standing up, the obstacle stop and every limit stay with the robot.
+"""
+import math, threading, time
+import numpy as np
+import places, sight
+from places import ahead, behind, wrap
+
+SPEED, SPIN = .10, .7               # m/s, rad/s
+CLOSE = .45                         # m from the middle of the robot: how near it goes to a thing. The robot itself stops 30 cm before anything
+KEEP = 1.4                          # m it keeps from a person it follows. Nearer, its low camera sees only legs, and does not know them as a person
+LEGS = 6.                           # s it goes on by depth alone after the camera lost them
+BLUR = .3                           # rad/s: turning faster, picture and heading are not of the same moment, and the map would smear
+SILENCE = 1.0                       # s without a sense, then it stops
+SURE = 3                            # times seen before a thing counts
+TASKS = {'go': 'go to a place', 'move': 'walk or turn a little', 'explore': 'look at everything it can reach', 'find': 'find a thing and walk up to it', 'follow': 'follow a person', 'home': 'come back to the start', 'around': 'turn around once and look'}
+
+
+class Failed(Exception): pass
+
+
+class Guide:
+    def __init__(s, detector=None):
+        s.lock = threading.RLock(); s.closed = threading.Event(); s.make = detector or sight.Detector; s.eyes = None; s.blind = ''; s.unit = 9.; s.speed = SPEED
+        s.heard = dict.fromkeys(('status', 'imu', 'depth'), -9.); s.m = None; s.up = False; s.jpeg = None; s.now_seen = []; s.seen_n = 0; s.took = 0.; s.cloud = None; s.watch = False; s.newer = threading.Event()
+        s.want = None; s.doing = s.result = ''; s.path = []; s.job = None; s.job_n = 0; s.forget(); s.threads = [threading.Thread(target=f, daemon=True) for f in (s._drive, s._look)]; [t.start() for t in s.threads]
+
+    def forget(s):
+        """a new map, starting here"""
+        s.cancel('The map was cleared')
+        with s.lock: s.track, s.map, s.things, s.names = places.Track(), places.Map(), [], {}
+
+    # what the robot sends. Any thread may call these
+    def status(s, m, up):
+        with s.lock:
+            s.heard['status'] = time.monotonic(); s.m = m; s.up = up; s.track.v = (m.vx, m.vy, m.wz)
+            if not up or m.stop_reason: s.cancel(m.stop_reason or 'The robot is not standing')
+    def imu(s, m):
+        with s.lock:
+            now = s.heard['imu'] = time.monotonic()
+            if now - s.heard['status'] > SILENCE: s.track.v = (0., 0., 0.)
+            q = getattr(m, 'orientation', None); s.track.gyro(now, m.angular_velocity.z, q and math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z)))
+    def depth(s, cols, rows, raw):
+        with s.lock:
+            m = s.m; s.heard['depth'] = time.monotonic()
+            if not m or not s.up or m.emote or len(raw) != rows * cols: return             # sitting, its legs are in front of the lens
+            s.cloud = places.points(rows, cols, raw, s.unit, m.roll, m.pitch, m.height)
+            if abs(m.wz) > BLUR: s.map.glance(s.cloud)
+            else: s.map.see(s.cloud, s.track.pose)
+    def picture(s, jpeg):
+        with s.lock: s.jpeg = (jpeg, s.pose, s.m and (s.m.roll, s.m.pitch, s.m.height), s.cloud if s.fresh('depth') else None)
+        s.newer.set()
+
+    @property
+    def pose(s): return s.map.pose(s.track.pose)
+    def fresh(s, what): return time.monotonic() - s.heard[what] < SILENCE
+
+    # seeing, in a thread of its own because it takes the longest
+    def _look(s):
+        while not s.closed.is_set():
+            if not s.newer.wait(.2): s.now_seen = s.now_seen if s.jpeg else []; continue
+            s.newer.clear()
+            if not s.watch and s.job is None or not s.jpeg or not s.jpeg[2]: s.now_seen = []; continue
+            try:
+                s.eyes = s.eyes or s.make(); start = time.monotonic(); (jpeg, at, lean, cloud) = s.jpeg; found = s.eyes.see(jpeg); s.took = time.monotonic() - start; s.blind = ''
+            except Exception as e: s.blind = f'{type(e).__name__}: {e}'; print('sight:', s.blind); s.now_seen = []; s.closed.wait(2); continue
+            with s.lock:
+                out = []
+                for name, sure, box in found:
+                    x, y, how = sight.place(box, cloud, *lean); X, Y = ahead(at, x, y); out.append(dict(name=name, sure=sure, box=box, x=X, y=Y, how=how, away=math.hypot(x, y), angle=math.atan2(y, x)))
+                    if how != 'direction' and math.hypot(x, y) > .25: s._remember(name, sure, X, Y)
+                s.now_seen = out; s.seen_n += 1
+
+    def _remember(s, name, sure, x, y):
+        near = [t for t in s.things if t['name'] == name and math.hypot(t['x'] - x, t['y'] - y) < .45]
+        if near: t = min(near, key=lambda t: math.hypot(t['x'] - x, t['y'] - y)); k = max(.2, 1 / (t['n'] + 1)); t.update(x=t['x'] + k * (x - t['x']), y=t['y'] + k * (y - t['y']), n=t['n'] + 1, sure=max(sure, t['sure']), when=time.monotonic())
+        else: s.things.append(dict(name=name, x=x, y=y, n=1, sure=sure, when=time.monotonic())); s.things = sorted(s.things, key=lambda t: t['when'])[-60:]
+
+    def known(s, name=None):
+        """things seen often enough to count, nearest first: name, x, y. With a name, also where it was more often taken for something else"""
+        with s.lock:
+            all_ = [t for t in s.things if t['n'] >= SURE and name in (None, t['name'])]; same = lambda t, o: o is not t and math.hypot(t['x'] - o['x'], t['y'] - o['y']) < .20 and (o['n'], id(o)) > (t['n'], id(t))        # one thing with two names: the one seen more often
+            return sorted((t for t in all_ if not any(same(t, o) for o in all_)), key=lambda t: math.hypot(t['x'] - s.pose[0], t['y'] - s.pose[1]))
+
+    def floor_at(s, u, v):
+        """the place on the map of a point in the camera picture, or None. A thing standing there counts before the floor behind it"""
+        with s.lock:
+            if not s.m or not s.up: return None
+            lean = s.m.roll, s.m.pitch, s.m.height
+            if s.cloud is not None and len(s.cloud):
+                a, b, z = sight.shares(s.cloud, *lean); near = np.hypot((a - u) * 4 / 3, b - v); i = near < .03
+                if i.sum() > 3: x, y = np.median(s.cloud[i, :2], 0); return ahead(s.pose, float(x), float(y))
+            at = sight.floor_at(u, v, *lean); return at and ahead(s.pose, *at)
+
+    def scene(s):
+        """what it knows, in words, for a person or a language model"""
+        with s.lock:
+            x, y, a = s.pose; tell = lambda t: '%s at x %.2f, y %.2f (%s)' % (t['name'], t['x'], t['y'], where(s.pose, t['x'], t['y'])); out = [f'The robot is at x {x:.2f}, y {y:.2f}, heading {math.degrees(a):.0f} degrees, {math.hypot(x, y):.1f} m from the start.']
+            out.append('Seen right now: ' + ('; '.join('%s, %.0f%% sure, %s' % (t['name'], 100 * t['sure'], f"{t['away']:.1f} m away, {side(t['angle'])}" if t['how'] != 'direction' else side(t['angle']) + ', distance unknown') for t in s.now_seen) or 'nothing it recognises') + '.')
+            out.append('Things on the map: ' + ('; '.join(map(tell, s.known())) or 'none yet') + '.'); s.names and out.append('Named places: ' + '; '.join(tell(dict(name=n, x=p[0], y=p[1])) for n, p in s.names.items()) + '.')
+            d = s.map.room(); out.append(f'Straight ahead: {"free for at least %.1f m" % d if d >= places.FAR else "something %.1f m away" % d}. Floor seen so far: {s.map.floor.sum() * places.CELL ** 2:.1f} square metres.')
+            if s.blind: out.append('The camera recognition is not working.')
+            return '\n'.join(out)
+
+    # tasks
+    def start(s, task, *a):
+        """begins one of TASKS and ends the one before. Returns its number, for wait()"""
+        with s.lock:
+            s.cancel('Something else was asked'); s.job_n += 1; s.result = ''; why = s.cannot()
+            if why: s.result = why; s.doing = ''; return s.job_n
+            s.job = getattr(s, '_go_to' if task == 'go' else '_' + task)(*a); s.doing = TASKS[task].capitalize(); return s.job_n
+
+    def cannot(s):
+        """why it cannot drive now, or ''"""
+        if not s.m or not s.fresh('status'): return 'The robot is not connected'
+        if s.m.stop_reason or not s.up: return 'The robot must be standing first'
+        if s.m.emote: return 'It is playing an emote'
+        for k, n in (('imu', 'motion sensor'), ('depth', 'depth sensor')):
+            if not s.fresh(k): return f'Nothing comes from the {n}, so it would be walking blind'
+        return ''
+
+    def cancel(s, why='Stopped'):
+        with s.lock:
+            if getattr(s, 'job', None): s.result = why
+            s.job = None; s.want = None; s.doing = ''; s.path = []
+
+    def wait(s, n, timeout=600, stop=lambda: False):
+        end = time.monotonic() + timeout
+        while s.job_n == n and s.job and time.monotonic() < end:
+            if stop(): s.cancel()
+            time.sleep(.05)
+        if s.job_n == n and s.job: s.cancel('It took too long')
+        return s.result if s.job_n == n else 'Something else was asked'
+
+    def _drive(s):
+        while not s.closed.wait(.1):
+            with s.lock: job, n = s.job, s.job_n
+            if not job: continue
+            why = s.cannot()
+            if why: s.cancel(why); continue
+            done = None
+            try: want = next(job)                   # without the lock: planning takes a moment, and the senses must go on
+            except StopIteration as e: done = e.value or 'Done'
+            except Failed as e: done = str(e)
+            except Exception as e: import traceback; traceback.print_exc(); done = f'Something went wrong: {e}'
+            with s.lock:
+                if s.job_n != n or s.job is not job: continue
+                if done: s.cancel(done)
+                else: s.want = want
+
+    def _think(s, f, *a):
+        """runs slow planning beside the driving. What it wanted before goes on until the answer is there"""
+        out = []; t = threading.Thread(target=lambda: out.append(_try(f, *a)), daemon=True); t.start()
+        while t.is_alive(): yield s.want and (s.want[0] * .5, 0., s.want[2] * .5) or (0., 0., 0.); t.join(.02)
+        if isinstance(out[0], Exception): raise out[0]
+        return out[0]
+
+    def _go(s, x, y, near=.12, face=None, until=lambda: False, seconds=300.):
+        """walks to x, y on the map. near: how close is close enough"""
+        path, planned, stuck, unsure, tries, end = None, 0., 0., 0., 0, time.monotonic() + seconds
+        while True:
+            now, at = time.monotonic(), s.pose; d = math.hypot(x - at[0], y - at[1])
+            if until(): return True
+            if d < near: break
+            if now > end: raise Failed('It could not get there in time')
+            if path is None or now - planned > 3 or s.map.blocked(path):
+                new = yield from s._think(s.map.path, at, x, y, max(.35, near)); planned = time.monotonic()
+                if not new:
+                    tries += 1
+                    if tries > 4: raise Failed('There is no way there that the robot can see')
+                    yield from s._turn(math.radians(50)); path = None; continue            # a look around often finds one
+                path = s.path = new; continue
+            if math.hypot(path[-1][0] - at[0], path[-1][1] - at[1]) < max(.10, near - math.hypot(path[-1][0] - x, path[-1][1] - y)): break      # as near as it gets
+            want = places.steer(path, at, s.speed, SPIN); stuck = stuck or now if s.m.forward_blocked and want[0] > 0 else 0
+            if stuck and now - stuck > .8:
+                if d < near + .30: break                # the thing it was walking to is what stops it
+                tries += 1; stuck = 0
+                if tries > 4: raise Failed('Something is in the way')
+                seen = s.m.obstacle_distance; s.map.bump(at, (seen if seen == seen else .1) + places.LENS[0]); yield from s._back(.13); path = None; continue
+            hole = s.map.unseen(path, at) if want[0] > 0 else None
+            if hole:                        # never onto floor it has not seen
+                unsure = unsure or now; yield 0., 0., 0.
+                if now - unsure > 1.2: unsure = 0.; tries += 1; s.map.bump((*hole, at[2]), 0.); path = None
+                if tries > 6: raise Failed('It cannot see the floor there')
+                continue
+            unsure = 0.; yield want
+        s.path = []
+        if face: yield from s._turn(wrap(math.atan2(face[1] - s.pose[1], face[0] - s.pose[0]) - s.pose[2]))
+        yield 0., 0., 0.
+        return True
+
+    def _go_to(s, x, y): yield from s._go(x, y); return 'Arrived'
+
+    def _back(s, d):
+        at = s.track.pose; end = time.monotonic() + 4
+        while math.hypot(s.track.x - at[0], s.track.y - at[1]) < d and time.monotonic() < end: yield -.06, 0., 0.
+        yield 0., 0., 0.
+
+    def _turn(s, angle, until=lambda: False):
+        last, left, end = s.track.yaw, angle, time.monotonic() + 3 + 3 * abs(angle)
+        while abs(left) > .06 and time.monotonic() < end and not until(): yield 0., 0., max(-SPIN, min(SPIN, 2.2 * left + math.copysign(.1, left))); now = s.track.yaw; left -= wrap(now - last); last = now
+        yield 0., 0., 0.
+
+    def _look_round(s, until=lambda: False):
+        for _ in range(6):
+            yield from s._turn(math.pi / 3, until)
+            if until(): return
+            end = time.monotonic() + .5
+            while time.monotonic() < end and not until(): yield 0., 0., 0.              # still, so that the picture is sharp
+
+    def _around(s): yield from s._look_round(); return 'It looked around'
+
+    def _move(s, forward=0., turn=0.):
+        """m and degrees, turned first"""
+        if turn: yield from s._turn(math.radians(turn))
+        if forward < 0: yield from s._back(min(.3, -forward))               # it cannot see behind itself
+        elif forward: at = s.pose; yield from s._go(*ahead(at, forward, 0.), near=.08)
+        return 'Done'
+
+    def _search(s, until=lambda: False, seconds=600.):
+        """looks around, then goes where the map ends, until nothing is left or until() is true"""
+        yield from s._look_round(until); skip, end = [], time.monotonic() + seconds
+        while not until():
+            if time.monotonic() > end: return 'It ran out of time'
+            left = yield from s._think(s.map.edges, s.pose, list(skip))
+            if not left: return ''
+            _, x, y, path = left[0]; skip.append((x, y))
+            try: yield from s._go(*path[-1], near=.15, face=(x, y), until=until, seconds=60)
+            except Failed: continue
+            stay = time.monotonic() + .6
+            while time.monotonic() < stay and not until(): yield 0., 0., 0.
+        return ''
+
+    def _explore(s):
+        late = yield from s._search(); return (late or 'It has seen everything it can reach') + f": {s.map.floor.sum() * places.CELL ** 2:.1f} square metres" + (', with ' + ', '.join(sorted({t['name'] for t in s.known()})) if s.known() else '')
+
+    def _home(s): yield from s._go(0., 0.); yield from s._turn(wrap(-s.pose[2])); return 'Back at the start'
+
+    def _find(s, thing):
+        if thing in s.names: yield from s._go(*s.names[thing]); return f'At {thing}'
+        name = sight.known(thing)
+        if not name: raise Failed(f'It does not know what a {thing} looks like')
+        yield 0., 0., 0.
+        if s.blind: raise Failed('Recognising things does not work on this device: ' + s.blind[:80])
+        found = lambda: next(iter(s.known(name)), None); glimpse = lambda: next((t for t in s.now_seen if t['name'] == name), None); seen = lambda: found() or glimpse()
+        for _ in range(8):
+            if not found():
+                late = yield from s._search(seen)
+                if not seen(): raise Failed(f'It looked everywhere it can reach and saw no {name}' if not late else f'{late} and saw no {name}')
+                end = time.monotonic() + 3
+                while not found() and time.monotonic() < end: g = glimpse(); yield 0., 0., max(-.4, min(.4, 1.2 * g['angle'])) if g else 0.
+                g = glimpse()
+                if not found() and g:           # seen, but too far away to know where: a little that way
+                    try: yield from s._go(*ahead(s.pose, .6 * math.cos(g['angle']), .6 * math.sin(g['angle'])), until=lambda: bool(found()), seconds=20)
+                    except Failed: pass
+                if not found(): continue
+            t = found()
+            try: yield from s._go(t['x'], t['y'], near=CLOSE, face=(t['x'], t['y']))
+            except Failed as e: raise Failed(f'It found the {name}, but cannot get there: {e}')
+            n, end = s.seen_n, time.monotonic() + 4
+            while s.seen_n < n + 3 and time.monotonic() < end: yield 0., 0., 0.
+            now = found()
+            if now and math.hypot(now['x'] - s.pose[0], now['y'] - s.pose[1]) < CLOSE + .35: return f"Found the {name}, {math.hypot(now['x'] - s.pose[0], now['y'] - s.pose[1]):.1f} m in front of it"
+        raise Failed(f'It lost sight of the {name}')
+
+    def _follow(s, name='person', seconds=1800.):
+        yield 0., 0., 0.; last, seen_n, angle, end, x, y = 0., -1, 0., time.monotonic() + seconds, None, None; began = time.monotonic()
+        while time.monotonic() < end:
+            now = time.monotonic()
+            if s.seen_n != seen_n:
+                seen_n = s.seen_n; c = [t for t in s.now_seen if t['name'] == name]
+                if c: t = min(c, key=lambda t: math.hypot(t['x'] - x, t['y'] - y) if x is not None else abs(t['angle'])); last, how, x, y, away = now, t['how'], t['x'], t['y'], t['away']
+            if s.blind: raise Failed('Recognising things does not work on this device: ' + s.blind[:80])
+            felt = x is not None and .3 < now - last < LEGS and s._still_there(x, y)
+            if felt: x, y = felt; how = 'depth'
+            if x is None or now - last > 1.5 and not felt:       # lost: look where they went, then all around
+                if now - max(last, began) > 14: raise Failed(f'It lost the {name}' if last else f'It sees no {name}')
+                s.doing = f'Looking for the {name}'; yield 0., 0., math.copysign(.6, angle or 1); continue
+            s.doing = f'Following the {name}'; bx, by = behind(s.pose, x, y); angle = math.atan2(by, bx); away = math.hypot(bx, by) if how != 'direction' else 1.5
+            free = min(s.map.room(), float(np.median(s.map.clear[35:55])) + .2) - .40; go = max(0., min(s.speed, .5 * (away - KEEP), .5 * free)) if abs(angle) < .5 else 0.; yield go if go > .02 else 0., 0., max(-SPIN, min(SPIN, 1.6 * angle)) if abs(angle) > .08 else 0.
+        return 'It followed for half an hour'
+
+    def _still_there(s, x, y):
+        """where the thing that stood at x, y is now, by the depth sensor alone, or None"""
+        with s.lock: at, r = s.pose, s.map.ranges
+        a = at[2] + np.linspace(-places.HALF, places.HALF, places.RAYS); X, Y = at[0] + r * np.cos(a), at[1] + r * np.sin(a); ok = np.hypot(X - x, Y - y) < .30; return (float(X[ok].mean()), float(Y[ok].mean())) if ok.sum() > 1 else None
+
+    def close(s): s.closed.set(); s.cancel(); [t.join(2) for t in s.threads]
+
+
+def _try(f, *a):
+    try: return f(*a)
+    except Exception as e: return e
+
+
+def side(a): d = math.degrees(a); return 'straight ahead' if abs(d) < 12 else f'{abs(d):.0f} degrees to the {"left" if d > 0 else "right"}'
+def where(pose, x, y): x, y = behind(pose, x, y); return f'{math.hypot(x, y):.1f} m from the robot, {side(math.atan2(y, x))}'

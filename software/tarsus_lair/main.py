@@ -4,25 +4,30 @@
     python3 main.py --router 192.168.1.5:7447    also links to this one, for when it is not found by itself
 """
 import argparse, io, json, math, os, pathlib, sys, threading, time
+import numpy as np
 os.environ.setdefault('KIVY_NO_ARGS', '1')
 from kivy.app import App
 from kivy.clock import Clock, mainthread
 from kivy.core.image import Image as CoreImage
-from kivy.core.text import LabelBase
+from kivy.core.text import Label as CoreLabel, LabelBase
 from kivy.core.window import Window
+from kivy.factory import Factory
 from kivy.graphics import Color, Ellipse, Line, Mesh, Rectangle
 from kivy.graphics.texture import Texture
 from kivy.lang import Builder
-from kivy.metrics import dp
-from kivy.properties import BooleanProperty, ListProperty, NumericProperty, ObjectProperty, StringProperty
+from kivy.metrics import dp, sp
+from kivy.properties import BooleanProperty, ListProperty, NumericProperty, ObjectProperty, StringProperty, VariableListProperty
 from kivy.uix.behaviors import ButtonBehavior
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.label import Label
 from kivy.uix.textinput import TextInput
 from kivy.uix.widget import Widget
 from kivy.utils import platform
+from kivymd.app import MDApp
+from kivymd.uix.menu import MDDropdownMenu
 import android_parts as android
-import network, splash, tilt
+import agent, footage, network, places, sight, splash, tilt
+from guide import Guide
 from pilot import BOOL, DOUBLE, DOUBLES, EMOTES, FAULTS, GAITS, INT, NAN, ROS, STRING, Pilot
 from rosz import PORT, ZenohLink, own_router
 
@@ -79,6 +84,50 @@ class Horizon(Widget):
             c = turn(0, up); Ellipse(pos=(c[0] - dp(6), c[1] - dp(6)), size=(dp(12), dp(12)))
 
 
+class Chart(Widget):
+    """The map from above, the start's forward upwards: floor, walls, the way ahead, things it recognised and the robot. A touch sends it there"""
+    def __init__(s, **k): super().__init__(**k); s.texture = None; s.view = (0., 0., 1.); s.names = {}
+
+    def show(s, g):
+        with g.lock: sure, at, path, things, named = g.map.sure, g.pose, list(g.path), g.known(), dict(g.names)
+        known = np.argwhere(sure != 0); lo, hi = (known.min(0) - 2, known.max(0) + 3) if len(known) else ((100, 100), (140, 140)); lo, hi = np.maximum(lo, 0), np.minimum(hi, places.SIDE); part = sure[lo[0]:hi[0], lo[1]:hi[1]][:, ::-1]; n, m = part.shape
+        px = np.empty((n, m, 3), np.uint8); px[:] = [round(255 * c * .55) for c in SHELL]; px[part < 0] = [round(255 * c * 1.35) for c in SHELL]; px[part > .5] = [round(255 * c) for c in STEEL]
+        if not s.texture or s.texture.size != (m, n): s.texture = Texture.create(size=(m, n), colorfmt='rgb'); s.texture.mag_filter = 'nearest'
+        s.texture.blit_buffer(px.tobytes(), colorfmt='rgb', bufferfmt='ubyte'); k = min(s.width / m, s.height / n); x0, y0 = s.center_x - k * m / 2, s.center_y - k * n / 2; s.view = x0, y0, k, lo, hi; s.canvas.clear()
+        with s.canvas:
+            Color(1, 1, 1); Rectangle(texture=s.texture, pos=(x0, y0), size=(k * m, k * n)); Color(*AMBER)
+            if len(path) > 1: Line(points=[v for p in path for v in s.on(*p)], width=dp(1.5))
+            for name, x, y in [(t['name'], t['x'], t['y']) for t in things] + [(n, *p) for n, p in named.items()]: c = s.on(x, y); Color(*AMBER); Ellipse(pos=(c[0] - dp(4), c[1] - dp(4)), size=(dp(8), dp(8))); s._name(name, c[0] + dp(6), c[1] - dp(7))
+            tip = [s.on(*places.ahead(at, *p)) for p in ((.17, 0), (-.10, .11), (-.05, 0), (-.10, -.11))]; Color(*AMBER); Mesh(vertices=[v for p in tip for v in (*p, 0, 0)], indices=[0, 1, 2, 0, 2, 3], mode='triangles')
+
+    def _name(s, text, x, y):
+        if text not in s.names: l = CoreLabel(text=text, font_name='B612', font_size=sp(12)); l.refresh(); s.names[text] = l.texture
+        t = s.names[text]; Color(*SHELL, .8); Rectangle(pos=(x, y), size=t.size); Color(1, 1, 1); Rectangle(texture=t, pos=(x, y), size=t.size)
+    def on(s, x, y): x0, y0, k, lo, hi = s.view; h = places.SIDE / 2; return x0 + k * (hi[1] - (y / places.CELL + h)), y0 + k * (x / places.CELL + h - lo[0])
+    def on_touch_down(s, t):
+        if not s.collide_point(*t.pos) or len(s.view) < 5: return False
+        x0, y0, k, lo, hi = s.view; h = places.SIDE / 2; App.get_running_app().go_to(((t.y - y0) / k + lo[0] - h) * places.CELL, (hi[1] - (t.x - x0) / k - h) * places.CELL); return True
+
+
+class Sight(Widget):
+    """the camera picture with frames around what was recognised. A touch sends the robot there"""
+    texture = ObjectProperty(None, allownone=True)
+    def __init__(s, **k): super().__init__(**k); s.names = {}
+    def area(s): k = min(s.width / 4, s.height / 3); return s.center_x - 2 * k, s.center_y - 1.5 * k, 4 * k, 3 * k
+    def show(s, seen):
+        x, y, w, h = s.area(); s.canvas.clear()
+        with s.canvas:
+            Color(.09, .12, .14); Rectangle(pos=s.pos, size=s.size)
+            if not s.texture: return
+            Color(1, 1, 1); Rectangle(texture=s.texture, pos=(x, y), size=(w, h))
+            for t in seen: l, a, r, b = t['box']; Color(*AMBER); Line(rectangle=(x + l * w, y + (1 - b) * h, (r - l) * w, (b - a) * h), width=dp(1.5)); Chart._name(s, t['name'], x + l * w, y + (1 - a) * h - dp(18))
+    def on_touch_down(s, t):
+        if not s.collide_point(*t.pos): return False
+        x, y, w, h = s.area(); u, v = (t.x - x) / w, 1 - (t.y - y) / h
+        if 0 <= u <= 1 and 0 <= v <= 1: App.get_running_app().go_there(u, v)
+        return True
+
+
 class Stick(Widget):
     """Springs back when released. x and y are -1..1"""
     x_, y_ = NumericProperty(0), NumericProperty(0); sideways_only = BooleanProperty(False); enabled = BooleanProperty(False)
@@ -105,11 +154,16 @@ class Setting(BoxLayout):
     choices, on = ListProperty(), BooleanProperty(False)
     def __init__(s, node, p, **k):
         s.node, s.p = node, p; super().__init__(**k); s.name, s.text, s.choices = p.name, p.text, p.choices
-        s.kind = 'switch' if p.type == BOOL else 'choice' if p.choices else 'text'; s.show(p.value)
+        s.kind = 'switch' if p.type == BOOL else 'choice' if p.choices else 'text'; s.editor = e = {'switch': Factory.SwitchEditor, 'choice': Factory.ChoiceEditor, 'text': Factory.TextEditor}[s.kind](); s.ids.editor.add_widget(e); s.show(p.value)
+        if s.kind == 'switch': e.bind(active=lambda _, on: on != s.p.value and s.apply(on))
+        elif s.kind == 'choice': e.values = p.choices; e.bind(on_choose=lambda _, v: s.apply(v))
+        else: e.height = dp(46); e.bind(on_text_validate=lambda x: s.apply(x.text), focus=lambda x, on: on or s.apply(x.text))
         if p.low is not None and p.type != DOUBLES: s.limits = f'{p.low:.4g} to {p.high:.4g}'
 
     def show(s, v):
         s.on = v is True; s.value = ', '.join(f'{x:.4g}' for x in v) if isinstance(v, list) else f'{v:.4g}' if isinstance(v, float) else str(v)
+        if s.kind == 'switch': s.editor.active = s.on
+        else: s.editor.text = s.value
 
     def apply(s, raw):
         try: v = {BOOL: bool, INT: int, DOUBLE: float, STRING: str}[s.p.type](raw) if s.p.type != DOUBLES else [float(x) for x in raw.split(',')]
@@ -120,12 +174,17 @@ class Setting(BoxLayout):
     def done(s, v, ok, why):
         if ok: s.p.value = v; s.note = 'Saved'
         else: s.note = brief(why[:1].upper() + why[1:])
-        old = s.p.value; s.value = ''; s.on = not (old is True); s.show(old)
+        s.show(s.p.value)
 
 
 def brief(text, most=90):
     """an error a person can read on a phone: its first line, not the whole report"""
     line = (str(text).strip().splitlines() or [''])[0]; return line if len(line) <= most else line[:most - 1].rstrip() + '…'
+
+
+def short(path):
+    """a place on a computer, from the person's own folder on"""
+    home = str(pathlib.Path.home()); return '~' + path[len(home):] if path.startswith(home + os.sep) else path
 
 
 class Splash(Widget):
@@ -149,7 +208,18 @@ class Splash(Widget):
     def end(s, *_): s.tick.cancel(); Window.unbind(on_key_down=s.end); Window.remove_widget(s)
 
 
-class Press(ButtonBehavior, Label): fill = ListProperty([.216, .278, .310, 1])
+class Press(ButtonBehavior, Label):
+    """every button: a colour, its ink, and an icon if it has one"""
+    fill, ink, radius, icon, menu = ListProperty([.216, .278, .310, 1]), ListProperty([.812, .847, .863, 1]), VariableListProperty([dp(21)]), StringProperty(), BooleanProperty(False)
+class Choice(Press):
+    """opens a list; on_choose hears what was taken"""
+    __events__ = ('on_choose',); values = ListProperty()
+    def __init__(s, **k): super().__init__(**k); s.menu = True; s.list = None
+    def on_choose(s, value): pass
+    def on_release(s):
+        if s.values: s.list = MDDropdownMenu(caller=s, position='auto', width=max(s.width, dp(200)), max_height=min(dp(48) * len(s.values), Window.height * .7), items=[dict(text=v, on_release=lambda v=v: s.take(v)) for v in s.values]); s.list.open()
+    def take(s, v): s.list and s.list.dismiss(); s.dispatch('on_choose', v)
+class Emote(Press): symbol = StringProperty()
 class Hold(Label):
     """a button that counts only while a finger is on it"""
     enabled, held = BooleanProperty(False), BooleanProperty(False)
@@ -161,16 +231,22 @@ class Hold(Label):
     def on_enabled(s, *_): s.held = s.held and s.enabled
 
 
+# the side bar: name, icon, and its pages
+SECTIONS = {'Drive': ('gamepad-variant-outline', {'drive': 'Drive'}), 'Go': ('map-marker-path', {'guide': 'Go'}), 'Body': ('spider', {'posture': 'Posture', 'emotes': 'Emotes'}),
+            'AI': ('creation', {'assistant': 'Assistant', 'network': 'Walking'}), 'Settings': ('cog-outline', {'tarsus': 'Robot', 'tarsus_vision': 'Camera', 'connection': 'Connection'})}
 class Tab(Press): page = StringProperty()
+class Place(Press): symbol = StringProperty()
 class Lair(BoxLayout):
     def on_touch_down(s, t):
         """Stop comes first, whatever else is on the screen"""
         b = s.ids.stop; return b.on_touch_down(t) if b.collide_point(*t.pos) else super().on_touch_down(t)
 
 
-class LairApp(App):
+class LairApp(MDApp):
+    section = StringProperty('Drive'); filming = StringProperty(); saving = BooleanProperty(False); ai_adding = BooleanProperty(False)
     yaw, pitch, roll = NumericProperty(0), NumericProperty(0), NumericProperty(0)      # degrees
     smart = BooleanProperty(False); net_about, net_from, net_note, net_doing = StringProperty(), StringProperty(), StringProperty(), StringProperty(); net_busy = BooleanProperty(False); net_url = StringProperty()        # the walking network
+    guiding = StringProperty(); guide_note = StringProperty(); chat = StringProperty(); thinking = BooleanProperty(False); has_key = BooleanProperty(False); ai_note = StringProperty(); ai_model, ai_address = StringProperty(), StringProperty(); ai_models = ListProperty(); ai_provider = StringProperty(); ai_providers = ListProperty(); ai_own = BooleanProperty(False); ai_keyed = BooleanProperty(False); ai_pictures = BooleanProperty(True)        # going by itself, and the assistant
     at_limit = BooleanProperty(False)       # the robot leans less than asked
     can_tilt = BooleanProperty(platform == 'android'); tilting = BooleanProperty(False)       # the phone's own motion sensor; steering with it
     camera = ListProperty([0, 0])           # pixels left and right that a phone's camera takes
@@ -187,11 +263,18 @@ class LairApp(App):
     def build(s):
         try: s.store = json.loads(s.file().read_text())
         except (OSError, ValueError): s.store = {}
-        s.router_text = s.fixed_router or s.store.get('router', ''); s.joining = s.store.get('join', True); Builder.load_file(str(HERE / 'screens.kv')); s.net_url = s.store.get('weights_url', ''); s.load_weights(); s.fit(); s.view = Lair(); Window.bind(size=s.fit); s.bind(page=s.sense, tilting=s.sense)
+        s.router_text = s.fixed_router or s.store.get('router', ''); s.joining = s.store.get('join', True); s.theme_cls.theme_style_switch_animation = False; s.theme_cls.theme_style, s.theme_cls.primary_palette = 'Dark', '#546E7A'; Builder.load_file(str(HERE / 'screens.kv')); s.net_url = s.store.get('weights_url', ''); s.load_weights(); s.guide = Guide(); s.camera_ = footage.Camera(phone=android if platform == 'android' else None); s.camera_.ended = lambda where: s.say(f'Video ended. {brief(where)}'); s.load_agent(); s.drawn = 0; s.fit(); s.view = Lair(); s.last = {}; [s.view.ids.places.add_widget(Place(text=n, symbol=i)) for n, (i, _) in SECTIONS.items()]; Window.bind(size=s.fit); s.bind(page=s.sense, tilting=s.sense)
         for e in ('on_key_down', 'on_key_up'): Window.bind(**{e: getattr(s, e.replace('on_', '_'))})
         Window.bind(on_drop_file=lambda _, f, *a: s.fetch_weights(f.decode()) if s.page == 'network' else None); Window.bind(focus=lambda _, on: None if on else s.look_away()); Clock.schedule_interval(s.refresh, 1 / 30); Clock.schedule_interval(s.see_links, 2); s.connect()
         if platform != 'android': Clock.schedule_once(lambda _: Window.add_widget(Splash()))        # a phone has already shown it while Python was loading
         return s.view
+
+    # the side bar and the tabs beside the headline
+    def on_page(s, _, page):
+        s.section = next(n for n, (_, pages) in SECTIONS.items() if page in pages); s.last[s.section] = page; box = s.view.ids.tabs; pages = SECTIONS[s.section][1]
+        if [t.page for t in box.children[::-1]] != list(pages) or len(pages) == 1: box.clear_widgets(); [box.add_widget(Tab(text=t, page=p)) for p, t in pages.items() if len(pages) > 1]
+    def open(s, page): s.open_settings_page(page) if page in SECTIONS['Settings'][1] else setattr(s, 'page', page)
+    def open_section(s, name): s.open(s.last.get(name) or next(iter(SECTIONS[name][1])))
 
     def fill_screen(s, *_):
         """again after every return to the app, because Android brings its bars back"""
@@ -250,9 +333,9 @@ class LairApp(App):
             link, where = s.phone_router(partner, join, again); return Pilot(link, domain), where
         def done(r):
             s.trying = False
-            if r[0] and not s.leaving: s.pilot, s.where = r; s.pilot.auto = s.auto
+            if r[0] and not s.leaving: s.pilot, s.where = r; s.pilot.auto, s.pilot.guide, s.pilot.camera = s.auto, s.guide, s.camera_
             elif r[0]: r[0].close()
-            else: print('router:', r[1]); s.where = 'Could not start the connection. Press Connect on the Connection page to try again.'
+            else: print('router:', r[1]); s.where = 'Could not start the connection. Press Connect under Settings, Connection, to try again.'
         s.background(work, done)
 
     def see_links(s, _):
@@ -294,9 +377,11 @@ class LairApp(App):
             s.detail = (owner + why + see + (', '.join(faults).capitalize() + '. ' if faults else '') + (f'Tilted {tilt:.0f}°.' if tilt >= 2 else 'Level.')).strip()
             robot.feet = p.feet; s.yaw, s.pitch, s.roll = p.angles()
             if p.joints: robot.joints = p.joints
-        s.emote = st.emote if s.connected else ''
+        s.emote = st.emote if s.connected else ''; t = int(s.camera_.seconds()); s.filming = f'{t // 60}:{t % 60:02d}' if s.camera_.filming else ''
+        if s.filming and time.monotonic() - s.camera_.seen > 5: s.film()            # the robot is gone: keep what there is
         s.at_limit = bool(s.steering and p.mode == 'standing' and st.command_limited)
-        s.follow(p); s.steer(); s.see_network(p); s.pictures(p)
+        s.follow(p); s.steer(); s.see_network(p); s.pictures(p); s.see_guide(p)
+        if s.connected and not p.scaled: p.scaled = True; s.background(p.learn_scale)
 
     def steer(s):
         if not s.pilot: return
@@ -305,6 +390,7 @@ class LairApp(App):
             fwd += down('w', 'up') - down('s', 'down'); left += down('a', 'left') - down('d', 'right'); turn += down('q') - down('e')
             if i.move.tilt: turn, left = turn + left, 0          # the phone tilted to the side turns the robot
         else: fwd = left = 0; turn = s.follow_turn if s.steering and s.page == 'posture' else 0
+        if s.guide.job and (fwd or left or turn): s.end_guiding('You took over')
         n = max(1, math.hypot(fwd, left)); l = s.pilot.limits; s.pilot.drive(fwd / n * l['forward'], left / n * l['sideways'], max(-1, min(1, turn)) * l['turn'])
 
     # the walking network: its weights, and whether it drives
@@ -356,13 +442,120 @@ class LairApp(App):
 
     def use_network(s, on):
         s.smart = bool(on and s.auto)
+        for k in ('smart', 'smarter'): s.view.ids[k].active = s.smart
         if s.smart and s.pilot and s.pilot.connected: s.background(s.pilot.learn_scale)
 
     def see_network(s, p):
         if not p: s.net_doing = ''; return
-        p.smart = s.smart and s.page in ('drive', 'network') and s.steering; c = p.chose
+        p.smart = s.smart and s.page in ('drive', 'network', 'guide') and s.steering; c = p.chose
         if c: s.net_doing = f"{ {1: 'Tripod', 2: 'Ripple', 3: 'Wave'}.get(c['gait'])}, step {1e3 * c['step_height']:.0f} mm, body {1e3 * c['height']:.0f} mm, {100 * math.hypot(c['vx'], c['vy']):.0f} cm/s" + ('' if time.monotonic() - s.auto.heard['depth'] < 1 else '. No depth: walking by feel')
         else: s.net_doing = '' if not p.smart else 'Waiting for: ' + ', '.join(s.auto.silent()) if s.auto.silent() else ''
+
+    # going by itself: guide.py does it, and the assistant can ask for it in words
+    def see_guide(s, p):
+        g = s.guide; g.watch = s.page == 'guide' and s.connected; s.guiding = g.doing
+        s.guide_note = g.doing or g.result or ('Tap the picture or the map to send it there.' if s.steering else 'The robot must be standing, and under your control. Use the orange button on the Drive page.')
+        if g.blind: s.guide_note += ' Recognising things does not work on this device.'
+        i = s.view.ids
+        if s.page != 'guide':
+            if s.drawn: s.drawn = 0; i.sight.canvas.clear(); i.chart.canvas.clear()             # they draw where they were
+            return
+        if time.monotonic() - s.drawn < .15: return
+        s.drawn = time.monotonic(); i.sight.texture = s.video; i.sight.show(g.now_seen if s.connected else []); i.chart.show(g)
+
+    def may_guide(s):
+        if s.thinking: s.say('The assistant is busy. Press Stop first'); return False
+        if not s.steering: s.say('The robot must be standing first'); return False
+        return True
+    def guide_to(s, task, *a): s.may_guide() and s.guide.start(task, *a)
+    def go_to(s, x, y): s.guide_to('go', x, y)
+    def go_there(s, u, v):
+        if not s.may_guide(): return
+        at = s.guide.floor_at(u, v)
+        if at: s.guide.start('go', *at)
+        else: s.say('Tap the floor, or something near')
+    def end_guiding(s, why='Stopped'):
+        if s.thinking: s.agent.stop()
+        s.guide.cancel(why)
+    def new_map(s): s.end_guiding(); s.guide.forget()
+
+    # photos and videos of what the robot sees
+    def photo(s): s.background(lambda: (True, s.camera_.photo()), lambda r: s.say(f'Photo saved in {short(r[1])}' if r[0] else brief(r[1])))
+    def film(s):
+        """starts a video, or ends the one running"""
+        if s.saving: return
+        if not s.camera_.filming: s.background(lambda: (True, s.camera_.start()), lambda r: r[0] or s.say(brief(r[1]))); return
+        s.saving = True
+        def done(r): s.saving = False; s.say(f'Video saved in {short(r[1])}' if r[0] else brief(r[1]))
+        s.background(lambda: (True, s.camera_.stop()), done)
+    def end_film(s):
+        """now, because the app is about to sleep or end"""
+        try: s.camera_.filming and s.camera_.stop()
+        except Exception as e: print('video:', e)
+
+    # the assistant's providers: each keeps its own address, key and model
+    def load_agent(s):
+        a = s.store.get('assistant', {})
+        if 'providers' not in a:                # version 0.7.0 knew only one
+            old = {k: a[k] for k in ('key', 'model', 'address') if a.get(k)}; name = next((n for n, (at, _) in agent.PROVIDERS.items() if at == old.get('address', agent.ADDRESS)), 'My provider'); a = s.store['assistant'] = dict(provider=name, providers={name: old}, pictures=a.get('pictures', True))
+        s.ai_pictures = a.get('pictures', True); s.agent = agent.Agent(s.guide, s.file().parent, pictures=s.ai_pictures, emote=lambda name: s.pilot.emote(name) if s.pilot else (False, 'no robot'), told=s.heard_step, camera=s.camera_); s.use_provider(a.get('provider', ''), save=False)
+
+    def provider(s): return s.store['assistant']['providers'].setdefault(s.ai_provider, {})
+    def use_provider(s, name, save=True):
+        a, g = s.store['assistant'], s.agent; own = [n for n in a['providers'] if n not in agent.PROVIDERS]; s.ai_providers = [*agent.PROVIDERS, *own]; s.ai_provider = a['provider'] = name if name in s.ai_providers else next(iter(agent.PROVIDERS))
+        p = s.provider(); at, model = agent.PROVIDERS.get(s.ai_provider, ('', '')); g.key = p.get('key') or (agent.key_from_environment() if s.ai_provider == 'Token Harbor' else ''); g.address = s.ai_address = p.get('address') or at; g.model = s.ai_model = p.get('model') or model
+        g.sees = True; s.ai_models = []; s.ai_note = ''; s.ai_own = s.ai_provider in own; s.know_key(); save and s.save_agent()
+
+    def choose_provider(s, name):
+        s.ai_adding = name == 'Add another'
+        if not s.ai_adding: s.use_provider(name)
+    def add_provider(s, name):
+        name = ' '.join(name.split())[:30]
+        if not name: s.ai_note = 'Give the new provider a name first.'; return
+        if name not in s.ai_providers: s.store['assistant']['providers'][name] = {}
+        s.ai_adding = False; s.use_provider(name)
+        if s.ai_own and not s.ai_address: s.ai_note = f'Now enter the address of {name}, then its key.'
+    def remove_provider(s):
+        if s.ai_own: s.store['assistant']['providers'].pop(s.ai_provider); s.use_provider('')
+
+    def know_key(s): s.ai_keyed = bool(s.agent.key); s.has_key = bool(s.agent.key) or agent.at_home(s.agent.address)
+    def set_agent(s, key=None, model=None, address=None, pictures=None):
+        """changes the provider in use"""
+        a, p, g = s.store['assistant'], s.provider(), s.agent; before = json.dumps(a)
+        if address and address.strip():
+            new = address.strip().rstrip('/')
+            if new != g.address:
+                if g.key and key is None: p.pop('key', None); g.key = ''; s.ai_note = 'New address: enter the key for it too.'          # a key is only for the service it came from
+                p['address'] = g.address = s.ai_address = new; g.sees = True; s.ai_models = []
+        if key is not None and key.strip(): p['key'] = g.key = key.strip()
+        if key == '': p.pop('key', None); g.key = ''
+        if model and model.strip() and model.strip() != g.model: p['model'] = g.model = s.ai_model = model.strip(); g.sees = True
+        if pictures is not None: a['pictures'] = g.pictures = s.ai_pictures = pictures
+        s.know_key()
+        if json.dumps(a) != before: s.save_agent()
+
+    def save_agent(s):
+        try: f = s.file(); f.touch(0o600); f.chmod(0o600); f.write_text(json.dumps(s.store))           # there are keys in it
+        except OSError as e: s.ai_note = f'Could not save it: {e}'
+
+    def try_agent(s):
+        """asks the provider for its models, which also shows whether the key works"""
+        s.ai_note = 'Asking the provider'; name = s.ai_provider
+        def done(r):
+            if name != s.ai_provider: return
+            if isinstance(r, tuple): s.ai_note = f'{r[1]}.'; return
+            s.ai_models = r; s.ai_note = f'It answers. {len(r)} models to choose from.' if s.ai_model in r else f'It answers, but has no model called {s.ai_model}. Choose one from the list.' if s.ai_model else 'It answers. Now choose a model from the list.'
+        s.background(s.agent.models, done)
+
+    @mainthread
+    def heard_step(s, text): s.chat = f'{s.asked}\n{text[:1].upper()}{text[1:]}'
+    def tell(s, text):
+        text = text.strip()
+        if not text or s.thinking: return
+        if not s.has_key: s.chat = 'The assistant needs a key first. Enter yours under AI, Assistant.'; return
+        s.thinking = True; s.asked = f'You: {brief(text, 70)}'; s.chat = f'{s.asked}\nThinking'
+        def done(r): s.thinking = False; s.chat = f'{s.asked}\n' + (f'{r[1]}.' if isinstance(r, tuple) else r)
+        s.background(lambda: s.agent.ask(text), done)
 
     # the phone's motion. It counts only while a finger holds the stick or the button, from how the phone was held at that moment
     def sense(s, *_):
@@ -373,7 +566,7 @@ class LairApp(App):
                 if not s.motion: s.motion = android.Motion()
                 s.motion.start()
             elif s.motion: s.motion.stop()
-        except Exception as e: print('motion:', e); s.tilting = s.can_tilt = False; s.say('This phone has no motion sensor the app can use')
+        except Exception as e: print('motion:', e); asked, s.tilting, s.can_tilt = s.tilting, False, False; asked and s.say('No motion sensor on this phone')          # said only to who switched it on: else the button just goes
 
     def use_tilt(s, on):
         s.tilting = on
@@ -424,7 +617,7 @@ class LairApp(App):
 
     def stop_robot(s):
         """asks again until the robot confirms, for up to 3 s. The robot also stops by itself when it hears nothing"""
-        p = s.pilot; s.keys.clear(); s.say('Stopping')
+        p = s.pilot; s.keys.clear(); s.end_guiding(); s.say('Stopping')
         if not p: return
         p.drive()
         def work():
@@ -435,7 +628,7 @@ class LairApp(App):
         s.background(work, lambda r: s.say('Stopped' if r[0] else f'No confirmation: {r[1]}'))
 
     def look_away(s):
-        s.keys.clear(); s.let_go_of_tilt(); p = s.pilot
+        s.keys.clear(); s.let_go_of_tilt(); s.end_guiding('Stopped, because the app was not in front'); p = s.pilot
         if p and p.in_control and p.mode in ('standing', 'walking', 'rising') and p.status.stop_reason == '': s.background(p.let_go, lambda r: s.say('Stopped, because the app was not in front'))
 
     def set_gait(s, g): s.gait = g; s.pilot and s.pilot.pose(gait=g)
@@ -467,8 +660,8 @@ class LairApp(App):
         if k: s.keys.add(k)
     def _key_up(s, _, code, *a): s.keys.discard(s._key(code, ''))
 
-    def on_pause(s): s.look_away(); s.motion and s.motion.stop(); return True
-    def on_stop(s): s.leaving = True; s.motion and s.motion.stop(); s.pilot and s.pilot.close(); platform == 'android' and android.stop_router()
+    def on_pause(s): s.look_away(); s.end_film(); s.motion and s.motion.stop(); return True
+    def on_stop(s): s.leaving = True; s.end_guiding(); s.end_film(); s.guide.close(); s.motion and s.motion.stop(); s.pilot and s.pilot.close(); platform == 'android' and android.stop_router()
 
 
 def main():
