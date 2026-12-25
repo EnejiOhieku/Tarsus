@@ -23,12 +23,12 @@ It is trained with PPO against the firmware's own C code (`../tarsus_core`) in M
 
 | | Usual gait | Best fixed settings | Network |
 |:---|---:|---:|---:|
-| Distance, share of what was asked | 67 % | 103 % | 100 % |
+| Distance, share of what was asked | 67 % | 102 % | 99 % |
 | Too slow or too fast by, on average | 34 % | 18 % | **12 %** |
-| Got less than half the way | 29 % | 6 % | 5 % |
-| Turned off course | 15° | 4° | 5° |
-| Mean tilt | 1.8° | 2.4° | 2.3° |
-| Shaking, rad/s | 0.33 | 0.49 | 0.45 |
+| Got less than half the way | 29 % | 7 % | 5 % |
+| Turned off course | 16° | 5° | 5° |
+| Mean tilt | 1.7° | 2.4° | 2.3° |
+| Shaking, rad/s | 0.33 | 0.49 | 0.46 |
 | Busiest servo, share of stall torque | 0.59 | 0.66 | 0.61 |
 | Fell | 0 | 0 | 1 |
 

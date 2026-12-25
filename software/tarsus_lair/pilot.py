@@ -21,7 +21,7 @@ class Pilot:
     def __init__(s, link, domain=0):
         s.node = Node(link, 'tarsus_lair', domain); s.closed = threading.Event(); s.lock = threading.Lock()
         s.status, s.seen, s.battery, s.feet, s.imu, s.jpeg, s.depth = None, 0.0, NAN, [0.0] * 6, None, None, None      # the newest of each
-        s.joints = None; s.jpeg_n = s.depth_n = 0; s.want = SimpleNamespace(forward=0.0, left=0.0, turn=0.0, height=NAN, pitch=0.0, roll=0.0, gait=0); s.heading = s.north = 0.0; s.limits = dict(forward=.12, sideways=.10, turn=.8)
+        s.joints = None; s.jpeg_n = s.depth_n = 0; s.want = SimpleNamespace(forward=0.0, left=0.0, turn=0.0, height=NAN, pitch=0.0, roll=0.0, gait=0); s.heading = s.north = s.imu_seen = 0.0; s.limits = dict(forward=.12, sideways=.10, turn=.8)
         def on(topic, type_, use): s.node.subscribe(topic, type_, lambda d: use(decode(type_.split('/')[1], d)))
         on('tarsus/status', 'tarsus_msgs/RobotStatus', s._status); on('foot_loads', 'tarsus_msgs/FootLoads', lambda m: setattr(s, 'feet', m.load))
         on('imu', 'sensor_msgs/Imu', s._imu)
@@ -35,7 +35,7 @@ class Pilot:
         s.thread = threading.Thread(target=s._send, daemon=True); s.thread.start()
 
     def _status(s, m): s.status, s.seen = m, time.monotonic()
-    def _imu(s, m): q = m.orientation; s.imu = m; s.heading = math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z))
+    def _imu(s, m): q = m.orientation; s.imu = m; s.imu_seen = time.monotonic(); s.heading = math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z))
 
     def angles(s):
         """yaw, pitch, roll in degrees: turned left, nose up and right side down are positive. Measured by the robot's IMU. It has

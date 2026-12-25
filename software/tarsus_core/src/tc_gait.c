@@ -8,6 +8,7 @@
 #define MAX_SWING 0.40f         /* s: a stop has to wait for feet in the air */
 #define HEIGHT_RATE 0.04f       /* m/s */
 #define TILT_RATE (20 * TC_DEG) /* rad/s */
+#define EDGE 0.035f            /* rad, how far a lean stays away from the end of the legs' reach. 3.5 mm of body height count the same */
 #define GUARD_ACCEL 0.5f       /* m/s2, slowing down because a leg runs out of reach */
 #define AIM_RATE 0.25f          /* m/s, change of a planned foothold while the foot is in the air */
 #define LIFT_RATE 0.10f         /* m/s, change of step height */
@@ -355,7 +356,17 @@ void tc_gait_tick(struct tc_gait *g, float dt, const struct tc_motion *want, boo
     if (pose_ok(&now, g->cfg.reach, step)) g->step_height = step;
     step = fmaxf(want->step_height, g->step_height);
     bool pose_exists = pose_ok(&to, g->cfg.reach, step);
-    if (!pose_exists) to = now;         /* stay in this one */
+    if (!pose_exists) {         /* go that way as far as the legs reach */
+        float lo = 0, hi = 1;
+        for (int i = 0; i < 6; i++) {
+            const float m = (lo + hi) / 2;
+            const struct pose part = {now.height + m * (to.height - now.height), now.rx + m * (to.rx - now.rx), now.ry + m * (to.ry - now.ry)};
+            if (pose_ok(&part, g->cfg.reach, step)) lo = m; else hi = m;
+        }
+        const float way = fabsf(to.rx - now.rx) + fabsf(to.ry - now.ry) + 10 * fabsf(to.height - now.height);
+        lo = way > 0 ? fmaxf(0, lo - EDGE / way) : 0;
+        to = (struct pose){now.height + lo * (to.height - now.height), now.rx + lo * (to.rx - now.rx), now.ry + lo * (to.ry - now.ry)};
+    }
 
     float k = speed_scale(g, &want->gait, &to, step, ask), goal[3] = {k * ask[0], k * ask[1], k * ask[2]};
     g->limited = !pose_exists || k < 0.999f;

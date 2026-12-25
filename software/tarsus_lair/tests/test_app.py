@@ -14,6 +14,7 @@ Config.set('graphics', 'width', '1280'); Config.set('graphics', 'height', '720')
 from kivy.core.window import Window
 from kivy.tests.common import UnitTestTouch
 from main import LairApp, brief
+from test_tilt import held, spin
 
 
 class Hand:
@@ -78,6 +79,34 @@ def test_posture_page(w):
     h.tap(h.find('Level')); i.height.value = 66; h.go(2); assert abs(a.pitch) < 1.5 and abs(a.roll) < 1.5; h.tap(h.find('Drive')); h.tap(h.find('Sit down')); h.go(until=lambda: a.headline == 'Seated'); h.tap(h.find('Switch servos off')); h.go(until=lambda: a.headline == 'Servos off')
 
 
+class Phone:
+    """stands in for the phone's motion sensor: a phone in two hands, turned by yaw, pitch, roll"""
+    has_yaw, silent, on = True, False, False
+    def __init__(s): s.at = (0, 0, 0)
+    def start(s): s.on = True
+    def stop(s): s.on = False
+    def right(s): return (0, -1, 0)
+    def read(s): return (spin([0, 0, 1], s.at[0]) @ spin([1, 0, 0], s.at[1]) @ spin([0, 1, 0], s.at[2]) @ held(1, 40, 0)).tolist() if s.on and not s.silent else None
+
+
+def test_phone_tilt(w):
+    a, h, i = w.app, w.h, w.app.view.ids; a.can_tilt = True; m = a.motion = Phone(); st = lambda: a.pilot.status; still = lambda: st().vx == st().vy == st().wz == 0
+    h.tap(h.find('Switch servos on')); h.go(until=lambda: a.headline == 'Seated'); h.tap(h.find('Stand up')); h.go(until=lambda: a.steering); a.page = 'drive'; assert not m.on; h.tap(h.find('Steer by tilting')); assert m.on and a.tilting
+    m.at = (0, -30, 10); h.go(.6); assert still()                                          # tilted, but no finger on the stick
+    c = i.move.to_window(*i.move.center); t = h.touch('begin', c); h.go(.6); assert still()          # as it is held now counts as level
+    m.at = (0, -60, 10); h.go(1.2); assert st().vx > .1 and st().wz == 0 and st().vy == 0; h.shot('12_tilt')          # far edge down: forward
+    m.at = (0, -30, 30); h.go(1.2); assert st().wz < -.3 and abs(st().vx) < .02                # right edge down: turns right
+    m.silent = True; h.go(until=still, timeout=2); m.silent = False; h.go(.6); assert still()         # a sensor that stops, and comes back
+    m.at = (0, -50, 30); h.go(1); assert st().vx > .05; h.touch('end', c, t); h.go(until=still, timeout=2)
+    t = h.touch('begin', c); h.go(.2); m.at = (0, -80, 30); h.go(1); assert st().vx > .05; a.look_away(); h.go(until=lambda: still() and not a.steering); a.ask('stand'); h.go(until=lambda: a.steering); h.go(.6); assert still(); h.touch('end', c, t)   # another app in front, finger still down
+    h.tap(h.find('Steer with sticks')); assert not m.on and not i.move.tilt
+    h.tap(h.find('Posture')); assert m.on; b = i.mirror; c = b.to_window(*b.center); m.at = (0, 0, 0); i.height.value = 80; h.go(1); t = h.touch('begin', c); h.go(.2); yaw = w.sim.heading(); m.at = (25, 8, -6); h.go(5); h.shot('13_mirror')
+    assert a.pitch == pytest.approx(8, abs=2) and a.roll == pytest.approx(-6, abs=2) and math.degrees(w.sim.heading() - yaw) == pytest.approx(25, abs=6) and st().wz == 0
+    m.at = (25, 0, 0); i.height.value = 66; h.go(1.5); assert not a.at_limit; m.at = (25, 9, -7); h.go(2); assert a.at_limit and a.pitch > 3 and a.roll < -2; h.shot('14_reach')          # low down the legs reach less far, but it leans
+    m.at = (90, 50, -6); h.go(.6); assert i.pitch.value == 15 and st().wz > .2; h.touch('end', c, t); h.go(until=still, timeout=2); m.at = (0, 0, 0); h.go(.6); assert i.pitch.value == 15 and still()         # let go: it stays as it is
+    h.tap(h.find('Level')); a.page = 'drive'; h.go(1); assert not m.on and not a.at_limit and abs(a.pitch) < 1.5; h.tap(h.find('Sit down')); h.go(until=lambda: a.headline == 'Seated'); h.tap(h.find('Switch servos off')); h.go(until=lambda: a.headline == 'Servos off'); a.can_tilt = False; a.motion = None
+
+
 def test_emotes_page(w):
     a, h = w.app, w.h; h.tap(h.find('Emotes')); h.shot('9_emotes_off'); assert h.find('Hula').disabled
     h.tap(h.find('Drive')); h.tap(h.find('Switch servos on')); h.go(until=lambda: a.headline == 'Seated'); h.tap(h.find('Stand up')); h.go(until=lambda: a.steering); h.tap(h.find('Emotes'))
@@ -131,11 +160,12 @@ def overlaps(app, page):
 def test_everything_fits_on_a_phone(w):
     a, h = w.app, w.h; old = Window.size; Window.size = PHONE; h.go(.6); assert a.small and tuple(Window.size) == PHONE, Window.size
     a.where = 'Could not start the connection. Press Connect on the Connection page to try again.'; a.say(brief('JVM exception occurred: ' + 'java.lang.ClassNotFoundException: no such class on path ' * 6 + '\nmore')); bad = []
+    a.can_tilt, a.motion, a.tilting = True, Phone(), True; a.view.ids.reach.text = 'This is as far as the legs reach. Another body height may allow more.'
     a.camera = [40, 0]      # the hole beside the screen, as on that phone
     for page in ('drive', 'posture', 'emotes', 'tarsus', 'tarsus_vision', 'connection'): a.page = page; h.go(.3); h.shot('phone_' + page); bad += overlaps(a, page)
     a.page = 'drive'; a.say('The robot must stand before it can do that.'); h.go(.3); h.shot('phone_message'); toast = a.view.ids.toast; assert toast.opacity == 1 and toast.is_shortened is False and toast.texture_size[0] <= toast.width and toast.top <= a.view.ids.stop.y; s = a.view.ids.move; assert toast.y > s.to_window(*s.pos)[1] + s.height
     stop = a.view.ids.stop; x, y = stop.to_window(*stop.pos); assert x >= 0 and x + stop.width <= Window.width and stop.width >= 120 and stop.height >= 44
-    a.page = 'drive'; h.go(.2); assert min(a.view.ids.move.size) >= 100 and a.view.ids.move.to_window(*a.view.ids.move.pos)[0] >= 40; a.camera = [0, 0]; Window.size = old; h.go(.3); assert not bad, bad
+    a.page = 'drive'; h.go(.2); assert min(a.view.ids.move.size) >= 100 and a.view.ids.move.to_window(*a.view.ids.move.pos)[0] >= 40; a.camera = [0, 0]; a.tilting = a.can_tilt = False; a.motion = None; Window.size = old; h.go(.3); assert not bad, bad
 
 
 @pytest.mark.parametrize('service', ['works', 'missing', 'silent'])
