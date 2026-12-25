@@ -37,7 +37,8 @@ def main():
     n = o.robots or (4096 if dev != 'cpu' and torch.cuda.get_device_properties(0).total_memory > 14e9 else 2048); print(f'{n} robots. Preparing takes a few minutes the first time.', flush=True); world = gpu_env.Many(n, dev, o.seed)
     body, critic = network(I, o.sizes, N + 3).to(dev), network(I + EXTRA, (256, 128), 1).to(dev); log_std = nn.Parameter(torch.full((N,), -1.2, device=dev)); all_ = [*body.parameters(), *critic.parameters(), log_std]; opt = torch.optim.Adam(all_, 3e-4); lr = 3e-4
     mean, var, count = torch.zeros(I + EXTRA, device=dev), torch.ones(I + EXTRA, device=dev), 1e-2; it = decisions = 0; best = -9.; spent = 0.
-    if o.resume and (out / 'last.pt').exists():
+    o.resume = o.resume and (out / 'last.pt').exists()           # with nothing to go on from, it is a first run
+    if o.resume:
         d = torch.load(out / 'last.pt', map_location=dev, weights_only=False); body.load_state_dict(d['body']); critic.load_state_dict(d['critic']); log_std.data[:] = d['log_std']; opt.load_state_dict(d['opt']); mean, var = d['mean'], d['var']; lr, count, it, decisions, best, spent = d['rest']; print(f'going on after lesson {it}, {decisions / 1e6:.1f} million decisions', flush=True)
     elif o.start != 'none':
         with np.load(o.start) as f: w = {k: f[k] for k in f.files}
