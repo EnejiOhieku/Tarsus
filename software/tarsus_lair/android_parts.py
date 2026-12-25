@@ -1,5 +1,5 @@
 """What only a phone needs. Call all of it from the app's main thread: from others Android does not find the app's own classes."""
-import json, time
+import json, os, time
 _lock = None
 SERVICE = 'com.enejiohieku.tarsus.tarsuslair.ServiceRouter'     # package.domain, package.name, and the service's name in buildozer.spec
 
@@ -25,6 +25,28 @@ def full_screen(then):
             insets = view.getRootWindowInsets(); hole = insets.getDisplayCutout() if insets else None
             if hole: then(hole.getSafeInsetLeft(), hole.getSafeInsetRight())
     hide()
+
+
+def choose_file(then, most):
+    """opens Android's own file chooser. then(name, bytes), or then(None, None) if nothing was chosen. Needs no permission"""
+    from android import activity
+    from jnius import autoclass, cast
+    Intent = autoclass('android.content.Intent'); here = autoclass('org.kivy.android.PythonActivity').mActivity; CODE = 7447
+
+    def result(code, how, intent):
+        if code != CODE: return
+        activity.unbind(on_activity_result=result)
+        if how != -1 or not intent: then(None, None); return
+        try:
+            uri, files = intent.getData(), here.getContentResolver(); name = 'a file'
+            c = files.query(uri, None, None, None, None)
+            if c:
+                k = c.getColumnIndex('_display_name')
+                if c.moveToFirst() and k >= 0: name = c.getString(k)
+                c.close()
+            with os.fdopen(files.openFileDescriptor(uri, 'r').detachFd(), 'rb') as f: then(name, f.read(most + 1))
+        except Exception as e: print('file:', e); then('', b'')
+    activity.bind(on_activity_result=result); i = Intent('android.intent.action.OPEN_DOCUMENT'); i.addCategory('android.intent.category.OPENABLE'); i.setType('*/*'); here.startActivityForResult(i, CODE)
 
 
 def allow_multicast():
