@@ -108,6 +108,6 @@ ros2 topic pub --once /guide/ask std_msgs/msg/String "data: find ball"
 ```
 
 - Arm and stand the robot first. Then set a goal in RViz, or send `/guide/ask` one of: `explore`, `follow`, `find ball`, `go 1.2 0.5`, `home`, `around`, `new map`, `stop`.
-- Any other sentence goes to the assistant, if `TOKENHARBOR_API_KEY` is set. Answers arrive on `/guide/answer`.
+- Any other sentence goes to the assistant, if `TOKENHARBOR_API_KEY` is set. For another provider, add `address:=` and `model:=`; its key goes in the same variable. Answers arrive on `/guide/answer`.
 - It publishes `/guide/map`, `/guide/path` and `/guide/things`, in the frame `guide_map`. It makes this map itself, apart from slam_toolbox.
 - **Tested in simulation only.**

@@ -134,7 +134,11 @@ def test_agent_trouble(tmp_path):
     with pytest.raises(agent.Trouble, match='does not accept') as e: a.ask('x')
     assert 'secret-key' not in str(e.value)
     a.key = ''
+    a.address = 'https://127.0.0.1:1/v1'
     with pytest.raises(agent.Trouble, match='needs a key'): a.ask('x')
+    a.model = ''
+    with pytest.raises(agent.Trouble, match='Choose a model'): a.ask('x')
+    a.model = 'm'; assert [agent.at_home(u) for u in ('http://192.168.1.5:11434/v1', 'http://localhost:1/v1', 'http://8.8.8.8/v1', 'http://10.example.com/v1', 'https://x.org')] == [True, True, False, False, False]
     a.key, a.address = 'good', 'http://example.com/v1'
     with pytest.raises(agent.Trouble, match='https'): a.ask('x')
 
@@ -142,6 +146,12 @@ def test_agent_stops(tmp_path):
     v, g, a = make(tmp_path, [use('wait', seconds=600), 'never']); out = []; t = threading.Thread(target=lambda: out.append(a.ask('x'))); t.start(); time.sleep(.5)
     with pytest.raises(agent.Trouble, match='busy'): a.ask('y')
     a.stop(); t.join(3); assert out == ['Stopped.'] and v.replies == ['never']
+
+
+def test_a_thing_with_two_names():
+    g = guide.Guide(lambda: None)
+    for name, n in (('orange', 9), ('ball', 4)): [g._remember(name, .5, 1., .2) for _ in range(n)]
+    assert [t['name'] for t in g.known()] == ['orange'] and [t['name'] for t in g.known('ball')] == ['ball']; g.close()
 
 
 # tasks, with a made-up robot that does exactly what it is told

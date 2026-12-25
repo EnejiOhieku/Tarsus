@@ -217,7 +217,7 @@ class Lair(BoxLayout):
 class LairApp(App):
     yaw, pitch, roll = NumericProperty(0), NumericProperty(0), NumericProperty(0)      # degrees
     smart = BooleanProperty(False); net_about, net_from, net_note, net_doing = StringProperty(), StringProperty(), StringProperty(), StringProperty(); net_busy = BooleanProperty(False); net_url = StringProperty()        # the walking network
-    guiding = StringProperty(); guide_note = StringProperty(); chat = StringProperty(); thinking = BooleanProperty(False); has_key = BooleanProperty(False); ai_note = StringProperty(); ai_model, ai_address = StringProperty(), StringProperty(); ai_models = ListProperty(); ai_pictures = BooleanProperty(True)        # going by itself, and the assistant
+    guiding = StringProperty(); guide_note = StringProperty(); chat = StringProperty(); thinking = BooleanProperty(False); has_key = BooleanProperty(False); ai_note = StringProperty(); ai_model, ai_address = StringProperty(), StringProperty(); ai_models = ListProperty(); ai_provider = StringProperty(); ai_providers = ListProperty(); ai_own = BooleanProperty(False); ai_keyed = BooleanProperty(False); ai_pictures = BooleanProperty(True)        # going by itself, and the assistant
     at_limit = BooleanProperty(False)       # the robot leans less than asked
     can_tilt = BooleanProperty(platform == 'android'); tilting = BooleanProperty(False)       # the phone's own motion sensor; steering with it
     camera = ListProperty([0, 0])           # pixels left and right that a phone's camera takes
@@ -441,30 +441,55 @@ class LairApp(App):
         s.guide.cancel(why)
     def new_map(s): s.end_guiding(); s.guide.forget()
 
+    # the assistant's providers: each keeps its own address, key and model
     def load_agent(s):
-        a = s.store.get('assistant', {}); s.ai_model, s.ai_address, s.ai_pictures = a.get('model') or agent.MODEL, a.get('address') or agent.ADDRESS, a.get('pictures', True)
-        s.agent = agent.Agent(s.guide, s.file().parent, a.get('key') or agent.key_from_environment(), s.ai_address, s.ai_model, s.ai_pictures, lambda name: s.pilot.emote(name) if s.pilot else (False, 'no robot'), s.heard_step); s.has_key = bool(s.agent.key)
+        a = s.store.get('assistant', {})
+        if 'providers' not in a:                # version 0.7.0 knew only one
+            old = {k: a[k] for k in ('key', 'model', 'address') if a.get(k)}; name = next((n for n, (at, _) in agent.PROVIDERS.items() if at == old.get('address', agent.ADDRESS)), 'My provider'); a = s.store['assistant'] = dict(provider=name, providers={name: old}, pictures=a.get('pictures', True))
+        s.ai_pictures = a.get('pictures', True); s.agent = agent.Agent(s.guide, s.file().parent, pictures=s.ai_pictures, emote=lambda name: s.pilot.emote(name) if s.pilot else (False, 'no robot'), told=s.heard_step); s.use_provider(a.get('provider', ''), save=False)
 
+    def provider(s): return s.store['assistant']['providers'].setdefault(s.ai_provider, {})
+    def use_provider(s, name, save=True):
+        a, g = s.store['assistant'], s.agent; own = [n for n in a['providers'] if n not in agent.PROVIDERS]; s.ai_providers = [*agent.PROVIDERS, *own]; s.ai_provider = a['provider'] = name if name in s.ai_providers else next(iter(agent.PROVIDERS))
+        p = s.provider(); at, model = agent.PROVIDERS.get(s.ai_provider, ('', '')); g.key = p.get('key') or (agent.key_from_environment() if s.ai_provider == 'Token Harbor' else ''); g.address = s.ai_address = p.get('address') or at; g.model = s.ai_model = p.get('model') or model
+        g.sees = True; s.ai_models = []; s.ai_note = ''; s.ai_own = s.ai_provider in own; s.know_key(); save and s.save_agent()
+
+    def add_provider(s, name):
+        name = ' '.join(name.split())[:30]
+        if not name: s.ai_note = 'Give the new provider a name first.'; return
+        if name not in s.ai_providers: s.store['assistant']['providers'][name] = {}
+        s.use_provider(name)
+        if s.ai_own and not s.ai_address: s.ai_note = f'Now enter the address of {name}, then its key.'
+    def remove_provider(s):
+        if s.ai_own: s.store['assistant']['providers'].pop(s.ai_provider); s.use_provider('')
+
+    def know_key(s): s.ai_keyed = bool(s.agent.key); s.has_key = bool(s.agent.key) or agent.at_home(s.agent.address)
     def set_agent(s, key=None, model=None, address=None, pictures=None):
-        a = s.store.setdefault('assistant', {}); g = s.agent
-        if key is not None and key.strip(): a['key'] = g.key = key.strip()
-        if key == '': a.pop('key', None); g.key = ''
-        if model and model.strip(): a['model'] = g.model = s.ai_model = model.strip(); g.sees = True
+        """changes the provider in use"""
+        a, p, g = s.store['assistant'], s.provider(), s.agent; before = json.dumps(a)
         if address and address.strip():
-            new = address.strip()
-            if new != g.address and key is None and g.key: a.pop('key', None); g.key = ''; s.ai_note = 'New address: enter the key for it too.'          # a key is only for the service it came from
-            a['address'] = g.address = s.ai_address = new; g.sees = True
+            new = address.strip().rstrip('/')
+            if new != g.address:
+                if g.key and key is None: p.pop('key', None); g.key = ''; s.ai_note = 'New address: enter the key for it too.'          # a key is only for the service it came from
+                p['address'] = g.address = s.ai_address = new; g.sees = True; s.ai_models = []
+        if key is not None and key.strip(): p['key'] = g.key = key.strip()
+        if key == '': p.pop('key', None); g.key = ''
+        if model and model.strip() and model.strip() != g.model: p['model'] = g.model = s.ai_model = model.strip(); g.sees = True
         if pictures is not None: a['pictures'] = g.pictures = s.ai_pictures = pictures
-        s.has_key = bool(g.key)
-        try: f = s.file(); f.touch(0o600); f.chmod(0o600); f.write_text(json.dumps(s.store))           # there is a key in it
+        s.know_key()
+        if json.dumps(a) != before: s.save_agent()
+
+    def save_agent(s):
+        try: f = s.file(); f.touch(0o600); f.chmod(0o600); f.write_text(json.dumps(s.store))           # there are keys in it
         except OSError as e: s.ai_note = f'Could not save it: {e}'
 
     def try_agent(s):
-        """asks the service for its models, which also shows whether the key works"""
-        s.ai_note = 'Asking the service'
+        """asks the provider for its models, which also shows whether the key works"""
+        s.ai_note = 'Asking the provider'; name = s.ai_provider
         def done(r):
+            if name != s.ai_provider: return
             if isinstance(r, tuple): s.ai_note = f'{r[1]}.'; return
-            s.ai_models = r; s.ai_note = f'It works. {len(r)} models to choose from.' if s.ai_model in r else f'It answers, but has no model called {s.ai_model}. Choose one from the list.'
+            s.ai_models = r; s.ai_note = f'It answers. {len(r)} models to choose from.' if s.ai_model in r else f'It answers, but has no model called {s.ai_model}. Choose one from the list.' if s.ai_model else 'It answers. Now choose a model from the list.'
         s.background(s.agent.models, done)
 
     @mainthread

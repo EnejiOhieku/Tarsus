@@ -15,6 +15,7 @@ SPEED, SPIN = .10, .7               # m/s, rad/s
 CLOSE = .45                         # m from the middle of the robot: how near it goes to a thing. The robot itself stops 30 cm before anything
 KEEP = 1.4                          # m it keeps from a person it follows. Nearer, its low camera sees only legs, and does not know them as a person
 LEGS = 6.                           # s it goes on by depth alone after the camera lost them
+BLUR = .3                           # rad/s: turning faster, picture and heading are not of the same moment, and the map would smear
 SILENCE = 1.0                       # s without a sense, then it stops
 SURE = 3                            # times seen before a thing counts
 TASKS = {'go': 'go to a place', 'move': 'walk or turn a little', 'explore': 'look at everything it can reach', 'find': 'find a thing and walk up to it', 'follow': 'follow a person', 'home': 'come back to the start', 'around': 'turn around once and look'}
@@ -43,12 +44,14 @@ class Guide:
         with s.lock:
             now = s.heard['imu'] = time.monotonic()
             if now - s.heard['status'] > SILENCE: s.track.v = (0., 0., 0.)
-            s.track.gyro(now, m.angular_velocity.z)
+            q = getattr(m, 'orientation', None); s.track.gyro(now, m.angular_velocity.z, q and math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z)))
     def depth(s, cols, rows, raw):
         with s.lock:
             m = s.m; s.heard['depth'] = time.monotonic()
             if not m or not s.up or m.emote or len(raw) != rows * cols: return             # sitting, its legs are in front of the lens
-            s.cloud = places.points(rows, cols, raw, s.unit, m.roll, m.pitch, m.height); s.map.see(s.cloud, s.track.pose)
+            s.cloud = places.points(rows, cols, raw, s.unit, m.roll, m.pitch, m.height)
+            if abs(m.wz) > BLUR: s.map.glance(s.cloud)
+            else: s.map.see(s.cloud, s.track.pose)
     def picture(s, jpeg):
         with s.lock: s.jpeg = (jpeg, s.pose, s.m and (s.m.roll, s.m.pitch, s.m.height), s.cloud if s.fresh('depth') else None)
         s.newer.set()
@@ -78,10 +81,10 @@ class Guide:
         if near: t = min(near, key=lambda t: math.hypot(t['x'] - x, t['y'] - y)); k = max(.2, 1 / (t['n'] + 1)); t.update(x=t['x'] + k * (x - t['x']), y=t['y'] + k * (y - t['y']), n=t['n'] + 1, sure=max(sure, t['sure']), when=time.monotonic())
         else: s.things.append(dict(name=name, x=x, y=y, n=1, sure=sure, when=time.monotonic())); s.things = sorted(s.things, key=lambda t: t['when'])[-60:]
 
-    def known(s):
-        """things seen often enough to count, nearest first: name, x, y"""
+    def known(s, name=None):
+        """things seen often enough to count, nearest first: name, x, y. With a name, also where it was more often taken for something else"""
         with s.lock:
-            all_ = [t for t in s.things if t['n'] >= SURE]; same = lambda t, o: o is not t and math.hypot(t['x'] - o['x'], t['y'] - o['y']) < .20 and (o['n'], id(o)) > (t['n'], id(t))        # one thing with two names: the one seen more often
+            all_ = [t for t in s.things if t['n'] >= SURE and name in (None, t['name'])]; same = lambda t, o: o is not t and math.hypot(t['x'] - o['x'], t['y'] - o['y']) < .20 and (o['n'], id(o)) > (t['n'], id(t))        # one thing with two names: the one seen more often
             return sorted((t for t in all_ if not any(same(t, o) for o in all_)), key=lambda t: math.hypot(t['x'] - s.pose[0], t['y'] - s.pose[1]))
 
     def floor_at(s, u, v):
@@ -244,7 +247,7 @@ class Guide:
         if not name: raise Failed(f'It does not know what a {thing} looks like')
         yield 0., 0., 0.
         if s.blind: raise Failed('Recognising things does not work on this device: ' + s.blind[:80])
-        found = lambda: next((t for t in s.known() if t['name'] == name), None); glimpse = lambda: next((t for t in s.now_seen if t['name'] == name), None); seen = lambda: found() or glimpse()
+        found = lambda: next(iter(s.known(name)), None); glimpse = lambda: next((t for t in s.now_seen if t['name'] == name), None); seen = lambda: found() or glimpse()
         for _ in range(8):
             if not found():
                 late = yield from s._search(seen)

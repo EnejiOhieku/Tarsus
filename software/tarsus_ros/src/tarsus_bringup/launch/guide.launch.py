@@ -22,7 +22,7 @@ def generate_launch_description():
         DeclareLaunchArgument('router', default_value='true', description='Start a Zenoh router here'),
         DeclareLaunchArgument('rviz', default_value='true', description='Open RViz'),
         DeclareLaunchArgument('network', default_value='false', description='Let the trained network do the walking'),
-        DeclareLaunchArgument('model', default_value='deepseek-v4.1-flash', description='The language model of the assistant'),
+        DeclareLaunchArgument('model', default_value='deepseek-v4.1-flash:free', description='The language model of the assistant'),
         DeclareLaunchArgument('address', default_value='https://tokenharbor.ai/v1', description='Its service'),
         DeclareLaunchArgument('pictures', default_value='true', description='Send camera pictures to that service'),
         SetEnvironmentVariable('RMW_IMPLEMENTATION', 'rmw_zenoh_cpp'),

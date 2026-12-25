@@ -68,7 +68,7 @@ The phone or computer sees, maps, plans and steers, without internet or ROS. The
 
 **Stop**, a stick or key, or leaving the app ends all of it.
 
-- **Position** comes from the commanded speed and the gyro, corrected by matching depth with the map. In the simulated room it was off by 1.4 cm on average. Real feet slip, so expect worse.
+- **Position** comes from the commanded speed and the gyro, corrected by matching depth with the map. In two simulated walks of a minute it was at most 9 cm off. Real feet slip, so expect worse.
 - **It does not walk onto floor it has not seen**, and treats a drop as a wall. Real depth sensors miss dark, shiny and glass surfaces, so do not let it roam near stairs.
 - **It sees only forward, and up to 2 m.** Something that comes from the side or behind is not noticed.
 - **Recognition makes mistakes.** It was trained on photos, taken higher than 10 cm above the floor. In the simulator only the ball and the figure of a person are recognised well; other things often get a wrong name.
@@ -77,13 +77,16 @@ The phone or computer sees, maps, plans and steers, without internet or ROS. The
 
 A language model on the internet chooses between the abilities above, plus looking, turning, waiting and emotes. It never steers the legs, and has no tool to switch servos on or change settings. It can keep facts and routines you teach it: *"Patrol means: explore, then come back and wave. Remember that."* They are saved on the device.
 
-1. On the **AI** page, enter your key and press **Save and test**. It is set up for [Token Harbor](https://tokenharbor.ai) with a DeepSeek model. Any service with an OpenAI-style API works: change the address and the model.
+1. On the **AI** page, choose your provider, enter your key and press **Save and test**, then choose a model from the list. [Token Harbor](https://tokenharbor.ai) comes with a free DeepSeek model that reads pictures.
+    - Others with an OpenAI-style API: DeepSeek, OpenRouter, OpenAI, Google Gemini, Groq and Mistral are in the list. For any other, type a name, press **Add** and enter its address.
+    - A server in your own network works too, for example Ollama at `http://192.168.1.5:11434/v1`. It needs no key.
+    - Each provider keeps its own key and model.
 2. On the **Go** page, type what you want.
 
 > [!IMPORTANT]
-> Requests cost money at that service. It receives your words, what the robot recognised, and camera pictures unless you switch them off. The key is stored unencrypted in the app's own folder, and is sent only to the address you set.
+> Most models cost money. The provider receives your words, what the robot recognised, and camera pictures unless you switch them off. Keys are stored unencrypted in the app's own folder, and each is sent only to its provider's address.
 
-Tested in simulation with a pretend service. It has not talked to the real one yet, and the address and model name come from Token Harbor's public pages. If the model name is wrong, **Save and test** says so and offers a list.
+Tested with Token Harbor's free DeepSeek models and the simulated robot: it described the parlour from a picture, found the ball, waved and came back, and learned and repeated a routine. The other providers in the list have not been tried.
 
 ## Build for Android
 

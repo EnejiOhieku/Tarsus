@@ -7,10 +7,13 @@ It speaks the OpenAI-style API that Token Harbor, DeepSeek and most others offer
 
 To give it another ability, add a function with @tool. It can not switch servos on, change settings, or run programs, and should not.
 """
-import base64, json, math, os, pathlib, re, ssl, threading, time, urllib.error, urllib.request
+import base64, ipaddress, json, math, os, pathlib, re, ssl, threading, time, urllib.error, urllib.request
 import sight
 
-ADDRESS, MODEL = 'https://tokenharbor.ai/v1', 'deepseek-v4.1-flash'
+ADDRESS, MODEL = 'https://tokenharbor.ai/v1', 'deepseek-v4.1-flash:free'
+# services with this kind of API: address, and a model that fits if one is known. The app can add more
+PROVIDERS = {'Token Harbor': (ADDRESS, MODEL), 'DeepSeek': ('https://api.deepseek.com/v1', ''), 'OpenRouter': ('https://openrouter.ai/api/v1', ''), 'OpenAI': ('https://api.openai.com/v1', ''), 'Google Gemini': ('https://generativelanguage.googleapis.com/v1beta/openai', ''),
+             'Groq': ('https://api.groq.com/openai/v1', ''), 'Mistral': ('https://api.mistral.ai/v1', '')}
 STEPS = 25                      # tool rounds for one request
 KEEP = 12                       # earlier requests and answers it still knows
 TOOLS = {}
@@ -80,6 +83,13 @@ def learn_routine(a, name, steps):
     m['routines'][name[:40]] = steps[:1500]; a.save(m); return 'Saved'
 
 
+def at_home(address):
+    """a server on this device or in the same network, such as Ollama on a laptop: it may do without https and without a key"""
+    m = re.match(r'http://(localhost|[\d.]+)(?=[:/]|$)', address)
+    try: return bool(m) and (m[1] == 'localhost' or ipaddress.ip_address(m[1]).is_private)
+    except ValueError: return False
+
+
 class Agent:
     def __init__(s, guide, folder, key='', address=ADDRESS, model=MODEL, pictures=True, emote=None, told=None):
         """emote(name) -> (done, reason). told(text) hears each step as it happens"""
@@ -103,18 +113,19 @@ class Agent:
     # the internet
     def call(s, path, body=None, timeout=90):
         key, address = s.key.strip(), s.address.strip().rstrip('/')
-        if not key: raise Trouble('It needs a key first. Enter yours in the assistant settings')
-        if not re.match(r'https://|http://(127\.0\.0\.1|localhost)[:/]', address): raise Trouble('The address must start with https://')
+        if not address: raise Trouble('Enter the address of this provider first')
+        if not address.startswith('https://') and not at_home(address): raise Trouble('The address must start with https://, or be a computer in your own network')
+        if not key and not at_home(address): raise Trouble('It needs a key first. Enter yours in the assistant settings')
         if not key.isascii() or any(c.isspace() for c in key): raise Trouble('This does not look like a key: it has spaces or unusual letters in it')
         try: import certifi; safe = ssl.create_default_context(cafile=certifi.where())              # Android's Python does not know the phone's certificates
         except ImportError: safe = ssl.create_default_context()
-        q = urllib.request.Request(address + path, None if body is None else json.dumps(body).encode(), {'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json', 'User-Agent': 'tarsus-lair'})
+        q = urllib.request.Request(address + path, None if body is None else json.dumps(body).encode(), {**({'Authorization': 'Bearer ' + key} if key else {}), 'Content-Type': 'application/json', 'User-Agent': 'tarsus-lair'})
         opener = urllib.request.build_opener(_Stay, urllib.request.HTTPSHandler(context=safe))
         for again in (2, 6, 0):
             try:
                 with opener.open(q, timeout=timeout) as r: return json.loads(r.read(20_000_000))
             except urllib.error.HTTPError as e:
-                text = e.read(2000).decode('utf-8', 'replace'); why = _reason(text).replace(key, '...')
+                text = e.read(2000).decode('utf-8', 'replace'); why = _reason(text); why = why.replace(key, '...') if key else why
                 if e.code in (429, 500, 502, 503, 504) and again and not s.stopping.wait(again): continue
                 raise Refused(e.code, {401: 'The service does not accept this key', 402: 'There is no credit left on this account', 403: 'This key may not do that', 404: 'There is no such model or address', 429: 'The service is busy, or the limit of this key is reached'}.get(e.code, f'The service refused ({e.code})') + (f': {why}' if why else ''))
             except ValueError: raise Trouble('The service sent something this app does not understand. Is the address right?')
@@ -129,6 +140,7 @@ class Agent:
         except (KeyError, TypeError): raise Trouble('The service sent no list of models')
 
     def _reply(s, messages):
+        if not s.model.strip(): raise Trouble('Choose a model first, on the AI page')
         body = dict(model=s.model.strip(), messages=messages, tools=[t for _, t, _ in TOOLS.values()])
         try: r = s.call('/chat/completions', body)
         except Refused as e:

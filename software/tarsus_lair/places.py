@@ -38,15 +38,16 @@ def points(rows, cols, raw, unit_mm, roll, pitch, height):
 
 class Track:
     """x, y, yaw from the speeds the robot reports and the gyro. Its drift is learned while the robot stands still"""
-    def __init__(s): s.x = s.y = s.yaw = s.bias = s.still = 0.; s.v = (0., 0., 0.); s.last = None
-    def gyro(s, t, z):
-        dt = t - s.last if s.last is not None else 0; s.last = t
+    def __init__(s): s.x = s.y = s.yaw = s.bias = s.still = 0.; s.v = (0., 0., 0.); s.last = s.told = None
+    def gyro(s, t, z, heading=None):
+        """heading is the robot's own sum of its gyro. It is better than one made here from messages that come late or not at all"""
+        dt = t - s.last if s.last is not None else 0; s.last = t; turned = wrap(heading - s.told) if None not in (heading, s.told) else None; s.told = heading
         if not 0 < dt < .5: return              # lost messages: no guess
         if s.v == (0, 0, 0):
             s.still += dt
             if s.still > 1 and abs(z) < .1: s.bias += (z - s.bias) * min(1, dt / 3)
             return
-        s.still = 0.; w = z - s.bias; m = s.yaw + w * dt / 2; vx, vy, _ = s.v
+        s.still = 0.; w = (z if turned is None else turned / dt) - s.bias; m = s.yaw + w * dt / 2; vx, vy, _ = s.v
         s.x += (vx * math.cos(m) - vy * math.sin(m)) * dt; s.y += (vx * math.sin(m) + vy * math.cos(m)) * dt; s.yaw = wrap(s.yaw + w * dt)
     @property
     def pose(s): return s.x, s.y, s.yaw
@@ -83,6 +84,8 @@ class Map:
         for k in np.unique(i[low]):             # the danger is the edge, where the floor ends, not the lower floor behind it
             if (low & (i == k)).sum() > 1: edge = r[flat & (i == k) & (r < r[low & (i == k)].min())]; near[k] = np.fmin(near[k], edge.max() if len(edge) else .15)
         return near, np.where(np.isfinite(near), near - CELL, far)
+
+    def glance(s, p): s.ranges, s.clear = s.rays(p)          # what is ahead now, without drawing it
 
     def see(s, p, track):
         """one depth picture, taken at Track's pose"""
