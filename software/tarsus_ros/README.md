@@ -8,6 +8,7 @@ ROS 2 workspace for Tarsus.
 | `tarsus_msgs` | Working | `BodyCommand`, `FootLoads`, `RobotStatus`, `Emote` |
 | `tarsus_depth` | Working | Raw depth to metres and a point cloud |
 | `tarsus_slam` | Works in simulation | Odometry, a level scan from the depth image, and settings for slam_toolbox |
+| `tarsus_walk` | Works in simulation | A trained network that picks speed, posture and gait for the ground ahead |
 | `tarsus_bringup` | Working | Launch files with router, model, depth, RViz and mapping; `teleop` for the keyboard |
 
 All of it was tested with the [simulated robot](../tarsus_sim/README.md#the-simulated-robot), never with the real one.
@@ -66,6 +67,21 @@ No robot? `python3 ../tarsus_sim/robot.py --world room` has walls and boxes to m
 - SLAM only watches. It never moves the robot.
 
 **Tested in simulation only:** in five drives around a 2.6 × 2.8 m room, every wall cell in the map was within 8 cm of a real wall, and SLAM's position was at most about 6 cm off. The simulated feet hardly slip and the sensor noise is assumed, so expect worse from the real robot.
+
+## Walk on rough ground
+
+```bash
+ros2 launch tarsus_bringup tarsus.launch.py walk:=true
+ros2 run tarsus_bringup teleop --ros-args -r cmd_vel:=walk/cmd_vel     # second terminal: stand up, then drive
+```
+
+No robot? `python3 ../tarsus_sim/robot.py --world steps` has ground to try it on.
+
+You send the speed you want to `/walk/cmd_vel` instead of `/cmd_vel`. A network looks at the point cloud, the IMU and the foot loads, and sends `/tarsus/body_command` with the speed, height, tilt and gait it thinks best. It also holds the heading.
+
+- When you stop sending, so does it, and the robot stops by itself as usual. The robot's own limits and its obstacle stop stay on.
+- It works for ROS control. While Lair is in control, Lair drives the robot directly and the network has no say.
+- **Tested in simulation only.** How it was trained, and how well it does: [tarsus_rl](../tarsus_rl/README.md).
 
 ## Control it from your own code
 

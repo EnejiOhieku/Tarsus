@@ -74,6 +74,7 @@ export RMW_IMPLEMENTATION=rmw_zenoh_cpp                # in every terminal that 
 ros2 launch tarsus_bringup tarsus.launch.py            # router, model, depth, RViz
 ros2 launch tarsus_bringup slam.launch.py              # the same, and maps the room while you drive
 ros2 run tarsus_bringup teleop                         # drive
+ros2 launch tarsus_bringup tarsus.launch.py walk:=true # instead of the first: a network helps over rough ground, see tarsus_ros/README.md
 ```
 
 The messages must match the robot's exactly, so use ROS 2 **Lyrical**. Other releases may give some standard messages another type hash.
