@@ -4,8 +4,8 @@ package.name = tarsuslair
 package.domain = com.enejiohieku.tarsus
 source.dir = .
 source.include_exts = py,png,kv,ttf,txt,npz,onnx
-source.exclude_dirs = tests, tests_ros, p4a_recipes, bin
-version = 0.9.1
+source.exclude_dirs = tests, tests_ros, p4a_recipes, bin, java
+version = 0.9.2
 requirements = python3,kivy==2.3.1,pyjnius,eclipse-zenoh,numpy,openssl,certifi,kivymd==2.0.0,materialyoucolor,materialshapes,asynckivy==0.6.4,asyncgui==0.6.3
 icon.filename = %(source.dir)s/icon.png
 android.presplash_lottie = %(source.dir)s/splash.json
@@ -13,6 +13,7 @@ android.presplash_color = #212B31
 orientation = landscape
 fullscreen = 1
 
+android.add_src = java
 services = Router:router_service.py:foreground
 android.permissions = INTERNET, ACCESS_NETWORK_STATE, ACCESS_WIFI_STATE, CHANGE_WIFI_MULTICAST_STATE, WAKE_LOCK, FOREGROUND_SERVICE, POST_NOTIFICATIONS
 android.minapi = 26

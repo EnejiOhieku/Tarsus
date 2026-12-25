@@ -147,6 +147,15 @@ def test_switch_linking_off_and_on(w):
     a.use_router(w.at, True); h.go(until=lambda: a.connected and a.links == '127.0.0.1'); h.tap(h.find('Drive'))
 
 
+def test_record_on_the_drive_page(w, tmp_path):
+    a, h = w.app, w.h; a.page = 'drive'; old, a.camera_.folder = a.camera_.folder, tmp_path; h.go(until=lambda: a.video)
+    shot = lambda icon: next(b for b in a.view.walk() if getattr(b, 'icon', '') == icon and 0 < b.to_window(*b.center)[0] < Window.width)
+    try:
+        h.tap(shot('camera')); h.go(until=lambda: 'Photo saved' in a.message); h.shot('9_record'); h.tap(shot('video')); h.go(until=lambda: a.filming == '0:01'); h.shot('9_recording')
+        h.tap(shot('stop')); h.go(until=lambda: 'Video saved' in a.message); assert {x.suffix for x in tmp_path.iterdir()} in ({'.jpg', '.mp4'}, {'.jpg', '.avi'})
+    finally: a.end_film(); a.camera_.folder = old
+
+
 def test_robot_disappears(w):
     a, h = w.app, w.h; w.net.stop.set(); h.go(until=lambda: not a.connected); h.go(.2); assert a.headline == 'No robot' and a.video is None and not a.action; h.shot('8_lost')
 
@@ -211,10 +220,25 @@ def test_missing_motion_sensor_is_mentioned_only_if_asked_for(w, monkeypatch):
     finally: a.can_tilt = a.tilting = False; a.message = ''; a.page = 'drive'
 
 
-def test_record_on_the_drive_page(w, tmp_path):
-    a, h = w.app, w.h; a.page = 'drive'; old, a.camera_.folder = a.camera_.folder, tmp_path; h.go(until=lambda: a.video)
-    shot = lambda icon: next(b for b in a.view.walk() if getattr(b, 'icon', '') == icon and 0 < b.to_window(*b.center)[0] < Window.width)
+def test_back_does_not_close_the_app_by_accident(w):
+    a, h = w.app, w.h; back = lambda: (Window.dispatch('on_keyboard', 27, 0, None, []), h.go(.3)); gone = []; Window.bind(on_request_close=lambda *_, **k: gone.append(1) or True)
     try:
-        h.tap(shot('camera')); h.go(until=lambda: 'Photo saved' in a.message); h.shot('9_record'); h.tap(shot('video')); h.go(until=lambda: a.filming == '0:01'); h.shot('9_recording')
-        h.tap(shot('stop')); h.go(until=lambda: 'Video saved' in a.message); assert {x.suffix for x in tmp_path.iterdir()} in ({'.jpg', '.mp4'}, {'.jpg', '.avi'})
-    finally: a.end_film(); a.camera_.folder = old
+        a.page = 'assistant'; h.go(.3); a.view.ids.key.focus = True; h.go(.1); back(); assert not a.view.ids.key.focus and a.page == 'assistant'
+        a.view.ids.provider.dispatch('on_release'); h.go(.5); assert len(Window.children) == 2; back(); h.go(.5); assert len(Window.children) == 1 and a.page == 'assistant'
+        back(); assert a.page == 'drive' and not gone; back(); assert 'once more' in a.message and not gone; back(); assert gone         # leaving takes two in a row
+    finally: a.page = 'drive'; a.backed = -9.
+
+
+def test_an_error_does_not_close_the_app(w):
+    from kivy.clock import Clock
+    a, h = w.app, w.h; a.store['assistant']['providers'].setdefault('Token Harbor', {})['key'] = 'secret-key-1'
+    try:
+        a.trouble.times = []; Clock.schedule_once(lambda _: {}['secret-key-1']); h.go(.5); assert 'KeyError' in a.report and 'secret-key-1' not in a.report and 'went wrong' in a.message and 'KeyError' in a.trouble.file.read_text()
+        a.open('connection'); h.go(.4); h.shot('9_report'); h.tap(h.find('Delete it')); assert not a.report and not a.trouble.file.exists(); h.go(.2); assert overlaps(a, 'connection') == []
+        time.sleep(5.5); h.go(.2); assert 'The screen froze here' in a.trouble.text and 'time.sleep(5.5)' in a.trouble.text
+        a.trouble.times = []; e = ValueError('x'); assert all(a.trouble.error(e) for _ in range(19)) and not a.trouble.error(e)              # endless errors do end it
+    finally: a.store['assistant']['providers']['Token Harbor'].pop('key', None); a.clear_report(); a.trouble.times = []; a.page = 'drive'; a.message = ''
+
+
+def test_version_is_the_same_everywhere():
+    import main; spec = (pathlib.Path(main.__file__).parent / 'buildozer.spec').read_text(); assert f'\nversion = {main.VERSION}\n' in spec
