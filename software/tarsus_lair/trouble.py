@@ -9,7 +9,7 @@ MOST, FROZEN = 12000, 4.0           # characters kept; s without a new picture
 class Trouble:
     """error(e) and beat() are called by the app; text is the report, or ''"""
     def __init__(s, folder, about=''):
-        s.file, s.about, s.lock, s.last, s.main, s.asleep, s.frozen = folder / 'trouble.txt', about, threading.Lock(), time.monotonic(), threading.get_ident(), False, False; s.times = []
+        s.file, s.about, s.lock, s.last, s.main, s.asleep, s.frozen = folder / 'trouble.txt', about, threading.Lock(), time.monotonic(), threading.get_ident(), True, False; s.times = []
         try: s.text = s.file.read_text(errors='replace')
         except OSError: s.text = ''
         threading.Thread(target=s._watch, daemon=True).start()
@@ -29,6 +29,7 @@ class Trouble:
         if len(s.times) in (1, 20): s.add(f'Error: {type(e).__name__}', ''.join(traceback.format_exception(type(e), e, e.__traceback__)), secrets)
         return len(s.times) < 20
 
+    # it counts from the first beat on: starting may take longer
     def beat(s): s.last, s.frozen, s.asleep = time.monotonic(), False, False
     def sleep(s): s.asleep = True
     def _watch(s):

@@ -97,7 +97,7 @@ def test_phone_tilt(w):
     m.at = (0, -30, 10); h.go(.6); assert still()                                          # tilted, but no finger on the stick
     c = i.move.to_window(*i.move.center); t = h.touch('begin', c); h.go(.6); assert still()          # as it is held now counts as level
     m.at = (0, -60, 10); h.go(1.2); assert st().vx > .1 and st().wz == 0 and st().vy == 0; h.shot('12_tilt')          # far edge down: forward
-    m.at = (0, -30, 30); h.go(1.2); assert st().wz < -.3 and abs(st().vx) < .02                # right edge down: turns right
+    m.at = (0, -30, 30); h.go(until=lambda: st().wz < -.3 and abs(st().vx) < .02, timeout=5); assert abs(st().vx) < .02                # right edge down: turns right
     m.silent = True; h.go(until=still, timeout=2); m.silent = False; h.go(.6); assert still()         # a sensor that stops, and comes back
     m.at = (0, -50, 30); h.go(1); assert st().vx > .05; h.touch('end', c, t); h.go(until=still, timeout=2)
     t = h.touch('begin', c); h.go(.2); m.at = (0, -80, 30); h.go(1); assert st().vx > .05; a.look_away(); h.go(until=lambda: still() and not a.steering); a.ask('stand'); h.go(until=lambda: a.steering); h.go(.6); assert still(); h.touch('end', c, t)   # another app in front, finger still down

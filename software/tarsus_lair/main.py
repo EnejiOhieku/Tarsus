@@ -33,7 +33,7 @@ from pilot import BOOL, DOUBLE, DOUBLES, EMOTES, FAULTS, GAITS, INT, NAN, ROS, S
 from rosz import PORT, ZenohLink, own_router
 
 HERE = pathlib.Path(__file__).resolve().parent
-VERSION = '0.9.2'           # the same as in buildozer.spec
+VERSION = '0.9.3'           # the same as in buildozer.spec
 LabelBase.register('B612', str(HERE / 'fonts/B612-Regular.ttf'), fn_bold=str(HERE / 'fonts/B612-Bold.ttf'))
 HIPS = ((32, 53, 60), (55.5, 0, 0), (32, -53, -60), (-32, 53, 120), (-55.5, 0, 180), (-32, -53, -120))      # mm, degrees; rf rm rr lf lm lr
 BODY = (32, 66, 60, 0, 32, -66, -32, -66, -60, 0, -32, 66)
