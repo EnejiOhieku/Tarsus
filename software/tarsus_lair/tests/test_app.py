@@ -107,6 +107,20 @@ def test_phone_tilt(w):
     h.tap(h.find('Level')); a.page = 'drive'; h.go(1); assert not m.on and not a.at_limit and abs(a.pitch) < 1.5; h.tap(h.find('Sit down')); h.go(until=lambda: a.headline == 'Seated'); h.tap(h.find('Switch servos off')); h.go(until=lambda: a.headline == 'Servos off'); a.can_tilt = False; a.motion = None
 
 
+def test_network_page(w, monkeypatch, tmp_path):
+    import network
+    a, h = w.app, w.h; good = network.BUILT_IN.read_bytes(); h.tap(h.find('AI')); assert a.net_from == 'Came with the app' and '227-192-96-11' in a.net_about and not a.smart; h.tap(h.find('Off')); h.go(until=lambda: a.smart); assert a.smart and not a.pilot.smart          # on, but the robot does not stand yet
+    h.go(until=lambda: a.auto.heard['feet'] > 0); monkeypatch.setattr(network, 'fetch', lambda text: good if not text else b'nonsense'); h.tap(h.find('Get the newest')); h.go(until=lambda: 'already' in a.net_note); assert 'already' in a.net_note and a.net_from.startswith('Downloaded') and a.weights_file().read_bytes() == good
+    a.view.ids.weights.text = 'https://example.com/x.npz'; h.go(.1); h.tap(h.find('Load')); h.go(until=lambda: 'changed' in a.net_note); assert 'not a weights file' in a.net_note and 'has not changed' in a.net_note and a.weights_file().read_bytes() == good
+    a.auto = None; a.load_weights(); assert a.net_from.startswith('Downloaded')           # as after a restart
+    a.weights_file().write_bytes(b'broken'); a.load_weights(); assert a.net_from == 'Came with the app'; h.tap(h.find('Use the built-in')); h.go(.4); assert a.weights_file().read_bytes() == good
+    h.tap(h.find('Switch servos on') if a.page == 'drive' else h.find('Drive')); h.tap(h.find('Switch servos on')); h.go(until=lambda: a.headline == 'Seated'); h.tap(h.find('Stand up')); h.go(until=lambda: a.steering); h.go(until=lambda: a.pilot.chose)
+    a._key_down(None, 115, 0, 's', []); h.go(3); assert a.pilot.status.vx < -.05 and a.pilot.status.height > .07 and a.net_doing.startswith(('Tripod', 'Ripple', 'Wave')); h.shot('15_ai_drive'); a.page = 'network'; h.go(.2); h.shot('16_ai'); a._key_up(None, 115)
+    a.page = 'posture'; a.view.ids.height.value = 60; h.go(until=lambda: abs(a.pilot.status.height - .06) < .003 and a.pilot.chose is None, timeout=5); a.view.ids.height.value = 66          # the sliders work as usual there
+    h.tap(h.find('Drive')); h.go(until=lambda: a.pilot.chose); h.tap(h.find('Stop')); h.go(1); assert not a.steering and a.pilot.chose is None; h.tap(h.find('Continue')); h.go(until=lambda: a.steering); h.tap(h.find('AI walking is on')); h.go(until=lambda: not a.smart); h.go(.3); assert a.pilot.chose is None
+    h.tap(h.find('Sit down')); h.go(until=lambda: a.headline == 'Seated'); h.tap(h.find('Switch servos off')); h.go(until=lambda: a.headline == 'Servos off')
+
+
 def test_emotes_page(w):
     a, h = w.app, w.h; h.tap(h.find('Emotes')); h.shot('9_emotes_off'); assert h.find('Hula').disabled
     h.tap(h.find('Drive')); h.tap(h.find('Switch servos on')); h.go(until=lambda: a.headline == 'Seated'); h.tap(h.find('Stand up')); h.go(until=lambda: a.steering); h.tap(h.find('Emotes'))
@@ -162,7 +176,7 @@ def test_everything_fits_on_a_phone(w):
     a.where = 'Could not start the connection. Press Connect on the Connection page to try again.'; a.say(brief('JVM exception occurred: ' + 'java.lang.ClassNotFoundException: no such class on path ' * 6 + '\nmore')); bad = []
     a.can_tilt, a.motion, a.tilting = True, Phone(), True; a.view.ids.reach.text = 'This is as far as the legs reach. Another body height may allow more.'
     a.camera = [40, 0]      # the hole beside the screen, as on that phone
-    for page in ('drive', 'posture', 'emotes', 'tarsus', 'tarsus_vision', 'connection'): a.page = page; h.go(.3); h.shot('phone_' + page); bad += overlaps(a, page)
+    for page in ('drive', 'posture', 'network', 'emotes', 'tarsus', 'tarsus_vision', 'connection'): a.page = page; h.go(.3); h.shot('phone_' + page); bad += overlaps(a, page)
     a.page = 'drive'; a.say('The robot must stand before it can do that.'); h.go(.3); h.shot('phone_message'); toast = a.view.ids.toast; assert toast.opacity == 1 and toast.is_shortened is False and toast.texture_size[0] <= toast.width and toast.top <= a.view.ids.stop.y; s = a.view.ids.move; assert toast.y > s.to_window(*s.pos)[1] + s.height
     stop = a.view.ids.stop; x, y = stop.to_window(*stop.pos); assert x >= 0 and x + stop.width <= Window.width and stop.width >= 120 and stop.height >= 44
     a.page = 'drive'; h.go(.2); assert min(a.view.ids.move.size) >= 100 and a.view.ids.move.to_window(*a.view.ids.move.pos)[0] >= 40; a.camera = [0, 0]; a.tilting = a.can_tilt = False; a.motion = None; Window.size = old; h.go(.3); assert not bad, bad

@@ -4,13 +4,14 @@
     ros2 launch tarsus_bringup tarsus.launch.py     a router, RViz and more; or start Lair, which can be the router
     python3 robot.py                            boxes to walk up to; --world flat, --world room, --slope 5, or rough ground:
                                                 hills, rough, stones, steps, slope, ditches, rubble (--level, --seed)
+    python3 robot.py --world parlour --view     places: pipeline, pipe, construction, parlour, warehouse, garden
     python3 robot.py --view                     with a window
     python3 robot.py --volts 6.9                as if the battery were nearly empty
 
 It appears as the ROS 2 nodes /tarsus and /tarsus_vision, and runs the firmware's own C code. Everything it reports is simulated.
 """
 import argparse, pathlib, sys, threading, time, traceback
-from core import C, Eyes, HERE, SimRobot, ffi
+from core import C, Eyes, HERE, SimRobot, ffi, worlds
 sys.path.insert(0, str(HERE.parent / 'tarsus_lair'))
 from rosz import Node, ZenohLink, find_router
 
@@ -102,7 +103,7 @@ def run(sim, net, seconds=None, view=False):
     window = None
     if view:
         import mujoco.viewer
-        window = mujoco.viewer.launch_passive(sim.m, sim.d, show_left_ui=False, show_right_ui=False); window.cam.lookat[:], window.cam.distance, window.cam.azimuth, window.cam.elevation = [0, .3, .04], 1.2, 215, -28
+        window = mujoco.viewer.launch_passive(sim.m, sim.d, show_left_ui=False, show_right_ui=False); window.cam.type = mujoco.mjtCamera.mjCAMERA_TRACKING; window.cam.trackbodyid = sim.m.body('base_link').id; window.cam.lookat[:], window.cam.distance, window.cam.azimuth, window.cam.elevation = [0, .3, .04], 1.2, 215, -28
     start = time.monotonic(); base = sim.step_n
     while not net.stop.is_set() and (seconds is None or time.monotonic() - start < seconds) and (window is None or window.is_running()):
         with sim.lock:
@@ -128,11 +129,11 @@ def truth(sim, stop):
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('--router', help='ip:port of the Zenoh router. Default: this computer, else search the network'); p.add_argument('--domain', type=int, default=0, help='ROS_DOMAIN_ID')
-    p.add_argument('--world', default='obstacles', choices=('obstacles', 'flat', 'room', *ROUGH)); p.add_argument('--slope', type=float, default=0, help='degrees, uphill ahead')
+    p.add_argument('--world', default='obstacles', choices=('obstacles', 'flat', 'room', *worlds.NAMES, *ROUGH), help='places: ' + ', '.join(worlds.NAMES) + '. Rough ground: ' + ', '.join(ROUGH)); p.add_argument('--slope', type=float, default=0, help='degrees, uphill ahead')
     p.add_argument('--volts', type=float, help='hold the battery at this voltage'); p.add_argument('--no-video', action='store_true', help='for slow computers'); p.add_argument('--view', action='store_true')
     p.add_argument('--level', type=float, default=.8, help='how rough, 0 to 1.2'); p.add_argument('--seed', type=int, default=1, help='another one gives other rough ground')
     p.add_argument('--truth', action='store_true', help='print where the robot really is, five times a second, to judge odometry and SLAM')
-    a = p.parse_args(); sim = rough(a.world, a.level, a.seed) if a.world in ROUGH else SimRobot(a.world, a.slope); sim.volts_forced = a.volts; router = a.router; net = None
+    a = p.parse_args(); sim = rough(a.world, a.level, a.seed) if a.world in ROUGH else SimRobot(a.world, a.slope, seed=a.seed); sim.volts_forced = a.volts; router = a.router; net = None
     while net is None:
         try: net = Networked(sim, router or '127.0.0.1:7447', a.domain)
         except Exception as e:

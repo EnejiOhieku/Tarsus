@@ -22,7 +22,7 @@ from kivy.uix.textinput import TextInput
 from kivy.uix.widget import Widget
 from kivy.utils import platform
 import android_parts as android
-import splash, tilt
+import network, splash, tilt
 from pilot import BOOL, DOUBLE, DOUBLES, EMOTES, FAULTS, GAITS, INT, NAN, ROS, STRING, Pilot
 from rosz import PORT, ZenohLink, own_router
 
@@ -170,6 +170,7 @@ class Lair(BoxLayout):
 
 class LairApp(App):
     yaw, pitch, roll = NumericProperty(0), NumericProperty(0), NumericProperty(0)      # degrees
+    smart = BooleanProperty(False); net_about, net_from, net_note, net_doing = StringProperty(), StringProperty(), StringProperty(), StringProperty(); net_busy = BooleanProperty(False); net_url = StringProperty()        # the walking network
     at_limit = BooleanProperty(False)       # the robot leans less than asked
     can_tilt = BooleanProperty(platform == 'android'); tilting = BooleanProperty(False)       # the phone's own motion sensor; steering with it
     camera = ListProperty([0, 0])           # pixels left and right that a phone's camera takes
@@ -181,14 +182,14 @@ class LairApp(App):
     page = StringProperty('drive'); steering = BooleanProperty(False); connected = BooleanProperty(False); depth_on = BooleanProperty(True); blocked = BooleanProperty(False); low = BooleanProperty(False); alarm = BooleanProperty(False)
     video, depth = ObjectProperty(None, allownone=True), ObjectProperty(None, allownone=True); joining = BooleanProperty(True); links = StringProperty(); emote = StringProperty(); gait = StringProperty('robot setting'); router_text = StringProperty(); where = StringProperty()
 
-    def __init__(s, router='', port=PORT, **k): super().__init__(**k); s.fixed_router, s.port = router, port; s.jobs = 0; s.seen_jpeg = s.seen_depth = 0; s.keys = set(); s.trying = s.leaving = False; s.said = 0; s.motion = s.grip = None; s.follow_turn = 0.0
+    def __init__(s, router='', port=PORT, **k): super().__init__(**k); s.auto = None; s.fixed_router, s.port = router, port; s.jobs = 0; s.seen_jpeg = s.seen_depth = 0; s.keys = set(); s.trying = s.leaving = False; s.said = 0; s.motion = s.grip = None; s.follow_turn = 0.0
 
     def build(s):
         try: s.store = json.loads(s.file().read_text())
         except (OSError, ValueError): s.store = {}
-        s.router_text = s.fixed_router or s.store.get('router', ''); s.joining = s.store.get('join', True); Builder.load_file(str(HERE / 'screens.kv')); s.fit(); s.view = Lair(); Window.bind(size=s.fit); s.bind(page=s.sense, tilting=s.sense)
+        s.router_text = s.fixed_router or s.store.get('router', ''); s.joining = s.store.get('join', True); Builder.load_file(str(HERE / 'screens.kv')); s.net_url = s.store.get('weights_url', ''); s.load_weights(); s.fit(); s.view = Lair(); Window.bind(size=s.fit); s.bind(page=s.sense, tilting=s.sense)
         for e in ('on_key_down', 'on_key_up'): Window.bind(**{e: getattr(s, e.replace('on_', '_'))})
-        Window.bind(focus=lambda _, on: None if on else s.look_away()); Clock.schedule_interval(s.refresh, 1 / 30); Clock.schedule_interval(s.see_links, 2); s.connect()
+        Window.bind(on_drop_file=lambda _, f, *a: s.fetch_weights(f.decode()) if s.page == 'network' else None); Window.bind(focus=lambda _, on: None if on else s.look_away()); Clock.schedule_interval(s.refresh, 1 / 30); Clock.schedule_interval(s.see_links, 2); s.connect()
         if platform != 'android': Clock.schedule_once(lambda _: Window.add_widget(Splash()))        # a phone has already shown it while Python was loading
         return s.view
 
@@ -249,7 +250,7 @@ class LairApp(App):
             link, where = s.phone_router(partner, join, again); return Pilot(link, domain), where
         def done(r):
             s.trying = False
-            if r[0] and not s.leaving: s.pilot, s.where = r
+            if r[0] and not s.leaving: s.pilot, s.where = r; s.pilot.auto = s.auto
             elif r[0]: r[0].close()
             else: print('router:', r[1]); s.where = 'Could not start the connection. Press Connect on the Connection page to try again.'
         s.background(work, done)
@@ -295,7 +296,7 @@ class LairApp(App):
             if p.joints: robot.joints = p.joints
         s.emote = st.emote if s.connected else ''
         s.at_limit = bool(s.steering and p.mode == 'standing' and st.command_limited)
-        s.follow(p); s.steer(); s.pictures(p)
+        s.follow(p); s.steer(); s.see_network(p); s.pictures(p)
 
     def steer(s):
         if not s.pilot: return
@@ -305,6 +306,63 @@ class LairApp(App):
             if i.move.tilt: turn, left = turn + left, 0          # the phone tilted to the side turns the robot
         else: fwd = left = 0; turn = s.follow_turn if s.steering and s.page == 'posture' else 0
         n = max(1, math.hypot(fwd, left)); l = s.pilot.limits; s.pilot.drive(fwd / n * l['forward'], left / n * l['sideways'], max(-1, min(1, turn)) * l['turn'])
+
+    # the walking network: its weights, and whether it drives
+    def weights_file(s): return s.file().with_name('weights.npz')
+    def load_weights(s):
+        """at the start: the ones used last, else those that came with the app"""
+        s.auto = None
+        for f, name in ((s.weights_file(), s.store.get('weights', 'A file')), (network.BUILT_IN, 'Came with the app')):
+            try: data = f.read_bytes(); s._take(name, data); return
+            except (OSError, ValueError) as e: f.exists() and print('weights:', e)
+    def _take(s, name, data):
+        policy = network.check(data)
+        if s.auto: s.auto.use(policy)
+        else: s.auto = network.Autopilot(policy)
+        s.net_from, s.net_about = name, network.about(policy, data)
+        if s.pilot: s.pilot.auto = s.auto
+
+    def use_weights(s, name, data):
+        """checks them first; the old ones stay if anything is wrong"""
+        old = s.net_about
+        try: s._take(name, data)
+        except ValueError as e: s.net_note = f'{e}. The network in use has not changed.'; return
+        s.net_note = 'These are the ones in use already.' if s.net_about == old else 'In use now. Try it with room around the robot first.'
+        try: s.weights_file().write_bytes(data); s.store['weights'] = name; s.file().write_text(json.dumps(s.store))
+        except OSError as e: s.net_note += f' They could not be saved: {e}'
+
+    def fetch_weights(s, text=''):
+        """from the internet; without an address the newest ones of the project"""
+        path = pathlib.Path(text.strip()).expanduser()
+        if text.strip() and platform != 'android' and path.is_file(): s.use_weights(path.name, path.read_bytes()); return
+        if s.net_busy: return
+        s.net_busy, s.net_note = True, 'Downloading'
+        if text.strip(): s.net_url = s.store['weights_url'] = text.strip()
+        def work(): return network.fetch(text), ''
+        def done(r):
+            s.net_busy = False
+            if r[0]: s.use_weights('Downloaded ' + time.strftime('%d %B %Y') + ('' if text.strip() else ', the newest of the project'), r[0])
+            else: s.net_note = f'{r[1]}.'
+        s.background(work, done)
+
+    def choose_weights(s):
+        def got(name, data):
+            if name is None: s.net_note = 'No file chosen.'
+            else: s.use_weights(name, data)
+        try: android.choose_file(mainthread(got), network.MOST)
+        except Exception as e: print('file:', e); s.net_note = 'The file chooser did not open.'
+
+    def built_in_weights(s): s.use_weights('Came with the app', network.BUILT_IN.read_bytes())
+
+    def use_network(s, on):
+        s.smart = bool(on and s.auto)
+        if s.smart and s.pilot and s.pilot.connected: s.background(s.pilot.learn_scale)
+
+    def see_network(s, p):
+        if not p: s.net_doing = ''; return
+        p.smart = s.smart and s.page in ('drive', 'network') and s.steering; c = p.chose
+        if c: s.net_doing = f"{ {1: 'Tripod', 2: 'Ripple', 3: 'Wave'}.get(c['gait'])}, step {1e3 * c['step_height']:.0f} mm, body {1e3 * c['height']:.0f} mm, {100 * math.hypot(c['vx'], c['vy']):.0f} cm/s" + ('' if time.monotonic() - s.auto.heard['depth'] < 1 else '. No depth: walking by feel')
+        else: s.net_doing = '' if not p.smart else 'Waiting for: ' + ', '.join(s.auto.silent()) if s.auto.silent() else ''
 
     # the phone's motion. It counts only while a finger holds the stick or the button, from how the phone was held at that moment
     def sense(s, *_):

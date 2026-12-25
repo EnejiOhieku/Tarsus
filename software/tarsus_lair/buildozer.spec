@@ -3,10 +3,10 @@ title = Tarsus Lair
 package.name = tarsuslair
 package.domain = com.enejiohieku.tarsus
 source.dir = .
-source.include_exts = py,png,kv,ttf,txt
+source.include_exts = py,png,kv,ttf,txt,npz
 source.exclude_dirs = tests, tests_ros, p4a_recipes, bin
-version = 0.5.0
-requirements = python3,kivy==2.3.1,pyjnius,eclipse-zenoh
+version = 0.6.0
+requirements = python3,kivy==2.3.1,pyjnius,eclipse-zenoh,numpy,openssl,certifi
 icon.filename = %(source.dir)s/icon.png
 android.presplash_lottie = %(source.dir)s/splash.json
 android.presplash_color = #212B31

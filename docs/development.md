@@ -46,9 +46,9 @@ It takes several minutes and stops if DRC finds a violation. If a pin, connector
 | Model or gait | `stand.py` and `walk.py` in `software/tarsus_sim` | `All checks passed` |
 | `tarsus_core` | `pytest software/tarsus_core/tests`, again with `TARSUS_SANITIZE=1` and libasan preloaded, then `pytest software/tarsus_sim/test_core_walk.py -n auto` | All pass |
 | Mapping | `pytest software/tarsus_ros/src/tarsus_slam/test software/tarsus_sim/test_ros_slam.py`, in a sourced workspace | All pass. Drives a simulated room, 90 s |
-| Walking network, `brain.py` | `pytest software/tarsus_ros/src/tarsus_walk/test`, `evaluate.py` in `software/tarsus_rl`, and `software/tarsus_sim/test_ros_walk.py` in a sourced workspace | All pass, and no worse than the table in [its README](../software/tarsus_rl/README.md#results) |
+| Walking network, `brain.py` | Copy `brain.py` and `policy.npz` to `software/tarsus_lair`, then `pytest software/tarsus_ros/src/tarsus_walk/test software/tarsus_lair/tests/test_network.py`, `pytest software/tarsus_rl/test_gpu.py` (needs `torch` and `mujoco-warp`), `evaluate.py` in `software/tarsus_rl`, and `software/tarsus_sim/test_ros_walk.py` in a sourced workspace | All pass, and no worse than the table in [its README](../software/tarsus_rl/README.md#results) |
 | Messages | `pytest software/tarsus_core/tests/ros software/tarsus_lair/tests_ros`, in a sourced workspace | All pass |
-| Simulated robot | `test_ros_robot.py` and `test_ros_tools.py` in `software/tarsus_sim`, in a sourced workspace | All pass |
+| Simulated robot | `test_worlds.py`, and `test_ros_robot.py` and `test_ros_tools.py` in `software/tarsus_sim`, in a sourced workspace | All pass |
 | App | `xvfb-run -a pytest software/tarsus_lair/tests` | All pass |
 | Live control, model or gait | `teleop.py --check` in `software/tarsus_sim` | `All checks passed` |
 | Board | `export_fab.sh` | 0 violations, 0 unconnected, 0 ERC errors |

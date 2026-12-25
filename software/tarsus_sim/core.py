@@ -11,6 +11,7 @@ import mujoco, numpy as np
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / 'tarsus_core'))
 from tarsus_core import C, ffi
+import worlds
 
 LEGS = ('rf', 'rm', 'rr', 'lf', 'lm', 'lr')
 ACCEL_NOISE, ACCEL_BIAS = 0.02, 0.10        # m/s2, ASSUMED
@@ -26,14 +27,15 @@ WALL = 0.15                                 # m, half height
 SIZES = [(320, 240), (640, 480), (800, 600), (1024, 768)]
 
 
-def world(kind='flat', slope=0.0, change=None):
-    """change(spec) may alter the world before it is built. flat; obstacles: four boxes; room: walls to map. slope in degrees, uphill to the front"""
+def world(kind='flat', slope=0.0, change=None, seed=0):
+    """change(spec) may alter the world before it is built. flat; obstacles: four boxes; room: walls to map; and those of worlds.py. slope in degrees, uphill to the front"""
     s = mujoco.MjSpec.from_file(str(HERE / 'tarsus.xml')); a = math.radians(slope) / 2
     s.geom('floor').quat = [math.cos(a), math.sin(a), 0, 0]
     if kind == 'obstacles':
         for p, size, c in BOXES: s.worldbody.add_geom(type=mujoco.mjtGeom.mjGEOM_BOX, pos=p, size=size, rgba=c, group=2)
     elif kind == 'room':
         for i, ((x, y), (a_, b_)) in enumerate(ROOM): s.worldbody.add_geom(type=mujoco.mjtGeom.mjGEOM_BOX, pos=[x, y, WALL], size=[a_, b_, WALL], rgba=[*[(.80, .78, .72), (.55, .66, .72), (.72, .55, .45)][i % 3], 1], group=2)
+    elif kind in worlds.NAMES: worlds.add(s, kind, seed)
     elif kind != 'flat': raise ValueError(kind)
     if change: change(s)
     s.visual.global_.offwidth, s.visual.global_.offheight = SIZES[-1]
@@ -71,7 +73,7 @@ class Eyes:
 
 class SimRobot:
     def __init__(s, kind='flat', slope=0.0, seed=0, change=None):
-        s.m, s.lock, s.rng, s.rng2 = world(kind, slope, change), threading.RLock(), np.random.default_rng(seed), np.random.default_rng(seed + 1)
+        s.m, s.lock, s.rng, s.rng2 = world(kind, slope, change, seed), threading.RLock(), np.random.default_rng(seed), np.random.default_rng(seed + 1)
         s.d = mujoco.MjData(s.m); s.slope = math.radians(slope)
         # the two microcontrollers' settings, and their parameter tables
         s.main, s._b1, s.main_table = ffi.new('struct tc_main_config *'), ffi.new('struct tc_main_config *'), ffi.new('struct tc_param_table *')
@@ -84,7 +86,7 @@ class SimRobot:
         s.accel_bias, s.gyro_bias = s.rng.normal(0, ACCEL_BIAS / 2, 3), s.rng.normal(0, GYRO_BIAS / 2, 3); s.acc_sum, s.gyr_sum = np.zeros(3), np.zeros(3)
         s.kp = s.m.actuator_gainprm[:, 0].copy(); s.fsr = [s.m.sensor(f'fsr_{l}').adr[0] for l in LEGS]; s.acc, s.gyr = s.m.sensor('accel').adr[0], s.m.sensor('gyro').adr[0]
         seated = [0, math.radians(75), math.radians(-45)] * 6; q = [math.cos(s.slope / 2), math.sin(s.slope / 2), 0, 0]
-        s.d.qpos[:7] = [0, -math.sin(s.slope) * .0375, math.cos(s.slope) * .0375, *q]; s.d.qpos[7:] = seated; s.d.ctrl[:] = seated; s._servos(0)
+        s.d.qpos[:7] = [0, -math.sin(s.slope) * .0375, math.cos(s.slope) * .0375, *q]; s.d.qpos[7:25] = seated; s.d.ctrl[:] = seated; s._servos(0)
         mujoco.mj_forward(s.m, s.d); s.belly = [i for i in range(s.m.ngeom) if s.m.body(s.m.geom_bodyid[i]).name == 'base_link']
 
     # time and physics
