@@ -23,7 +23,7 @@ python3 walk.py --gif renders/walk.gif
 It runs the firmware's own C code (`../tarsus_core`) for walking, balance, safety and the obstacle stop.
 
 ```bash
-pip install mujoco numpy pillow cffi eclipse-zenoh     # and gcc
+pip install -r requirements.txt                        # and gcc. Needs MuJoCo 4: version 3 cannot load the model
 ros2 launch tarsus_bringup tarsus.launch.py            # a router and RViz; or start Lair, which is a router too
 python3 robot.py                # with four boxes to walk up to. --world room (walls to map), --world flat, --slope 5
 python3 robot.py --world parlour --view    # a place to play in, see below
