@@ -193,12 +193,12 @@
             on_release: app.guide_to('follow')
         Press:
             text: 'Come back'
-            icon: 'home-outline'
+            icon: 'home-outline' if self.width > dp(108) else ''
             disabled: not app.steering
             on_release: app.guide_to('home')
         Press:
             text: 'New map'
-            icon: 'map-plus'
+            icon: 'map-plus' if self.width > dp(108) else ''
             on_release: app.new_map()
     BoxLayout:
         orientation: 'vertical' if self.height > self.width * .9 else 'horizontal'

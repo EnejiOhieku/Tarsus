@@ -201,7 +201,7 @@ def test_the_keyboard_never_covers_what_is_written(w, height):
     a, h, i = w.app, w.h, w.app.view.ids; old = Window.size; Window.size = PHONE; h.go(.5); bad = []
     try:
         for page, name in (('chat', 'talk_words'), ('guide', 'words'), ('assistant', 'address'), ('assistant', 'key'), ('assistant', 'model'), ('network', 'weights'), ('connection', 'router')):
-            a.open(page); h.go(.3); f = i[name]; f.focus = True; a.keyboard = height; h.go(.4); y = f.to_window(*f.pos)[1]; stop = i.stop.to_window(*i.stop.pos)[1]
+            a.open(page); h.go(.3); f = i[name]; f.focus = True; a.keyboard = height; h.go(.2); at = lambda: f.to_window(*f.pos)[1]; top = lambda: i.stop.to_window(*i.stop.pos)[1]; h.go(until=lambda: at() >= height and at() + f.height <= top() + 1, timeout=2.5); h.go(.3); y, stop = at(), top()
             assert y >= height and y + f.height <= stop + 1 and stop > height and a.typing, (page, name, y, stop); bad += overlaps(a, page); h.shot(f'keyboard_{page}_{name}'); f.focus = False; h.go(.2); assert a.view.height == Window.height and a.view.y == 0 and not a.typing
     finally: a.keyboard = 0; a.page = 'drive'; Window.size = old; h.go(.3)
     assert not bad, bad

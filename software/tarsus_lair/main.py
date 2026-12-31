@@ -260,7 +260,10 @@ class Bubble(FloatLayout):
         if s.kind != 'steps': s.text = s.lines[-1]; return
         n = len(s.lines); s.text = '\n'.join(s.lines if s.all else ([f'{n} steps. Tap to see all'] if n > 4 else []) + s.lines[-3 if n > 4 else -4:])
     def on_touch_up(s, t):
-        if s.kind == 'steps' and s.collide_point(*t.pos) and t.grab_current is None and abs(t.dy) < dp(3) and math.dist(t.pos, t.opos) < dp(8): s.all = not s.all; s.show(); return True
+        if s.kind in ('steps', 'idea') and s.collide_point(*t.pos) and t.grab_current is None and math.dist(t.pos, t.opos) < dp(8):
+            if s.kind == 'idea': MDApp.get_running_app().take(s.text)
+            else: s.all = not s.all; s.show()
+            return True
         return super().on_touch_up(t)
 class ChatPage(BoxLayout): pass
 
@@ -330,6 +333,7 @@ class LairApp(MDApp):
         try: s.log = [tuple(x) for x in json.loads(s.file().with_name('talk.json').read_text())][-120:]
         except (OSError, ValueError, TypeError): s.log = []
         for kind, text in s.log: s._bubble(kind, text)
+        s.welcome()
         s.talked, s.unfinished = bool(s.log), bool(s.agent.left)
 
     def hover(s, _, pos):
@@ -346,11 +350,14 @@ class LairApp(MDApp):
             s.keyboard = android.keyboard_height() if field else 0
             if s.keyboard > 0: s.shown = now
             elif field and field is s.field and s.shown and now - s.shown > .4: field.focus = False          # the person closed it. Now a tap on the field opens it again
+        if field is not s.field: s.settle = now + 3
         s.field = field; s.typing = field is not None and s.keyboard > 0; h = min(s.keyboard, Window.height * .75) if field else 0
         if h != s.lifted:
-            s.lifted = h; s.view.size_hint_y = None if h else 1; s.view.height = Window.height - h; s.view.y = h
-            if field: Clock.schedule_once(lambda _: s.into_view(field), .05)
+            s.lifted = h; s.view.size_hint_y = None if h else 1; s.view.height = Window.height - h; s.view.y = h; s.settle = now + 3
             if s.page == 'chat': Clock.schedule_once(lambda _: setattr(s.view.ids.talk_scroll, 'scroll_y', 0), .1)
+        elif s.typing and now < s.settle:                # a slow phone takes a while to lay the page out again. After that the person may scroll it away
+            y = field.to_window(*field.pos)[1]
+            if y < h or y + field.height > s.view.ids.stop.to_window(*s.view.ids.stop.pos)[1]: s.into_view(field)
     def into_view(s, field):
         p = field.parent
         while p and p is not s.view:
@@ -701,14 +708,18 @@ class LairApp(MDApp):
         box, view = s.view.ids.talk, s.view.ids.talk_scroll; low = view.scroll_y < .02 or box.height <= view.height; newest = box.children[0] if box.children else None; plan = next((b for b in box.children[:40] if b.kind == 'plan'), None); steps = lambda t: [re.sub(r'^\[.\] | \(.*\)$', '', l) for l in t.split('\n')]
         if kind == 'steps' and newest and newest.kind == 'steps': newest.add(text)
         elif kind == 'plan' and plan and steps(plan.lines[-1])[0] == steps(text)[0]: plan.lines = [text]; plan.show()              # one list that is ticked off, not a new one each time
-        else: box.add_widget(Bubble(kind, text))
+        else: [box.remove_widget(b) for b in box.children[:] if b.kind in ('hint', 'idea')]; box.add_widget(Bubble(kind, text))
         while len(box.children) > 90: box.remove_widget(box.children[-1])
         if low or kind == 'you': Clock.schedule_once(lambda _: setattr(view, 'scroll_y', 0), .05)
 
+    def welcome(s):
+        """an empty talk shows what one could ask"""
+        if not s.log: [s.view.ids.talk.add_widget(Bubble(k, t)) for k, t in [('hint', 'Say what the robot should do, or take one of these:')] + [('idea', t) for t in IDEAS[ANYWHERE][:4]] + [('hint', 'More under Ideas, also for each place of the simulator.')]]
+    def take(s, text): """into the field, so that it can be changed before it is sent"""; f = s.view.ids.talk_words; f.text = text; f.focus = s.desk
     def send(s, field): text, field.text = field.text, ''; s.tell(text); s.desk and Clock.schedule_once(lambda _: setattr(field, 'focus', True))
     def show_ideas(s, place):
-        """a list to choose from. What is taken goes into the field, so that it can be changed before it is sent"""
-        def take(text): m.dismiss(); s.view.ids.talk_words.text = text; s.view.ids.talk_words.focus = s.desk
+        """a list to choose from"""
+        def take(text): m.dismiss(); s.take(text)
         b = s.view.ids.ideas; wide = min(Window.width * .8, dp(640)); m = MDDropdownMenu(caller=b, position='auto', width=wide, max_height=Window.height * .7, items=[dict(text=t, on_release=lambda t=t: take(t)) for t in IDEAS[next(k for k in IDEAS if k.lower() == place.lower())]]); m.open()
 
     def tell(s, text):
@@ -724,7 +735,7 @@ class LairApp(MDApp):
         if s.unfinished and re.fullmatch(r'(go on|continue|carry on|weiter)[\s.!]*', text.lower()): s.go_on(); return
         s.write('you', text); s._work(text, lambda: s.agent.ask(text))
     def go_on(s): s.unfinished and not s.thinking and (s.write('you', 'Go on.'), s._work(s.agent.left['request'], s.agent.resume))
-    def new_talk(s): s.agent.forget_talk(); s.log = []; s.view.ids.talk.clear_widgets(); s.talked = s.unfinished = False; s.chat = ''; s.file().with_name('talk.json').unlink(missing_ok=True)
+    def new_talk(s): s.agent.forget_talk(); s.log = []; s.view.ids.talk.clear_widgets(); s.talked = s.unfinished = False; s.chat = ''; s.file().with_name('talk.json').unlink(missing_ok=True); s.welcome()
     @mainthread
     def due(s, task):
         """something it was asked to do later"""

@@ -36,8 +36,8 @@ def point(a, across, down):
     j = a.shown or a.guide.jpeg
     if not j or not j[2]: return 'There is no camera picture. Call look first.'
     u, v = max(0., min(100., across)) / 100, max(0., min(100., down)) / 100; x, y, up, how = sight.spot(u, v, j[3], *j[2]); X, Y = places.ahead(j[1], x, y); a.show = (u, v); angle = guide.side(math.atan2(y, x))
-    if how == 'direction': return f'Seen from where that picture was taken it is {angle}, heading {math.degrees(j[1][2] + math.atan2(y, x)):.0f}. Its distance is unknown: the depth sensor sees 2 m far and 35 degrees to each side. Turn to it or go nearer, then look and point again.'
-    return f'{math.hypot(x, y):.2f} m from where that picture was taken, {angle}, ' + (f'{100 * up:.0f} cm above the floor' if how == 'depth' else 'if it is on the floor') + f'. On the map: x {X:.2f}, y {Y:.2f}. To see it better: go_near with these numbers, then look and point again.'
+    if how == 'direction': return f'Seen from where that picture was taken it is {angle}, heading {math.degrees(j[1][2] + math.atan2(y, x)):.0f}. Its distance is unknown: the depth sensor sees 2 m far, 35 degrees to each side and 30 up. ' + ('It is too high from so near: step back 20 cm to measure it. ' if v < .25 and abs(y) < .7 * x else 'Turn to it or go nearer, then look and point again. ') + 'The enlarged picture shows it anyway.'
+    return f'{math.hypot(x, y):.2f} m from where that picture was taken, {angle}, ' + (f'{100 * up:.0f} cm above the floor' if how == 'depth' else 'if it is on the floor') + f'. On the map: x {X:.2f}, y {Y:.2f}. To see it better: go_near with these numbers, then look and point again. If it is a sign or dial seen from the side, walk round to its front first.'
 @tool('The map so far, drawn in letters: walls, floor, what is still unknown, things and named places. For planning a route.')
 def map(a):
     g = a.guide

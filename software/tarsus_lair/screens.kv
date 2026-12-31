@@ -232,8 +232,8 @@
     hint: ''
     MDTextFieldHintText:
         text: root.hint
-        text_color_normal: DIM
-        text_color_focus: AMBER
+        text_color_normal: .79, .82, .84, 1           # KivyMD multiplies it with itself: this gives DIM and AMBER
+        text_color_focus: 1, .69, .32, 1
         theme_font_name: 'Custom'
         font_name: 'B612'
 
@@ -600,7 +600,7 @@
         text: root.text
         markup: root.kind == 'plan'
         font_size: '12sp' if root.kind == 'steps' else '13sp' if app.desk else '14sp'
-        color: DIM if root.kind == 'steps' else STEEL
+        color: DIM if root.kind in ('steps', 'hint') else STEEL
         text_size: root.width * (.86 if root.mine else .94) - dp(24) if len(root.text) > 30 else None, None
         size_hint: None, None
         size: root.width * (.94 if not root.mine else 1) if root.kind == 'plan' else min(self.texture_size[0] + dp(24), root.width), self.texture_size[1]
@@ -608,7 +608,7 @@
         y: root.y + (dp(8) if root.kind != 'steps' else dp(3))
         canvas.before:
             Color:
-                rgba: (0, 0, 0, 0) if root.kind == 'steps' else SHELL if root.mine else CARD
+                rgba: (0, 0, 0, 0) if root.kind in ('steps', 'hint') else SHELL if root.mine or root.kind == 'idea' else CARD
             RoundedRectangle:
                 pos: self.x, self.y - dp(6)
                 size: self.width, self.height + dp(12)
@@ -794,7 +794,7 @@
                 Field:
                     id: key
                     password: True
-                    hint: 'A key is saved. Type a new one to change it' if app.ai_keyed else 'Your key from ' + app.ai_provider
+                    hint: 'A key is saved. Type a new one to change it' if app.ai_keyed else 'Your key' if self.width < dp(260) else 'Your key from ' + app.ai_provider
                     height: dp(50)
                     on_text_validate: app.set_agent(key=self.text); self.text = ''; app.try_agent()
                 Main:

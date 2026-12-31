@@ -56,5 +56,6 @@ def test_a_job_from_the_talk(d):
 @inside
 def test_stop_and_go_on(d):
     a, h, i = d.app, d.h, d.app.view.ids; v = Service([use('wait', seconds=100), 'I went on.']); a.set_agent(address=v.at, key='good', model='m'); a.tell('Wait for me'); h.go(1.); assert a.thinking; a.tell('stop'); h.go(until=lambda: not a.thinking, timeout=5); h.go(until=lambda: not a.steering); assert a.unfinished
-    a.ask('stand'); h.go(until=lambda: a.steering); a.tell('go on'); h.go(until=lambda: not a.thinking); assert not a.unfinished and a.log[-1] == ('answer', 'I went on.') and 'Wait for me' in str(v.asked[-1]); h.tap(next(b for b in a.view.walk() if getattr(b, 'text', '') == 'New talk')); assert not i.talk.children and not a.talked
+    a.ask('stand'); h.go(until=lambda: a.steering); a.tell('go on'); h.go(until=lambda: not a.thinking); assert not a.unfinished and a.log[-1] == ('answer', 'I went on.') and 'Wait for me' in str(v.asked[-1]); h.tap(next(b for b in a.view.walk() if getattr(b, 'text', '') == 'New talk')); assert {b.kind for b in i.talk.children} == {'hint', 'idea'} and not a.talked
+    b = next(b for b in i.talk.children if b.kind == 'idea'); h.go(.2); h.tap(b); assert i.talk_words.text == b.text and i.talk_words.focus; i.talk_words.text = ''; i.talk_words.focus = False
     a.set_agent(address='https://example.com/v1'); a.tell('hello'); assert 'need a key' in a.log[-1][1] and not a.thinking

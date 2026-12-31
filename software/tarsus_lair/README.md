@@ -89,7 +89,7 @@ Tell it what you want in **AI > Assistant** on a phone, or in the panel on the r
 - **Long jobs:** it writes a plan and ticks it off, shows each step, and asks you when something is unclear. Write to it while it works to change the job. After **Stop**, a lost connection or closing the app, **Go on** takes the job up again.
 - **It keeps going when the network or a model fails:** it tries again, then changes to another model. By itself it only changes to free ones. Choose yours under **AI > Model > If it fails, use**.
 - **33 tools:** look, scan, map, point at something in the picture to measure and enlarge it, walk, go near, turn to, find, explore, follow, posture, emotes, photo, video, wait for something to happen, do something later or every few minutes, save places, remember, and more.
-- **It feels its way with the depth sensor:** how far, wide and high things are, gaps it fits through, headroom, steps, holes and slopes.
+- **It measures with the depth sensor:** how far, wide and high things are, gaps it fits through, headroom, steps, holes and slopes.
 - **It writes its own programs** for what repeats, counts or measures. Each is tried without moving first, and its mistakes go back to the model. Ask it to save one, and call it by name later.
 
 ```python
@@ -118,7 +118,7 @@ The language looks like Python, but `script.py` runs it word by word: it has no 
 > [!IMPORTANT]
 > Most models cost money. The provider receives your words, what the robot recognised, and camera pictures unless you switch them off. Keys are stored unencrypted in the app's own folder, and each is sent only to its provider's address.
 
-TESTED
+**Tested** with Token Harbor's free DeepSeek model and the simulated robot. It read the gauge of the gas station (6 bar, in 2 minutes and 23 steps), and found what lies under the sofa. A model can still be wrong or slow, and free ones have limits. The other providers in the list have not been tried.
 
 ## Build for Android
 

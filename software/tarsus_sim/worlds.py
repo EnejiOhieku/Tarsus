@@ -177,7 +177,7 @@ def pipe(p):
     for _ in range(26): x, y = s.uniform(-.16, .16), s.uniform(.75, 1.95); r = s.uniform(.006, .015); p.ball((x, y, R - math.sqrt(R * R - x * x) + r * .4), r, shade(color, s.uniform(.6, .9)))
     p.box([.05, 1.5, .012], [.05, .09, .012], (.35, .28, .2), turned(20)); b = p.loose([0, .95, .021]); p.ball((0, 0, 0), .02, YELLOW, to=b, mass=.02)
     # what an inspection finds: metre marks, a crack, a hole of a side pipe, a puddle, a lost spanner
-    for k in range(1, 3): p.panel(-R * math.cos(.30) + .062, k, R + R * math.sin(.30) * .6 - .12, -50, .15, .10, mark(f'{k} m'))
+    for k in range(1, 3): p.panel(-.405, k, R + .23, -50, .15, .10, mark(f'{k} m'))
     side = lambda deg, y, r: [-r * math.cos(math.radians(deg)), y, R + r * math.sin(math.radians(deg))]; crack = [side(20 - 5 * i, 1.42 + .035 * i + .018 * (-1) ** i, R - .004) for i in range(9)]; [p.rod(u, v, .0032, (.05, .04, .04), **FREE) for u, v in zip(crack, crack[1:])]; [p.rod(crack[i], side(12 - 5 * i, 1.40 + .035 * i, R - .004), .002, (.05, .04, .04), **FREE) for i in (2, 4, 6)]
     c = np.array([math.cos(math.radians(25)), 0, math.sin(math.radians(25))]); q = np.array([0, 2.15, R]) - np.array([.02, 0, 0]); p.rod(q + (R - .012) * c, q + (R + .02) * c, .095, (.02, .02, .02), **FREE); [p.rod(q + (R - .02) * c + .10 * np.array([-c[2] * math.cos(t), math.sin(t), c[0] * math.cos(t)]), q + (R - .02) * c + .10 * np.array([-c[2] * math.cos(t + .42), math.sin(t + .42), c[0] * math.cos(t + .42)]), .012, (.33, .30, .28), **FREE) for t in np.arange(0, 6.3, .42)]
     x, y = -.20, 2.75; p.box([x, y, .0105], [.13, .30, .0006], (.20, .24, .26), turned(yaws[2]), **FREE)
