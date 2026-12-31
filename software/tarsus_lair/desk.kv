@@ -1,0 +1,334 @@
+# The window on a computer: everything named in a side bar, the picture large, the assistant beside it, and keys. Colours and parts
+# come from screens.kv, and so do the pages that are the same everywhere.
+
+<Row>:
+    here: app.page == self.page
+    fill: SHELL if self.here else (0, 0, 0, 0)
+    ink: STEEL if self.here or self.over else DIM
+    canvas.before:
+        Color:
+            rgba: SHELL if self.over and not self.here else (0, 0, 0, 0)
+        RoundedRectangle:
+            pos: self.pos
+            size: self.size
+            radius: [dp(8)]
+        Color:
+            rgba: AMBER if self.here else (0, 0, 0, 0)
+        RoundedRectangle:
+            pos: self.x, self.y + dp(7)
+            size: dp(3), self.height - dp(14)
+            radius: [dp(1.5)]
+    height: dp(34)
+    radius: [dp(8)]
+    text_size: self.width - dp(50), None
+    halign: 'left'
+    padding: dp(40), 0, dp(4), 0
+    text_size: self.size
+    valign: 'middle'
+    bold: self.here
+    on_release: app.open(self.page)
+
+<Group@Text>:          # a heading in the side bar
+    color: DIM
+    font_size: '12sp'
+    padding: dp(12), dp(4)
+
+<Panel@BoxLayout>:
+    orientation: 'vertical'
+    name: ''
+    spacing: dp(6)
+    padding: dp(12), dp(10)
+    canvas.before:
+        Color:
+            rgba: CARD
+        RoundedRectangle:
+            pos: self.pos
+            size: self.size
+            radius: [dp(10)]
+    Label:
+        text: root.name
+        size_hint_y: None
+        height: dp(18) if self.text else 0
+        font_size: '12sp'
+        color: DIM
+        text_size: self.size
+        halign: 'left'
+        valign: 'middle'
+
+<Key>:
+    lit: self.key in app.held
+    size_hint: None, None
+    size: dp(38), dp(38)
+    font_size: '14sp'
+    bold: True
+    color: (DEEP if self.lit else STEEL) if app.steering else (.42, .49, .53, 1)
+    canvas.before:
+        Color:
+            rgba: AMBER if self.lit and app.steering else SHELL if app.steering else (.18, .23, .26, 1)
+        RoundedRectangle:
+            pos: self.pos
+            size: self.size
+            radius: [dp(6)]
+
+<DeskDrive@BoxLayout>:
+    orientation: 'vertical'
+    spacing: dp(10)
+    pos_hint: {'x': 0 if app.page == 'drive' else 5, 'y': 0}
+    FloatLayout:
+        canvas.before:
+            Color:
+                rgba: .07, .095, .11, 1
+            RoundedRectangle:
+                pos: self.pos
+                size: self.size
+                radius: [dp(10)]
+        Image:
+            texture: app.video
+            opacity: 1 if app.video else 0
+            fit_mode: 'contain'
+            pos_hint: {'x': 0, 'y': 0}
+        Label:
+            text: '' if app.video else ('Waiting for video' if app.connected else app.where)
+            text_size: self.width - dp(40), None
+            halign: 'center'
+            pos_hint: {'x': 0, 'y': 0}
+        Old:
+        Shots:
+    BoxLayout:
+        size_hint_y: None
+        height: dp(168)
+        spacing: dp(10)
+        Panel:
+            name: 'Depth'
+            size_hint_x: None
+            width: dp(148)
+            Image:
+                id: depth
+                texture: app.depth
+                opacity: 1 if app.depth else 0
+                fit_mode: 'contain'
+        Panel:
+            name: 'Legs from above'
+            size_hint_x: None
+            width: dp(148) if self.parent and self.parent.width > dp(700) else 0
+            opacity: 1 if self.width else 0
+            RobotView:
+                id: robot
+        Panel:
+            name: 'Steering'
+            BoxLayout:
+                spacing: dp(16)
+                GridLayout:
+                    cols: 3
+                    spacing: dp(4)
+                    size_hint: None, None
+                    size: dp(122), dp(80)
+                    pos_hint: {'center_y': .5}
+                    Key:
+                        key: 'q'
+                    Key:
+                        key: 'w'
+                    Key:
+                        key: 'e'
+                    Key:
+                        key: 'a'
+                    Key:
+                        key: 's'
+                    Key:
+                        key: 'd'
+                Stick:
+                    id: move
+                    knob: dp(36)
+                    enabled: app.steering
+                    size_hint: None, None
+                    height: dp(112)
+                    pos_hint: {'center_y': .5}
+                    disabled: self.parent.width < dp(330) if self.parent else False
+                    width: 0 if self.disabled else dp(112)
+                    opacity: 0 if self.disabled else 1
+                BoxLayout:
+                    orientation: 'vertical'
+                    spacing: dp(4)
+                    Stick:
+                        id: turn
+                        knob: dp(32)
+                        sideways_only: True
+                        enabled: app.steering
+                    Choice:
+                        text: 'Usual gait' if app.gait == 'robot setting' else app.gait.capitalize()
+                        values: list(__import__('pilot').GAITS)
+                        on_choose: app.set_gait(args[1])
+                    Named:
+                        name: 'AI walking'
+                        height: dp(34)
+                        Turnable:
+                            id: smart
+                            active: app.smart
+                            on_active: self.active != app.smart and app.use_network(self.active)
+
+<DeskGo@BoxLayout>:
+    orientation: 'vertical'
+    spacing: dp(10)
+    pos_hint: {'x': 0 if app.page == 'guide' else 5, 'y': 0}
+    BoxLayout:
+        size_hint_y: None
+        height: app.row
+        spacing: dp(6)
+        Press:
+            text: 'Explore'
+            icon: 'compass-outline'
+            disabled: not app.steering
+            on_release: app.guide_to('explore')
+        Choice:
+            id: things
+            text: 'Find'
+            icon: 'magnify'
+            values: ['ball', 'person', 'chair', 'sofa', 'table', 'bed', 'tv', 'potted plant', 'bottle', 'cup', 'backpack', 'book', 'teddy bear', 'cat', 'dog']
+            disabled: not app.steering
+            on_choose: app.guide_to('find', args[1])
+        Press:
+            text: 'Follow'
+            icon: 'walk'
+            disabled: not app.steering
+            on_release: app.guide_to('follow')
+        Press:
+            text: 'Come back'
+            icon: 'home-outline'
+            disabled: not app.steering
+            on_release: app.guide_to('home')
+        Press:
+            text: 'New map'
+            icon: 'map-plus'
+            on_release: app.new_map()
+    BoxLayout:
+        orientation: 'vertical' if self.height > self.width * .9 else 'horizontal'
+        spacing: dp(10)
+        Panel:
+            name: 'Map. Click it to send the robot there'
+            Chart:
+                id: chart
+        Panel:
+            name: 'Camera. Click the floor or a thing'
+            FloatLayout:
+                Sight:
+                    id: sight
+                    pos_hint: {'x': 0, 'y': 0}
+                Old:
+                Shots:
+    Text:
+        text: app.guide_note
+        color: AMBER if app.guiding else DIM
+
+<Desk>:
+    orientation: 'vertical'
+    canvas.before:
+        Color:
+            rgba: DEEP
+        Rectangle:
+            pos: self.pos
+            size: self.size
+    BoxLayout:
+        size_hint_y: None
+        height: dp(56)
+        padding: dp(16), dp(8), dp(10), dp(8)
+        spacing: dp(10)
+        BoxLayout:
+            orientation: 'vertical'
+            Label:
+                text: app.headline
+                font_size: '17sp'
+                bold: True
+                color: (1, .45, .4, 1) if app.alarm else STEEL
+                text_size: self.size
+                shorten: True
+                shorten_from: 'right'
+                halign: 'left'
+                valign: 'bottom'
+            Label:
+                text: app.detail
+                font_size: '13sp'
+                color: AMBER if app.blocked or app.low else DIM
+                text_size: self.size
+                shorten: True
+                shorten_from: 'right'
+                halign: 'left'
+                valign: 'top'
+        Label:
+            text: app.battery
+            size_hint_x: None
+            width: dp(60)
+            bold: True
+            color: AMBER if app.low else STEEL
+        Press:
+            text: 'Switch servos off'
+            size_hint: None, 1
+            width: dp(150) if app.headline == 'Seated' and app.action == 'stand' else 0
+            opacity: 1 if self.width else 0
+            disabled: not self.width
+            on_release: app.ask('sit')
+        Main:
+            text: app.action_text or 'Wait'
+            size_hint: None, 1
+            width: dp(180)
+            disabled: not app.action
+            on_release: app.ask(app.action)
+        Press:
+            id: stop
+            text: 'Stop'
+            fill: RED
+            ink: 1, 1, 1, 1
+            bold: True
+            font_size: '17sp'
+            size_hint: None, 1
+            width: dp(130)
+            on_press: app.stop_robot()
+    BoxLayout:
+        padding: dp(8), 0, dp(10), 0
+        spacing: dp(10)
+        BoxLayout:
+            id: places
+            orientation: 'vertical'
+            size_hint_x: None
+            width: dp(168)
+            spacing: dp(2)
+        FloatLayout:
+            id: pages
+            DeskDrive:
+            DeskGo:
+            PosturePage:
+            EmotesPage:
+            ProviderPage:
+            NetPage:
+            SettingsPage:
+            LinkPage:
+            Toast:
+                id: toast
+        Panel:
+            name: 'Assistant' + (', ' + app.ai_model if app.has_key and app.ai_model else '')
+            size_hint_x: None
+            width: max(dp(300), min(dp(420), root.width * .27)) if app.beside else 0
+            opacity: 1 if app.beside else 0
+            disabled: not app.beside
+            FloatLayout:
+                ChatPage:
+    BoxLayout:
+        size_hint_y: None
+        height: dp(28)
+        padding: dp(16), 0
+        spacing: dp(16)
+        Label:
+            text: app.where + ('. Linked with ' + app.links if app.links else '')
+            font_size: '12sp'
+            color: DIM
+            text_size: self.size
+            shorten: True
+            halign: 'left'
+            valign: 'middle'
+        Label:
+            text: 'W A S D walk    Q E turn    Space stop    Ctrl 1 to 9 pages    Ctrl J assistant    F11 full screen'
+            font_size: '12sp'
+            color: DIM
+            size_hint_x: None
+            width: self.texture_size[0]
+            halign: 'right'
+            valign: 'middle'

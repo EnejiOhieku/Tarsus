@@ -4,7 +4,7 @@ import math, os, subprocess, sys, threading
 import pytest
 pytest.importorskip('onnxruntime')
 from test_app import Hand, LairApp, Networked, SimRobot, Window, ZenohLink, free_port, run
-from test_guide import Service, use
+from test_agent import Service, use
 CHILD = 'LAIR_GO_CHILD'
 
 

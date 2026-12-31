@@ -1,0 +1,66 @@
+"""Things to ask the assistant for. The places are the simulator's worlds; the first list fits any room. The app offers them, and
+robot.py prints those of its world."""
+ANYWHERE = 'Any room'
+IDEAS = {
+    ANYWHERE: [
+        'Look around and tell me what you see.',
+        'Measure the free space in eight directions and tell me which way has the most room.',
+        'Explore, then draw me a list of everything you found with its distance from the start.',
+        'Walk a square of 60 cm, take a photo at each corner, and come back.',
+        'Find the narrowest gap you could still walk through.',
+        'Wait until a person comes, wave hello and follow them for one minute.',
+        'Patrol between here and one metre ahead five times and tell me if anything changed.'],
+    'parlour': [
+        'Find the red ball, take a photo of it and come back.',
+        'What time is it on the clock beside the television?',
+        'Walk under the coffee table, stop there, and tell me how much room is above you.',
+        'Lower your body, look under the green sofa and tell me what lies there.',
+        'Go through the doorway on the right and tell me what is in the kitchen.',
+        'Find the cat without going nearer than half a metre, and take a photo of it.',
+        'Go around the coffee table once without touching it, and write down the smallest distance you measured.',
+        'Which is wider, the sofa or the television? Measure both with the depth sensor.',
+        'Visit the sofa, the plant and the television in the shortest order. Save each as a place.'],
+    'pipeline': [
+        'Read the pressure gauge at the front right.',
+        'Inspect the valves V1, V2 and V3: go near each one, take a photo and describe its hand wheel.',
+        'One flange leaks. Find it, photograph the puddle and tell me where it is.',
+        'Step over the three low pipes with a high body and the wave gait, slowly, and say how it went.',
+        'Walk along the fence and find the gap in it. Would you fit through?',
+        'Go to the grey cabinet and tell me which lamps are on it.',
+        'Make an inspection round of three stops, photograph each, and write a short report.'],
+    'pipe': [
+        'Walk two metres into the pipe and report every weld seam you cross.',
+        'There is a crack in the wall. Find it, tell me at which metre it is, and take a photo.',
+        'Measure the inner width of the pipe every half metre.',
+        'Somebody lost a spanner in the bend. Find it.',
+        'Film a video while you walk to the bend, then turn around and come back.',
+        'Tell me how steep and how rough the ground is at each metre.'],
+    'construction': [
+        'Find the trench ahead, measure how wide it is, and cross it on the planks.',
+        'Count the traffic cones you can find and save the place of each.',
+        'Read all the signs you can find and tell me what they say.',
+        'How high is the brick wall? Measure it from half a metre away.',
+        'Walk under the scaffolding and tell me how much headroom it has.',
+        'Check the site: list everything lower than 10 cm that somebody could trip over.',
+        'Go around the excavator at half a metre and film it.',
+        'Go to the highest place you can reach and take a photo.'],
+    'warehouse': [
+        'Walk down the aisle between the yellow lines and count the boxes on the lowest shelves.',
+        'Go to shelf B2 and read me the numbers on its boxes.',
+        'Go up the ramp, stop at the top and tell me how steep it was.',
+        'Find the green charging place, stand on it and sit down.',
+        'Measure the width of the aisle at three places and tell me where it is narrowest.',
+        'Find the forklift and tell me whether you could walk under its forks.',
+        'Patrol the aisle every five minutes and tell me only if something has moved.',
+        'Make a map of the warehouse and show me the shortest way to the loading door.'],
+    'garden': [
+        'Follow the stepping stones to the end and count them.',
+        'A hedgehog sits somewhere near the stones. Find it and take a photo, but do not touch it.',
+        'Which vegetables grow in the bed on the left? Read the labels.',
+        'Find the plant pots and photograph each one.',
+        'Step over the garden hose without touching it.',
+        'Walk to the log on the right, measure how thick it is, and decide whether you can climb it.',
+        'Look for the pond with the depth sensor and keep half a metre away from it.',
+        'Find the football and push it gently for half a metre.',
+        'Find the flattest place within two metres and wait there.'],
+}

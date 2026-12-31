@@ -12,6 +12,19 @@ def test_place(name):
     assert not any(w.number for w in s.d.warning) and s.robot.gait.ik_errors == 0
 
 
+def test_every_place_has_things_to_try():
+    import robot; from ideas import ANYWHERE, IDEAS             # robot.py knows where they are
+    assert set(IDEAS) == {ANYWHERE, *worlds.NAMES} and all(len(x) >= 6 and len(set(x)) == len(x) and all(len(t) < 125 and t[-1] in '.?' for t in x) for x in IDEAS.values())
+
+
+def test_what_the_tasks_name_can_be_seen():
+    """the gauge shows 6 bar, and the depth sensor sees the gap in the fence"""
+    s = SimRobot('pipeline'); names = [s.m.mat(i).name for i in range(s.m.nmat)]; assert any(n.startswith('dial(6.0') for n in names) and sum(n.startswith("sign('V") for n in names) == 3
+    import mujoco
+    def hit(y): at = np.zeros(1, np.int32); return mujoco.mj_ray(s.m, s.d, np.array([-2.2, y, .15]), np.array([-1., 0, 0]), None, 1, -1, at)
+    assert hit(.7) == -1 and .6 < hit(-.05) < .75 and .6 < hit(1.7) < .75           # there is no wire between y .46 and .94
+
+
 def test_seed_changes_the_place():
     a, b, c = (SimRobot('garden', seed=k).m for k in (1, 2, 1)); assert not np.array_equal(a.hfield_data, b.hfield_data) and np.array_equal(a.hfield_data, c.hfield_data)
 

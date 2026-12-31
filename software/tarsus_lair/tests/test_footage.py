@@ -3,7 +3,7 @@ import io, shutil, subprocess, time
 import pytest
 from PIL import Image
 import agent, footage
-from test_guide import make, use
+from test_agent import make, use
 
 
 def jpeg(c, wh=(320, 240)): b = io.BytesIO(); Image.new('RGB', wh, c).save(b, 'JPEG'); return b.getvalue()

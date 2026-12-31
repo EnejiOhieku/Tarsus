@@ -10,11 +10,13 @@ import android.hardware.SensorManager;
 import android.os.Build;
 import android.os.Handler;
 import android.os.HandlerThread;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.view.DisplayCutout;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowManager;
+import android.view.inputmethod.InputMethodManager;
 import java.util.Collections;
 
 /**
@@ -35,6 +37,8 @@ public class Screen {
                     a.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
                     activity.getWindow().setAttributes(a);
                 }
+                // the app makes room for the keyboard itself, see main.py. Android's own ways do nothing in full screen
+                activity.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING);
                 view.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
                     | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
                 if (Build.VERSION.SDK_INT >= 28) {
@@ -47,6 +51,54 @@ public class Screen {
                 if (Build.VERSION.SDK_INT >= 29) view.setSystemGestureExclusionRects(Collections.singletonList(new Rect(0, 0, view.getWidth(), view.getHeight())));
             }
         });
+    }
+
+    /** pixels that the keyboard covers, from the lower edge */
+    public static volatile int covered = 0;
+    private static final Handler ui = new Handler(Looper.getMainLooper());
+    private static volatile boolean wanted = false;
+    private static int tries = 0;
+    private static Runnable watch;
+
+    /** wanted: asks for the keyboard until it is up, because Android drops a request that comes before the field has the focus. Then watches its height */
+    public static void keyboard(final Activity activity, final boolean on) {
+        ui.post(new Runnable() {
+            @Override public void run() {
+                if (watch != null) ui.removeCallbacks(watch);
+                wanted = on;
+                tries = 0;
+                if (!on) { covered = 0; return; }
+                watch = new Runnable() {
+                    @Override public void run() {
+                        if (!wanted) return;
+                        covered = height(activity);
+                        if (covered > 0) tries = 100;                   // it was up. If it goes, the person closed it
+                        else if (tries < 12 && tries++ % 2 == 1) {
+                            View field = activity.getCurrentFocus();
+                            if (field != null) ((InputMethodManager) activity.getSystemService(Context.INPUT_METHOD_SERVICE)).showSoftInput(field, 0);
+                        }
+                        ui.postDelayed(this, tries < 12 || tries == 100 ? 100 : 250);
+                    }
+                };
+                ui.postDelayed(watch, 80);
+            }
+        });
+    }
+
+    private static int height(Activity activity) {
+        View view = activity.getWindow().getDecorView();
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsets insets = view.getRootWindowInsets();
+            return insets == null || !insets.isVisible(WindowInsets.Type.ime()) ? 0 : insets.getInsets(WindowInsets.Type.ime()).bottom;
+        }
+        try {                   // before Android 11 only the keyboard's own service knows
+            Object manager = activity.getSystemService(Context.INPUT_METHOD_SERVICE);
+            return (Integer) InputMethodManager.class.getMethod("getInputMethodWindowVisibleHeight").invoke(manager);
+        } catch (Exception e) {
+            Rect seen = new Rect();
+            view.getWindowVisibleDisplayFrame(seen);
+            return Math.max(0, view.getHeight() - seen.bottom);
+        }
     }
 
     private static HandlerThread thread;

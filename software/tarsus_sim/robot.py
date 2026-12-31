@@ -14,6 +14,7 @@ import argparse, math, pathlib, sys, threading, time, traceback
 from core import C, Eyes, HERE, SimRobot, ffi, worlds
 sys.path.insert(0, str(HERE.parent / 'tarsus_lair'))
 from rosz import Node, ZenohLink, find_router
+from ideas import ANYWHERE, IDEAS
 
 ROUGH = ('hills', 'rough', 'stones', 'steps', 'slope', 'ditches', 'rubble')      # made by ../tarsus_rl/terrain.py
 TRIGGERS = ('arm', 'stand', 'sit', 'stop', 'clear_fault')
@@ -149,6 +150,8 @@ def main():
             if found: router = found
             else: print('no Zenoh router yet:', str(e).splitlines()[0][:100], flush=True); time.sleep(1)
     print('the simulated robot is on the network as /tarsus and /tarsus_vision', flush=True); net.start(not a.no_video)
+    if a.world in IDEAS: print(f'\nThings to ask the assistant for in this place ({a.world}):', *IDEAS[a.world], sep='\n  ', flush=True)
+    else: print('\nThings to ask the assistant for:', *IDEAS[ANYWHERE], sep='\n  ', flush=True)
     if a.truth: threading.Thread(target=truth, args=(sim, net.stop), daemon=True).start()
     try: run(sim, net, view=a.view)
     except KeyboardInterrupt: pass

@@ -19,6 +19,13 @@ def full_screen():
     """hides the status and navigation bars, uses the strip beside the camera too, and keeps swipes from the edges for the app"""
     from jnius import autoclass
     _screen().fill(autoclass('org.kivy.android.PythonActivity').mActivity)
+def keyboard(on):
+    """on: brings it up for the field that was just tapped, and tries again until it is there. Android sometimes ignores the first request"""
+    from jnius import autoclass
+    _screen().keyboard(autoclass('org.kivy.android.PythonActivity').mActivity, on)
+def keyboard_height(): return _screen().covered            # pixels from the lower edge
+
+
 def camera_space():
     """pixels to keep free of buttons at the left and right because the camera is there. Known a moment after full_screen"""
     s = _screen(); return [s.left, s.right]

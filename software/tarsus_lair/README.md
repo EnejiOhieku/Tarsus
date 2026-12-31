@@ -2,7 +2,7 @@
 
 Control app for Tarsus, for desktop and Android. It speaks ROS 2's own protocol directly, and is its own Zenoh router, so it needs neither ROS nor a laptop.
 
-**State: works on a computer, tested against the [simulated robot](../tarsus_sim/README.md#the-simulated-robot).** It has never met the real robot. On a phone it opens. The first try, version 0.4.0, could not start its router; later versions should fix that and has not been tried yet.
+**State: works on a computer, tested against the [simulated robot](../tarsus_sim/README.md#the-simulated-robot).** It has never met the real robot. From a phone it has steered the simulated robot, but lost the connection when the robot walked. Version 0.10.0 should mend that: it is tested here with a made-up bad Wi-Fi and a slowed-down app, not on a phone yet.
 
 ## Run on a computer
 
@@ -12,7 +12,9 @@ python3 main.py                              # is a router, and links to others 
 python3 main.py --router 192.168.1.5:7447    # also links to this one, if it is not found by itself
 ```
 
-To try it without a robot, start `python3 ../tarsus_sim/robot.py` in a second terminal.
+To try it without a robot, start `python3 ../tarsus_sim/robot.py --world parlour` in a second terminal. It also prints things to ask the assistant for.
+
+A computer gets a window with a side bar, the assistant always beside the page, and shortcuts: `Ctrl` and `1` to `9` for the pages, `Ctrl` `J` for the assistant, `F11` for the whole screen. `--touch` shows the phone's layout instead.
 
 ## With and without a laptop
 
@@ -29,7 +31,7 @@ Two robots on linked networks need different ROS domains (`net.domain` on the ro
 
 ## Drive
 
-The side bar has five places: **Drive**, **Go**, **Body** (posture and emotes), **AI** (assistant and walking network) and **Settings** (robot, camera and connection). State, battery and **Stop** are always at the top.
+On a phone the side bar has five places: **Drive**, **Go**, **Body** (posture and emotes), **AI** (assistant, its model, and the walking network) and **Settings** (robot, camera and connection). State, battery and **Stop** are always at the top.
 
 1. **Switch servos on**, then **Stand up**. The orange button always offers the next step.
 2. Left stick walks, right stick turns. Let go and the robot stops. Keyboard: `W A S D`, `Q` and `E`, space to stop.
@@ -50,7 +52,9 @@ The side bar has five places: **Drive**, **Go**, **Body** (posture and emotes), 
 - Android's **back** goes back inside the app. Twice in a row on Drive leaves it.
 - **If the app froze or closed**, open **Settings > Connection** after starting it again: it shows what Android and the app noted, and shares it. Your keys are not in it. An error in the app stops the robot, but no longer closes the app.
 - **Stop** is on every page. After it, press **Continue** to walk again.
-- The robot also stops if you switch to another window, close the app, or lose Wi-Fi.
+- **If the Wi-Fi stumbles, the robot stops and stays standing**, and walks on when the connection is back. After 5 s without a word it sits down and switches its servos off (`safety.lost_timeout`).
+- The robot also stops when you leave or close the app. On a computer, a job of the assistant goes on while another window is in front.
+- **Pictures are dropped rather than delayed** when the network or the phone is too slow. The Drive page says so if a picture is old.
 - The app can take control from ROS. ROS cannot take it from the app.
 - The top view shows each leg where it was told to be. A foot gets brighter with its load.
 - The settings pages list whatever the robot offers, so they need no update when the firmware changes.
@@ -69,7 +73,7 @@ The phone or computer sees, maps, plans and steers, without internet or ROS. The
 | **Find** | Searches for one of 80 everyday things until the camera sees it, and walks up to it |
 | **Follow a person** | Stays 1.4 m behind them. The robot is slow, 10 cm a second |
 | **Come back** | Returns to where the map began |
-| Type a sentence | The assistant works out the steps, see below |
+| Type a sentence | The assistant works out the steps, [see below](#the-assistant) |
 
 **Stop**, a stick or key, or leaving the app ends all of it.
 
@@ -80,18 +84,41 @@ The phone or computer sees, maps, plans and steers, without internet or ROS. The
 
 ### The assistant
 
-A language model on the internet chooses between the abilities above, plus looking, turning, waiting, emotes, photos and videos. It never steers the legs, and has no tool to switch servos on or change settings. It can keep facts and routines you teach it: *"Patrol means: explore, then come back and wave. Remember that."* They are saved on the device.
+Tell it what you want in **AI > Assistant** on a phone, or in the panel on the right on a computer. A language model on the internet plans the job and uses the robot's abilities as tools; walking, map and depth stay on the phone or computer. **Ideas** has things to try, for each of the simulator's places.
 
-1. Under **AI > Assistant**, choose your provider, enter your key and press **Save and test**, then choose a model from the list. [Token Harbor](https://tokenharbor.ai) comes with a free DeepSeek model that reads pictures.
+- **Long jobs:** it writes a plan and ticks it off, shows each step, and asks you when something is unclear. Write to it while it works to change the job. After **Stop**, a lost connection or closing the app, **Go on** takes the job up again.
+- **It keeps going when the network or a model fails:** it tries again, then changes to another model. By itself it only changes to free ones. Choose yours under **AI > Model > If it fails, use**.
+- **33 tools:** look, scan, map, point at something in the picture to measure and enlarge it, walk, go near, turn to, find, explore, follow, posture, emotes, photo, video, wait for something to happen, do something later or every few minutes, save places, remember, and more.
+- **It feels its way with the depth sensor:** how far, wide and high things are, gaps it fits through, headroom, steps, holes and slopes.
+- **It writes its own programs** for what repeats, counts or measures. Each is tried without moving first, and its mistakes go back to the model. Ask it to save one, and call it by name later.
+
+```python
+total = 0
+for side in range(4):
+    if distance_ahead() < 0.7:
+        say("Something is in the way")
+        break
+    walk(0.6)
+    photo()
+    total += len(objects())
+    turn(90)
+return total
+```
+
+The language looks like Python, but `script.py` runs it word by word: it has no files, no internet and no imports, only [43 functions of the robot](tools.py) and arithmetic. Angles are in degrees.
+
+**It cannot** move a single leg or joint, switch the servos on, or change settings. **Stop** ends everything at once. What it remembers, its programs and the talk are saved on the device.
+
+1. Under **AI > Model**, choose your provider, enter your key and press **Save and test**, then choose a model from the list. [Token Harbor](https://tokenharbor.ai) comes with a free DeepSeek model that reads pictures.
     - Others with an OpenAI-style API: DeepSeek, OpenRouter, OpenAI, Google Gemini, Groq and Mistral are in the list. For any other, type a name, press **Add** and enter its address.
     - A server in your own network works too, for example Ollama at `http://192.168.1.5:11434/v1`. It needs no key.
     - Each provider keeps its own key and model.
-2. On the **Go** page, type what you want.
+2. Type what you want under **AI > Assistant**.
 
 > [!IMPORTANT]
 > Most models cost money. The provider receives your words, what the robot recognised, and camera pictures unless you switch them off. Keys are stored unencrypted in the app's own folder, and each is sent only to its provider's address.
 
-Tested with Token Harbor's free DeepSeek models and the simulated robot: it described the parlour from a picture, found the ball, waved and came back, and learned and repeated a routine. The other providers in the list have not been tried.
+TESTED
 
 ## Build for Android
 
@@ -119,12 +146,15 @@ pytest tests_ros                  # message encoding against ROS 2, in a sourced
 
 | File | What it is |
 |:---|:---|
-| `main.py`, `screens.kv` | The app and its layout, made with [KivyMD](https://github.com/kivymd/KivyMD) |
+| `main.py`, `screens.kv`, `desk.kv` | The app, its pages, and the window on a computer, made with [KivyMD](https://github.com/kivymd/KivyMD) |
 | `pilot.py` | What the app knows and can ask. Usable from your own scripts |
 | `network.py`, `brain.py`, `policy.npz` | The walking network: weights, downloads, running it. The last two are copies from `tarsus_walk` |
 | `guide.py`, `places.py` | Going by itself: the tasks; position, map and paths. `tarsus_guide` runs the same files |
 | `sight.py`, `sight.onnx` | Recognising things: YOLOX-Tiny by Megvii, [Apache License 2.0](sight.LICENSE.txt), unchanged |
-| `agent.py` | The assistant. Add a tool with `@tool` |
+| `agent.py`, `tools.py` | The assistant: the talk with the model, and what it can use. Add a tool with `@tool` |
+| `script.py` | The language of its programs |
+| `shapes.py` | What the depth picture says about things, gaps, headroom and ground |
+| `ideas.py` | Things to ask for. `robot.py` prints them too |
 | `footage.py` | Photos and videos |
 | `trouble.py` | Report of errors and freezes |
 | `android_parts.py`, `java/` | What only a phone needs. Nothing in Python may run on Android's own thread: it would wait for the rest of the app, and Android closes an app that does not take touches for 5 s |

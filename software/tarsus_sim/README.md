@@ -34,14 +34,27 @@ python3 robot.py --world flat --person    # a figure walks around slowly, to be 
 python3 film.py                # a video: finds the ball, with camera and map beside it. --ball -0.95 2.35 hides it
 ```
 
-| Place | What is there |
+| `--world` | What is there |
 |:---|:---|
-| `pipeline` | A gas station: big pipes to walk under, valves, a gauge, low pipes to climb, gravel |
-| `pipe` | Inside a gas pipe of 107 cm, with weld seams, a bend and dirt. The usual 18 mm steps slip here: use the network, or a step height of 30 mm |
-| `construction` | Soil heaps, a trench with planks over it, bricks, steel bars, scaffolding, cones |
-| `parlour` | A sofa to walk under, rug, coffee table, television, toys |
-| `warehouse` | Racks, pallets, loose boxes, a ramp to a platform |
-| `garden` | Uneven grass, stepping stones, a hose, logs, pots |
+| `parlour` | A green sofa to walk under, rug, coffee table, television, clock, toys, a cat, and a kitchen through the doorway |
+| `pipeline` | A gas station: big pipes, three numbered valves, a gauge that can be read, a leak, a tank, a pump, low pipes to climb, gravel, a fence with a gap |
+| `pipe` | Inside a gas pipe of 107 cm: weld seams, metre marks, rust, a crack, dirt, a puddle and a bend. The usual 18 mm steps slip here: use the network, or a step height of 30 mm |
+| `construction` | Soil heaps, a trench with planks over it, bricks, steel bars, scaffolding, an excavator, a mixer, a site office, cones, signs |
+| `warehouse` | Racks A1 to B3 with numbered boxes, pallets, a ramp, a forklift, drums, a charging place |
+| `garden` | Uneven grass, stepping stones, a hose, logs, pots, a pond, a tree, a shed, vegetables with labels, a hedgehog |
+
+`robot.py` prints things to ask the app's assistant for in the place you chose, and the app lists them under **Ideas**. Some for a start:
+
+| Place | Say to the robot |
+|:---|:---|
+| `parlour` | Find the red ball, take a photo of it and come back.<br>What time is it on the clock beside the television?<br>Walk under the coffee table, stop there, and tell me how much room is above you. |
+| `pipeline` | Read the pressure gauge at the front right.<br>Inspect the valves V1, V2 and V3: go near each one, take a photo and describe its hand wheel.<br>One flange leaks. Find it, photograph the puddle and tell me where it is. |
+| `pipe` | Walk two metres into the pipe and report every weld seam you cross.<br>There is a crack in the wall. Find it, tell me at which metre it is, and take a photo.<br>Measure the inner width of the pipe every half metre. |
+| `construction` | Find the trench ahead, measure how wide it is, and cross it on the planks.<br>Count the traffic cones you can find and save the place of each.<br>Read all the signs you can find and tell me what they say. |
+| `warehouse` | Walk down the aisle between the yellow lines and count the boxes on the lowest shelves.<br>Go to shelf B2 and read me the numbers on its boxes.<br>Go up the ramp, stop at the top and tell me how steep it was. |
+| `garden` | Follow the stepping stones to the end and count them.<br>A hedgehog sits somewhere near the stones. Find it and take a photo, but do not touch it.<br>Which vegetables grow in the bed on the left? Read the labels. |
+
+All of them: [`ideas.py`](../tarsus_lair/ideas.py). They are suggestions. Not every one has been tried, and how well they go depends on the language model.
 
 Cones, balls, bricks, boxes and pots can be pushed over. `--seed 2` changes the details. `construction` needs the fastest computer: about half of one core for physics, more with video.
 
@@ -61,7 +74,7 @@ Then drive it like the robot, see the [firmware README](../tarsus_firmware/READM
 |:---|:---|
 | `pytest test_core_walk.py -n auto` | Every gait within 10 % of the commanded speed, level within 1° on a 5° slope, stops for boxes and when commands or vision stop, and every emote stays balanced |
 | `pytest test_ros_robot.py test_ros_tools.py` | Real ROS 2, the launch file and teleop drive it. Set `SIM_PYTHON` if MuJoCo is in another Python |
-| `pytest test_worlds.py -n auto` | Every place loads, nothing in it falls over by itself, and the robot can walk there |
+| `pytest test_worlds.py -n auto` | Every place loads, nothing in it falls over by itself, the robot can walk there, and what the suggested tasks name can be seen |
 | `pytest test_ros_walk.py` | The trained network walks over rough ground and steps through real ROS 2, from rendered depth |
 | `pytest test_ros_guide.py` | The guide node finds the ball in the parlour by camera and depth, and goes to a goal, through real ROS 2. Needs onnxruntime |
 
@@ -70,7 +83,7 @@ Then drive it like the robot, see the [firmware README](../tarsus_firmware/READM
 | File | What it is |
 |---|---|
 | `robot.py`, `core.py` | the simulated robot, with and without a network |
-| `worlds.py` | the places |
+| `worlds.py`, `looks.py` | the places, and their surfaces, signs and dials, all drawn by the program |
 | `tarsus.xml` | the model, **generated**, do not edit |
 | `build_model.py` | URDF to `tarsus.xml`: adds floor, servos, foot and IMU sensors, `stand` pose |
 | `gait.py` | leg IK and tripod gait, plain math with no libraries. The firmware's version is `../tarsus_core`, and its tests compare the two |

@@ -3,7 +3,7 @@
 The network is YOLOX-Tiny (Megvii, Apache License 2.0, sight.onnx), trained by its makers on photos of 80 everyday things. On a
 computer it runs with onnxruntime, on Android with the same library's Java version. Pictures do not leave the device here.
 """
-import io, math, pathlib
+import base64, io, math, pathlib, struct, zlib
 import numpy as np
 from places import HIGH, leaned
 
@@ -102,6 +102,25 @@ def floor_at(u, v, roll, pitch, height, most=3.):
 def shares(p, roll, pitch, height, aspect=4 / 3):
     """level points, as places.points gives them, to u, v and distance in the camera picture"""
     q = (p - [0, 0, height]) @ leaned(roll, pitch) - CAMERA; k = math.tan(FOVY / 2); z = np.maximum(q[:, 0], 1e-3); return (1 - q[:, 1] / z / k / aspect) / 2, (1 - q[:, 2] / z / k) / 2, q[:, 0]
+
+
+def spot(u, v, p, roll, pitch, height):
+    """what is at one point of the picture: (forward, left, up, how it is known), as place() says it. The nearest thing there counts, so a thin post does before the wall behind it"""
+    if p is not None and len(p):
+        a, b, z = shares(p, roll, pitch, height); off = np.hypot((a - u) * 4 / 3, b - v); seen = z > .05
+        for wide in (.02, .04):
+            q = p[seen & (off < wide)]
+            if len(q) > 2: d = np.hypot(q[:, 0], q[:, 1]); x, y, up = np.median(q[d < np.percentile(d, 20) + .05], 0); return float(x), float(y), max(0., float(up)), 'depth'
+    if at := floor_at(u, v, roll, pitch, height): return *at, 0., 'floor'
+    d = leaned(roll, pitch) @ ray(u, v); a = math.atan2(d[1], d[0]); return math.cos(a), math.sin(a), 0., 'direction'
+
+
+def enlarged(jpeg, u, v, share=1 / 3):
+    """that part of the picture as a data address for a language model, large enough to read"""
+    a = pixels(jpeg); h, w = a.shape[:2]; m, n = round(h * share), round(w * share); i, j = (int(min(max(0, c * k - s / 2), k - s)) for c, k, s in ((v, h, m), (u, w, n))); a = a[i:i + m, j:j + n]; k = max(1, round(480 / m)); y, x = (np.minimum(np.arange(s * k) / k, s - 1.001) for s in (m, n)); r, c = y.astype(int), x.astype(int); f, g = (y - r)[:, None, None], (x - c)[None, :, None]
+    a = a.astype(np.float32); b = ((a[r][:, c] * (1 - g) + a[r][:, np.minimum(c + 1, n - 1)] * g) * (1 - f) + (a[np.minimum(r + 1, m - 1)][:, c] * (1 - g) + a[np.minimum(r + 1, m - 1)][:, np.minimum(c + 1, n - 1)] * g) * f).round().astype(np.uint8)
+    chunk = lambda t, d: struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d)); png = b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', b.shape[1], b.shape[0], 8, 2, 0, 0, 0)) + chunk(b'IDAT', zlib.compress(np.concatenate([np.zeros((len(b), 1), np.uint8), b.reshape(len(b), -1)], 1).tobytes(), 6)) + chunk(b'IEND', b'')          # PNG, because Android has no Pillow
+    return 'data:image/png;base64,' + base64.b64encode(png).decode()
 
 
 def place(box, p, roll, pitch, height):

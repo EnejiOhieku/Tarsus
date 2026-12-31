@@ -83,6 +83,14 @@ def test_pictures(tmp_path):
     v, g, a = make(tmp_path, [use('look'), 'done', use('look'), 'done'], sees=False); assert a.ask('x') == 'done' and not a.sees; a.ask('y'); assert len(v.asked) == 5           # it learns that this model only reads text
     v, g, a = make(tmp_path, [use('look'), 'done'], pictures=False); a.ask('x'); assert not any(isinstance(m.get('content'), list) for q in v.asked for m in q['messages'])
 
+def test_points_at_things_in_the_picture(tmp_path):
+    import base64, io, sight; from PIL import Image; b = io.BytesIO(); im = Image.new('RGB', (640, 480), (40, 90, 40)); im.paste((250, 20, 20), (300, 180, 340, 220)); im.save(b, 'JPEG', quality=95)
+    lean = (0., 0., .066); cloud = places.points(100, 100, look((0, 0, 0), [((1., -.1), (1., .1)), ((1.6, -1), (1.6, 1))]), 9, *lean); g = FakeGuide(); g.jpeg = b.getvalue(), (1., 0., math.pi / 2), lean, cloud
+    v, _, a = make(tmp_path, [use('look'), use('point', across=50, down=46), use('point', across=1, down=3), use('go_near', x=1., y=1.), 'done'], guide=g); a.ask('x'); r = [m['content'] for m in v.asked[-1]['messages'] if m['role'] == 'tool']
+    assert '0.99 m' in r[1] or '1.00 m' in r[1] or '1.01 m' in r[1]; assert 'straight ahead' in r[1] and 'x 1.00, y 1.0' in r[1].replace('y 0.99', 'y 1.0') and 'cm above the floor' in r[1] and 'distance is unknown' in r[2] and 'left' in r[2], r          # the near board, not the wall behind it
+    p = v.asked[2]['messages'][-1]['content']; assert 'enlarged' in p[0]['text']; big = Image.open(io.BytesIO(base64.b64decode(p[1]['image_url']['url'].split(',')[1]))).convert('RGB'); assert big.size == (639, 480) and big.getpixel((320, 200))[0] > 200 and big.getpixel((30, 30))[1] > 70 and sum(isinstance(m.get('content'), list) for m in v.asked[2]['messages']) == 1
+    assert sight.spot(.5, .95, None, *lean)[3] == 'floor' and sight.spot(.5, .1, None, *lean)[3] == 'direction'
+
 def test_memory(tmp_path):
     v, g, a = make(tmp_path, [use('learn_routine', name='patrol', steps='explore, come back'), use('remember', fact='The door is red'), use('run_program', code='go(1, 2)\nreturn x()', save_as='walk there', about='goes to 1, 2'), 'done']); a.ask('x'); b = agent.Agent(g, tmp_path, 'good', v.at); v.replies.append('done'); b.ask('patrol')
     head = v.asked[-1]['messages'][0]['content']; assert 'explore, come back' in head and 'The door is red' in head and 'walk there: goes to 1, 2' in head and ('go', 1., 2.) in g.did

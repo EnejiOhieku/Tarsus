@@ -4,15 +4,15 @@ outside the robot: where to walk, how high to stand, which fixed move to play. N
 To give it another ability, add a function with @tool, or a method to Hands for its programs. a is the agent.Agent.
 """
 import inspect, json, math, time
-import places, script, shapes, sight
+import guide, places, script, shapes, sight
 from script import Failed, Halt, Mistake, Program
 
 TOOLS = {}
 SAME = {'go_to': 'go', 'come_back': 'home', 'follow_person': 'follow', 'take_photo': 'photo', 'where_is': 'nearest'}          # tools that have another name in programs
 KINDS = {'number': float, 'whole': int, 'string': str, 'boolean': bool, 'list': list, 'object': dict}
 EMOTES = 'hello, bow, wiggle, pushups, threat, ripple, hula, twist, stomp or dance'
-QUICK = {'look', 'scan', 'map', 'status', 'plan', 'step_done', 'remember', 'forget', 'save_place', 'read_program', 'learn_routine', 'later', 'say', 'body', 'take_photo', 'video', 'ask_person', 'read_routine', 'history'}          # over in a moment, or they talk to the person themselves
-AGAIN = {'look', 'scan', 'status', 'wait', 'wait_until', 'step_done', 'say', 'map', 'take_photo'}              # may be called again and again
+QUICK = {'look', 'point', 'scan', 'map', 'status', 'plan', 'step_done', 'remember', 'forget', 'save_place', 'read_program', 'learn_routine', 'later', 'say', 'body', 'take_photo', 'video', 'ask_person', 'read_routine', 'history'}          # over in a moment, or they talk to the person themselves
+AGAIN = {'look', 'point', 'scan', 'status', 'wait', 'wait_until', 'step_done', 'say', 'map', 'take_photo'}              # may be called again and again
 
 
 def tool(text, /, **needs):
@@ -31,6 +31,13 @@ def scan(a):
     g = a.guide
     with g.lock: p, near, clear = g.cloud if g.fresh('depth') else None, g.map.ranges.copy(), g.map.clear.copy()
     return shapes.tell(p, near, clear)
+@tool('Point at something in the last camera picture. The depth sensor then tells how far it is, how high and where on the map, for go_near, and you get that part of the picture enlarged. For everything it has no name for, and to read signs, labels and dials.', across=('number', 'percent from the left edge of the picture, 0 to 100'), down=('number', 'percent from the top edge, 0 to 100'))
+def point(a, across, down):
+    j = a.shown or a.guide.jpeg
+    if not j or not j[2]: return 'There is no camera picture. Call look first.'
+    u, v = max(0., min(100., across)) / 100, max(0., min(100., down)) / 100; x, y, up, how = sight.spot(u, v, j[3], *j[2]); X, Y = places.ahead(j[1], x, y); a.show = (u, v); angle = guide.side(math.atan2(y, x))
+    if how == 'direction': return f'Seen from where that picture was taken it is {angle}, heading {math.degrees(j[1][2] + math.atan2(y, x)):.0f}. Its distance is unknown: the depth sensor sees 2 m far and 35 degrees to each side. Turn to it or go nearer, then look and point again.'
+    return f'{math.hypot(x, y):.2f} m from where that picture was taken, {angle}, ' + (f'{100 * up:.0f} cm above the floor' if how == 'depth' else 'if it is on the floor') + f'. On the map: x {X:.2f}, y {Y:.2f}. To see it better: go_near with these numbers, then look and point again.'
 @tool('The map so far, drawn in letters: walls, floor, what is still unknown, things and named places. For planning a route.')
 def map(a):
     g = a.guide

@@ -12,6 +12,7 @@ from kivy.base import EventLoop
 from kivy.config import Config
 Config.set('graphics', 'width', '1280'); Config.set('graphics', 'height', '720')
 from kivy.core.window import Window
+from kivy.uix.scrollview import ScrollView
 from kivy.tests.common import UnitTestTouch
 from main import LairApp, brief
 from test_tilt import held, spin
@@ -61,7 +62,7 @@ def test_drive(w):
 
 def test_nothing_covers_stop(w):
     a = w.app
-    for page in ('drive', 'guide', 'posture', 'emotes', 'assistant', 'network', 'tarsus', 'connection'): a.open(page); w.h.go(.2); assert [b for b in overlaps(a, page) if 'Stop' in b] == [], page
+    for page in ('drive', 'guide', 'posture', 'emotes', 'chat', 'assistant', 'network', 'tarsus', 'connection'): a.open(page); w.h.go(.2); assert [b for b in overlaps(a, page) if 'Stop' in b] == [], page
     a.open('drive')
 
 
@@ -169,7 +170,7 @@ def overlaps(app, page):
     def visit(x, clip):
         if not x.opacity: return                                # and all that is in it
         if x is app.view.ids.toast.__self__: return           # lies over the page on purpose, for five seconds
-        if x.__class__.__name__ in ('ScrollView',):
+        if isinstance(x, ScrollView):
             a, b = x.to_window(x.x, x.y); clip = (a, b, a + x.width, b + x.height)
         if getattr(x, 'text', '') or x.__class__.__name__ in ('Stick', 'Glide', 'Turnable', 'Field', 'Plain'):
             if x.opacity and x.width > 1 and x.height > 1:
@@ -188,10 +189,22 @@ def test_everything_fits_on_a_phone(w):
     a.where = 'Could not start the connection. Press Connect on the Connection page to try again.'; a.say(brief('JVM exception occurred: ' + 'java.lang.ClassNotFoundException: no such class on path ' * 6 + '\nmore')); bad = []
     a.can_tilt, a.motion, a.tilting = True, Phone(), True; a.view.ids.reach.text = 'This is as far as the legs reach. Another body height may allow more.'
     a.camera = [40, 0]      # the hole beside the screen, as on that phone
-    for page in ('drive', 'guide', 'posture', 'network', 'assistant', 'emotes', 'tarsus', 'tarsus_vision', 'connection'): a.page = page; h.go(.3); h.shot('phone_' + page); bad += overlaps(a, page)
+    for page in ('drive', 'guide', 'posture', 'network', 'chat', 'assistant', 'emotes', 'tarsus', 'tarsus_vision', 'connection'): a.page = page; h.go(.3); h.shot('phone_' + page); bad += overlaps(a, page)
     a.page = 'drive'; a.say('The robot must stand before it can do that.'); h.go(.3); h.shot('phone_message'); toast = a.view.ids.toast; assert toast.opacity == 1 and toast.is_shortened is False and toast.texture_size[0] <= toast.width and toast.top <= a.view.ids.stop.y; s = a.view.ids.move; assert toast.y > s.to_window(*s.pos)[1] + s.height
     stop = a.view.ids.stop; x, y = stop.to_window(*stop.pos); assert x >= 0 and x + stop.width <= Window.width and stop.width >= 120 and stop.height >= 44
     a.page = 'drive'; h.go(.2); assert min(a.view.ids.move.size) >= 100 and a.view.ids.move.to_window(*a.view.ids.move.pos)[0] >= 40; a.camera = [0, 0]; a.tilting = a.can_tilt = False; a.motion = None; Window.size = old; h.go(.3); assert not bad, bad
+
+
+@pytest.mark.parametrize('height', [150, 210])
+def test_the_keyboard_never_covers_what_is_written(w, height):
+    """stands in for Android's keyboard, which covers more than half of a phone held sideways"""
+    a, h, i = w.app, w.h, w.app.view.ids; old = Window.size; Window.size = PHONE; h.go(.5); bad = []
+    try:
+        for page, name in (('chat', 'talk_words'), ('guide', 'words'), ('assistant', 'address'), ('assistant', 'key'), ('assistant', 'model'), ('network', 'weights'), ('connection', 'router')):
+            a.open(page); h.go(.3); f = i[name]; f.focus = True; a.keyboard = height; h.go(.4); y = f.to_window(*f.pos)[1]; stop = i.stop.to_window(*i.stop.pos)[1]
+            assert y >= height and y + f.height <= stop + 1 and stop > height and a.typing, (page, name, y, stop); bad += overlaps(a, page); h.shot(f'keyboard_{page}_{name}'); f.focus = False; h.go(.2); assert a.view.height == Window.height and a.view.y == 0 and not a.typing
+    finally: a.keyboard = 0; a.page = 'drive'; Window.size = old; h.go(.3)
+    assert not bad, bad
 
 
 @pytest.mark.parametrize('service', ['works', 'missing', 'silent'])
