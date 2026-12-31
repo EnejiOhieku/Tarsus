@@ -1,6 +1,6 @@
 """What only a phone needs. Call all of it from the app's main thread: from others Android does not find the app's own classes."""
 import json, os, time
-_lock = None
+_lock = _awake = None
 SERVICE = 'com.enejiohieku.tarsus.tarsuslair.ServiceRouter'     # package.domain, package.name, and the service's name in buildozer.spec
 
 
@@ -46,13 +46,24 @@ def choose_file(then, most):
     activity.bind(on_activity_result=result); i = Intent('android.intent.action.OPEN_DOCUMENT'); i.addCategory('android.intent.category.OPENABLE'); i.setType('*/*'); here.startActivityForResult(i, CODE)
 
 
+def _wifi():
+    from jnius import autoclass, cast
+    return cast('android.net.wifi.WifiManager', _context().getApplicationContext().getSystemService(autoclass('android.content.Context').WIFI_SERVICE))
+
+
+def quick_wifi():
+    """keeps the phone's Wi-Fi from dozing between packets, which holds messages back for up to 0.3 s. It counts while the app is in front"""
+    global _awake
+    if _awake: return
+    from jnius import autoclass
+    _awake = _wifi().createWifiLock(4 if autoclass('android.os.Build$VERSION').SDK_INT >= 29 else 3, 'tarsus_lair'); _awake.setReferenceCounted(False); _awake.acquire()         # low latency, or before Android 10 high performance
+
+
 def allow_multicast():
     """Android drops multicast unless an app holds this lock. Routers are found by multicast"""
     global _lock
     if _lock: return
-    from jnius import autoclass, cast
-    wifi = cast('android.net.wifi.WifiManager', _context().getApplicationContext().getSystemService(autoclass('android.content.Context').WIFI_SERVICE))
-    _lock = wifi.createMulticastLock('tarsus_lair'); _lock.setReferenceCounted(False); _lock.acquire()
+    _lock = _wifi().createMulticastLock('tarsus_lair'); _lock.setReferenceCounted(False); _lock.acquire()
 
 
 def start_router(partner='', join=True):

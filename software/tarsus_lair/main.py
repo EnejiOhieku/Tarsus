@@ -29,7 +29,7 @@ from kivymd.uix.menu import MDDropdownMenu
 import android_parts as android
 import agent, footage, network, places, sight, splash, tilt, trouble
 from guide import Guide
-from pilot import BOOL, DOUBLE, DOUBLES, EMOTES, FAULTS, GAITS, INT, NAN, ROS, STRING, Pilot
+from pilot import BOOL, DOUBLE, DOUBLES, EMOTES, FAULTS, GAITS, INT, LOST, NAN, ROS, STRING, Pilot
 from rosz import PORT, ZenohLink, own_router
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -264,7 +264,7 @@ class LairApp(MDApp):
     title = 'Tarsus Lair'; icon = str(HERE / 'icon.png')
     pilot = ObjectProperty(None, allownone=True)
     headline, detail, message, battery, action, action_text = StringProperty('Looking for the robot'), StringProperty(), StringProperty(), StringProperty(), StringProperty(), StringProperty()
-    page = StringProperty('drive'); steering = BooleanProperty(False); connected = BooleanProperty(False); depth_on = BooleanProperty(True); blocked = BooleanProperty(False); low = BooleanProperty(False); alarm = BooleanProperty(False)
+    page = StringProperty('drive'); steering = BooleanProperty(False); connected = BooleanProperty(False); depth_on = BooleanProperty(True); blocked = BooleanProperty(False); low = BooleanProperty(False); old_picture = StringProperty(''); delay = StringProperty(''); alarm = BooleanProperty(False)
     video, depth = ObjectProperty(None, allownone=True), ObjectProperty(None, allownone=True); joining = BooleanProperty(True); links = StringProperty(); emote = StringProperty(); gait = StringProperty('robot setting'); router_text = StringProperty(); where = StringProperty()
 
     def __init__(s, router='', port=PORT, **k): super().__init__(**k); s.auto = None; s.fixed_router, s.port = router, port; s.jobs = 0; s.seen_jpeg = s.seen_depth = 0; s.keys = set(); s.trying = s.leaving = False; s.said = 0; s.motion = s.grip = None; s.follow_turn = 0.0; s.backed = -9.
@@ -370,8 +370,9 @@ class LairApp(MDApp):
         def work():
             if old: old.close()
             if platform == 'android':
-                try: s.on_main(android.allow_multicast)
-                except Exception as e: print('multicast:', e)          # the robot can still use the address
+                for f in (android.allow_multicast, android.quick_wifi):
+                    try: s.on_main(f)
+                    except Exception as e: print(f'{f.__name__}: {e}')          # the robot can still use the address, and slower Wi-Fi is Wi-Fi too
             domain = int(s.store.get('domain', 0)); partner = f'{wanted}:{PORT}' if wanted and ':' not in wanted else wanted
             if platform != 'android': return Pilot(own_router(partner, join, s.port), domain), 'This computer is a router'
             link, where = s.phone_router(partner, join, again); return Pilot(link, domain), where
@@ -400,13 +401,14 @@ class LairApp(MDApp):
         if m == 'fault': return 'clear_fault', 'Clear fault'
         if not p.in_control: return 'arm', 'Take over from ROS' if p.status.owner == ROS else 'Switch servos on'
         if m == 'seated': return 'stand', 'Stand up'
-        if m in ('standing', 'walking') and p.status.stop_reason: return 'stand', 'Continue'
+        if m in ('standing', 'walking') and p.stopped: return 'stand', 'Continue'
         if m in ('standing', 'walking'): return 'sit', 'Sit down'
         return '', ''
 
     def refresh(s, _):
         s.trouble.beat(); p = s.pilot; st = p.status if p else None; s.connected = bool(p and p.connected); s.action, s.action_text = s.next_step(p); robot = s.view.ids.robot; robot.live = s.connected
-        s.steering = bool(s.connected and p.in_control and p.mode in ('standing', 'walking') and not st.stop_reason)
+        s.steering = bool(s.connected and p.in_control and p.mode in ('standing', 'walking') and not p.stopped)          # a gap in the link does not take the stick away
+        age = p.picture_age if s.connected and s.video else 0; s.old_picture = f'Picture from {age:.0f} s ago' if age > 1.5 else ''; s.delay = f'Commands and answers {p.late.now * 1000:.0f} ms, video {p.late_video.now * 1000:.0f} ms, depth {p.late_depth.now * 1000:.0f} ms behind the quickest ones' if s.connected else ''
         if s.message and time.monotonic() - s.said > 5: s.message = ''
         if not s.connected:
             s.headline, s.detail = 'No robot', ('The robot stopped sending. It stops by itself.' if st else 'Switch it on. It joins by itself when it is on this Wi-Fi.') if p else s.where
@@ -416,7 +418,8 @@ class LairApp(MDApp):
             s.headline = {'disarmed': 'Servos off', 'seated': 'Seated', 'rising': 'Standing up', 'standing': 'Standing', 'walking': 'Walking', 'sitting': 'Sitting down', 'fault': 'Fault'}.get(p.mode, p.mode)
             tilt = math.degrees(math.hypot(st.roll, st.pitch)); s.blocked = st.forward_blocked and p.mode in ('standing', 'walking')
             if st.emote: s.headline = next((t for t, n in EMOTES.items() if n == st.emote), st.emote)
-            owner = 'ROS is driving. ' if st.owner == ROS else ''; why = f'{st.stop_reason[:1].upper()}{st.stop_reason[1:]}. ' if st.stop_reason else ''
+            owner = 'ROS is driving. ' if st.owner == ROS else ''; why = f'{p.stopped[:1].upper()}{p.stopped[1:]}. ' if p.stopped else ''
+            if p.weak or st.stop_reason == LOST and p.mode in ('standing', 'walking'): why = 'Weak connection. It stands still until it hears the app again. '
             see = '' if not s.blocked else f'Something is {st.obstacle_distance * 100:.0f} cm ahead. ' if st.obstacle_distance == st.obstacle_distance else 'Cannot see ahead. '
             s.detail = (owner + why + see + (', '.join(faults).capitalize() + '. ' if faults else '') + (f'Tilted {tilt:.0f}°.' if tilt >= 2 else 'Level.')).strip()
             robot.feet = p.feet; s.yaw, s.pitch, s.roll = p.angles()
@@ -673,7 +676,7 @@ class LairApp(MDApp):
 
     def look_away(s):
         s.keys.clear(); s.let_go_of_tilt(); s.end_guiding('Stopped, because the app was not in front'); p = s.pilot
-        if p and p.in_control and p.mode in ('standing', 'walking', 'rising') and p.status.stop_reason == '': s.background(p.let_go, lambda r: s.say('Stopped, because the app was not in front'))
+        if p and p.in_control and p.mode in ('standing', 'walking', 'rising') and not p.stopped: s.background(p.let_go, lambda r: s.say('Stopped, because the app was not in front'))
 
     def set_gait(s, g): s.gait = g; s.pilot and s.pilot.pose(gait=g)
     def set_height(s, mm): s.pilot and s.pilot.pose(height=mm / 1000)

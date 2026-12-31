@@ -60,5 +60,5 @@ def test_walks_over_steps_without_ros():
     try:
         p.auto = network.Autopilot(network.check(GOOD)); wait(lambda: p.connected and p.depth); p.learn_scale(); assert p.auto.unit == 9; assert p.ask('arm')[0]; wait(lambda: p.mode == 'seated'); time.sleep(1); assert p.ask('stand')[0]; wait(lambda: p.mode == 'standing'); assert p.chose is None
         p.smart = True; p.drive(forward=.09); start = sim.position(); time.sleep(15); went = (sim.position() - start)[1]; print(f'\nsimulated: {went:.2f} m of 1.35 m, one decision {1e3 * p.auto.took:.1f} ms, chose {p.chose}'); assert went > .9 and p.mode == 'walking' and p.chose['height'] > .06 and p.status.owner == 2
-        p.auto.feet = lambda load: None; wait(lambda: p.chose is None, 3); wait(lambda: p.mode in ('sitting', 'seated', 'disarmed'), 4)               # a sense falls silent: no more commands, and the robot sits down by itself
+        p.auto.feet = lambda load: None; wait(lambda: p.chose is None, 3); wait(lambda: p.mode == 'standing', 2); wait(lambda: p.mode in ('sitting', 'seated', 'disarmed'), 8)               # a sense falls silent: no more commands. The robot stands, and after 5 s sits down by itself
     finally: net.stop.set(); t.join(); p.close(); net.close(); hub.close()

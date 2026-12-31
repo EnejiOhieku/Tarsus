@@ -11,6 +11,9 @@ GROUP = '224.0.0.224:7446'      # where Zenoh programs look for each other. Zeno
 ATTACHMENT = struct.Struct('<qqB16s')       # sequence, time in ns, 16, sender id: rmw_zenoh sends it with every message
 
 
+BUFFER = 65536          # bytes kept by the socket. Small, because what waits in there can not be overtaken: with the system's own megabytes a slow Wi-Fi shows pictures seconds late
+
+
 def _config(zenoh): c = zenoh.Config(); c.insert_json5('scouting/multicast/address', json.dumps(GROUP)); return c
 
 
@@ -37,17 +40,29 @@ class ZenohLink:
         import zenoh
         s.z = zenoh; c = _config(zenoh); put = lambda k, v: c.insert_json5(k, json.dumps(v))
         put('mode', 'client' if router else 'router')
-        if router: put('connect/endpoints', [f'tcp/{router}']); put('scouting/multicast/enabled', False)
-        else: put('listen/endpoints', [f'tcp/{listen}']); put('timestamping/enabled', True); put('adminspace/enabled', True)
+        small = f'#so_sndbuf={BUFFER};so_rcvbuf={2 * BUFFER}'
+        if router: put('connect/endpoints', [f'tcp/{router}{small}']); put('scouting/multicast/enabled', False)
+        else: put('listen/endpoints', [f'tcp/{listen}{small}']); put('timestamping/enabled', True); put('adminspace/enabled', True)
         if not router and partner: put('connect/endpoints', [f'tcp/{partner}'])
         if not router and join: put('scouting/multicast/autoconnect', {'router': ['router'], 'peer': ['router', 'peer'], 'client': ['router']})
-        s.session = zenoh.open(c); s.is_router = not router; s.id = str(s.session.zid()); s.kept = []
+        s.session = zenoh.open(c); s.is_router = not router; s.id = str(s.session.zid()); s.kept = []; s.closed = threading.Event()
 
-    def publisher(s, key):
-        p = s.session.declare_publisher(key, congestion_control=s.z.CongestionControl.DROP); s.kept.append(p)
+    def publisher(s, key, first=None):
+        """first=True goes before everything else and at once, for commands and what steering needs. False goes last, for pictures"""
+        P = s.z.Priority; p = s.session.declare_publisher(key, congestion_control=s.z.CongestionControl.DROP, priority={True: P.INTERACTIVE_HIGH, None: P.DATA, False: P.DATA_LOW}[first], express=first is True); s.kept.append(p)
         return lambda data, tag: p.put(data, attachment=tag)
 
-    def subscribe(s, key, got): s.kept.append(s.session.declare_subscriber(key, lambda x: got(bytes(x.payload))))
+    def subscribe(s, key, got, keep=8):
+        """got(bytes) runs in a thread of its own. If it is slower than the messages come, only the newest keep of them wait and
+        older ones are forgotten. Zenoh's own way is a queue of 256 that everything else then waits for as well"""
+        sub = s.session.declare_subscriber(key, s.z.handlers.RingChannel(keep)); s.kept.append(sub)
+        def work():
+            while not s.closed.is_set():
+                try: x = sub.recv()
+                except Exception: return                    # the link was closed
+                try: got(bytes(x.payload))
+                except Exception as e: print(f'{key}: {type(e).__name__}: {e}')
+        threading.Thread(target=work, daemon=True).start()
     def token(s, key): s.kept.append(s.session.liveliness().declare_token(key))
 
     def get(s, key, data, tag, timeout):
@@ -69,7 +84,7 @@ class ZenohLink:
             if r.ok is not None: return sorted({l['dst'].split('/')[-1].rsplit(':', 1)[0] for x in json.loads(r.ok.payload.to_string())['sessions'] if x['whatami'] == 'router' for l in x['links'][:1]})
         return []
 
-    def close(s): s.session.close()
+    def close(s): s.closed.set(); s.session.close()
 
 
 def own_router(partner='', join=True, port=PORT):
@@ -102,10 +117,10 @@ class Node:
             with lock: n += 1; return ATTACHMENT.pack(n, time.time_ns(), 16, me)
         return tag
 
-    def publish(s, topic, type_):
-        put, tag = s.link.publisher(s._key(topic, 'MP', type_, 1)), s._tagger(s.entity); return lambda data: put(data, tag())
+    def publish(s, topic, type_, first=None):
+        put, tag = s.link.publisher(s._key(topic, 'MP', type_, 1), first), s._tagger(s.entity); return lambda data: put(data, tag())
 
-    def subscribe(s, topic, type_, got): s.link.subscribe(s._key(topic, 'MS', type_, 1), got)
+    def subscribe(s, topic, type_, got, keep=8): s.link.subscribe(s._key(topic, 'MS', type_, 1), got, keep)
     def serve(s, name, type_, answer): s.link.serve(s._key(name, 'SS', type_, 10), answer)
 
     def client(s, name, type_):

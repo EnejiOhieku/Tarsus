@@ -47,7 +47,9 @@ def test_drive_with_cmd_vel_then_go_silent(w):
     d = w.d; r = d.ask('/tarsus/stand'); assert not r.success and r.message == 'not armed'
     d.up(); d.spin(2, send=lambda: d.twist(.08)); assert d.st.mode == St.WALKING and d.st.vx == pytest.approx(.08, abs=.001) and d.st.owner == St.ROS
     t = time.time(); d.spin(until=lambda: d.st.vx == 0); assert time.time() - t < 1.1
-    d.spin(until=d.mode(St.DISARMED)); assert time.time() - t < 2.6 and d.st.stop_reason == 'commands lost'
+    d.spin(1.5); assert d.st.mode == St.STANDING and d.st.owner == St.ROS and d.st.stop_reason == 'commands lost'
+    d.spin(1, send=lambda: d.twist(.08)); assert d.st.mode == St.WALKING and d.st.stop_reason == ''                    # a gap in the link: it walks on
+    t = time.time(); d.spin(until=d.mode(St.DISARMED)); assert 5 < time.time() - t < 7.6 and d.st.stop_reason == 'commands lost'
 
 
 def test_emotes(w):
@@ -79,7 +81,7 @@ def test_parameters_and_ros2_tools(w):
 def test_router_restart_mid_walk(w):
     """the robot must stop by itself, and come back on the network without a reset"""
     d = w.d; d.up(); d.spin(1, send=lambda: d.twist(.08)); assert d.st.mode == St.WALKING
-    w.router.stop(); time.sleep(4); d.st = None; w.router.start()
+    w.router.stop(); time.sleep(8); d.st = None; w.router.start()
     d.spin(until=lambda: d.st, timeout=30); assert d.st.mode == St.DISARMED and d.st.stop_reason == 'commands lost'
     d.spin(.5); d.up(); rest(d)
 

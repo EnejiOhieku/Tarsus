@@ -70,8 +70,22 @@ def test_stop_from_anyone_and_needs_stand_again():
 def test_commands_lost(gait, phase):
     r = Robot(gait_type=gait).walking(vy=.12); r.tick(phase * .02, (.12,)); r.cmd(.12); lost = r.t
     while not C.tc_gait_still(ffi.addressof(r.r, 'gait')): r.tick(); assert r.t - lost <= 1000, 'must stop within 1 s'
-    r.tick(3, until=C.TC_DISARMED); assert r.t - lost <= 2200 and not r.r.outputs_on and r.reason == 'commands lost' and r.r.owner == C.TC_NOBODY
+    r.tick(5 - (r.t - lost) / 1000 - .1); assert r.mode == 'standing' and r.r.outputs_on and r.r.owner != C.TC_NOBODY and r.reason == 'commands lost' and r.speed == 0
+    r.tick(3, until=C.TC_DISARMED); assert r.t - lost <= 7000 and not r.r.outputs_on and r.reason == 'commands lost' and r.r.owner == C.TC_NOBODY
     assert not r.cmd(.08); r.tick(.5); assert r.mode == 'disarmed'
+
+
+@pytest.mark.parametrize('gap', [.2, .4, 1., 3., 4.8])
+def test_a_gap_in_the_link_does_not_end_the_walk(gap):
+    r = Robot().walking(vy=.08); r.cmd(.08); r.tick(gap); assert r.mode in ('walking', 'standing') and r.r.outputs_on
+    if gap >= 1: assert r.speed == 0 and r.reason == 'commands lost'
+    r.tick(1.5, (.08,)); assert r.mode == 'walking' and r.speed == pytest.approx(.08, abs=.01) and r.reason == ''
+
+
+def test_no_walking_on_after_a_gap_if_the_person_let_go_or_pressed_stop():
+    r = Robot().walking(); r.tick(1); r.tick(1, (0,)); assert r.mode == 'standing' and r.reason == ''            # the stick was let go meanwhile
+    r = Robot().walking(); r.tick(1); assert r.ask(STOP); r.tick(1, (.08,)); assert r.mode == 'standing' and r.speed == 0 and r.reason == 'stopped by the operator'
+    r = Robot().walking(); r.tick(1); assert r.ask(ARM, C.TC_APP); r.tick(1, (.08,), C.TC_ROS); assert r.speed == 0 and r.reason == 'the app took over'
 
 
 def test_idle_sits_and_disarms():
@@ -92,7 +106,9 @@ def test_bad_numbers_do_not_keep_it_walking():
     r = Robot().walking()
     for bad in (dict(vy=math.nan), dict(vx=math.inf), dict(height=math.inf), dict(gait=9), dict(phase=[0, math.inf, 0, 0, 0, 0])): assert not r.cmd(**bad)
     for _ in range(60): r.cmd(math.nan); r.tick()
-    assert r.mode == 'sitting'
+    assert r.speed == 0 and r.reason == 'commands lost'
+    for _ in range(250): r.cmd(math.nan); r.tick()
+    assert r.mode in ('sitting', 'disarmed')
 
 
 def test_command_fields_and_limits():

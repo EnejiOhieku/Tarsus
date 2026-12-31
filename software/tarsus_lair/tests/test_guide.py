@@ -183,7 +183,16 @@ def test_follow():
         assert g.result == 'It lost the person'
     finally: w.close()
 
-def test_stops_without_senses():
+def test_a_gap_in_the_link_only_makes_it_wait():
     w = World([]); g = w.g
-    try: n = g.start('go', 1.5, 0.); time.sleep(.5); assert g.want; w.stop.set(); assert 'blind' in (r := g.wait(n, 5)) or 'not connected' in r; assert g.want is None; g.start('explore'); assert g.job is None and g.result
+    try:
+        n = g.start('go', 1.2, 0.); time.sleep(1.5); real = g.status; g.status = lambda *a: None; time.sleep(2.5); assert g.want == (0., 0., 0.) and g.doing.endswith(guide.WAITS); x = w.at[0]; time.sleep(1); assert w.at[0] == x
+        g.status = real; time.sleep(.6); assert g.want[0] > 0 and not g.doing.endswith(guide.WAITS); assert g.wait(n, 40) == 'Arrived'
+        n = g.start('go', 0., 0.); time.sleep(1); g.status = lambda m, up: real(N(**{**vars(m), 'stop_reason': guide.LOST}), up); time.sleep(1); assert g.want == (0., 0., 0.)          # the robot itself says so
+        g.status = lambda m, up: real(N(**{**vars(m), 'stop_reason': 'stopped by the operator'}), up); assert g.wait(n, 2) == 'stopped by the operator'          # and this one is meant
+    finally: w.close()
+
+def test_stops_without_senses(monkeypatch):
+    monkeypatch.setattr(guide, 'PATIENCE', 1.5); w = World([]); g = w.g
+    try: n = g.start('go', 1.5, 0.); time.sleep(.5); assert g.want; w.stop.set(); time.sleep(1.4); assert g.want == (0., 0., 0.); assert 'blind' in (r := g.wait(n, 5)) or 'not connected' in r; assert g.want is None; g.start('explore'); assert g.job is None and g.result
     finally: w.close()

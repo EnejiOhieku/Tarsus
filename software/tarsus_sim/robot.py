@@ -21,6 +21,9 @@ PARAMS = ('ListParameters', 'GetParameters', 'GetParameterTypes', 'DescribeParam
 PARAM_NAMES = ('list_parameters', 'get_parameters', 'get_parameter_types', 'describe_parameters', 'set_parameters', 'set_parameters_atomically')
 
 
+CATCH_UP = .1           # s
+
+
 def stamp(): t = time.time_ns(); return ffi.new('struct tc_stamp *', (t // 10**9, t % 10**9))[0]
 
 
@@ -32,18 +35,18 @@ class Networked:
     def __init__(s, sim, router, domain=0):
         s.sim, s.stop, s.threads = sim, threading.Event(), []
         s.main, s.vision = Node(ZenohLink(router), 'tarsus', domain), Node(ZenohLink(router), 'tarsus_vision', domain); n = s.main
-        s.joints, s.imu, s.feet = n.publish('joint_states', 'sensor_msgs/JointState'), n.publish('imu', 'sensor_msgs/Imu'), n.publish('foot_loads', 'tarsus_msgs/FootLoads')
-        s.battery, s.status = n.publish('battery', 'sensor_msgs/BatteryState'), n.publish('tarsus/status', 'tarsus_msgs/RobotStatus')
-        n.subscribe('cmd_vel', 'geometry_msgs/Twist', lambda d: s._command(C.tc_msg_read_twist, d, False))
-        n.subscribe('tarsus/body_command', 'tarsus_msgs/BodyCommand', lambda d: s._command(C.tc_msg_read_body_command, d, False))
-        n.subscribe('tarsus/app/body_command', 'tarsus_msgs/BodyCommand', lambda d: s._command(C.tc_msg_read_body_command, d, True))
+        s.joints, s.imu, s.feet = n.publish('joint_states', 'sensor_msgs/JointState'), n.publish('imu', 'sensor_msgs/Imu', first=True), n.publish('foot_loads', 'tarsus_msgs/FootLoads')
+        s.battery, s.status = n.publish('battery', 'sensor_msgs/BatteryState'), n.publish('tarsus/status', 'tarsus_msgs/RobotStatus', first=True)
+        n.subscribe('cmd_vel', 'geometry_msgs/Twist', lambda d: s._command(C.tc_msg_read_twist, d, False), 1)
+        n.subscribe('tarsus/body_command', 'tarsus_msgs/BodyCommand', lambda d: s._command(C.tc_msg_read_body_command, d, False), 1)
+        n.subscribe('tarsus/app/body_command', 'tarsus_msgs/BodyCommand', lambda d: s._command(C.tc_msg_read_body_command, d, True), 1)
         for t in TRIGGERS:
             n.serve(f'tarsus/{t}', 'std_srvs/Trigger', lambda _, t=t: s._trigger(t, False))
             if t != 'stop': n.serve(f'tarsus/app/{t}', 'std_srvs/Trigger', lambda _, t=t: s._trigger(t, True))
         for app in (False, True): n.serve('tarsus/app/emote' if app else 'tarsus/emote', 'tarsus_msgs/Emote', lambda d, app=app: s._emote(d, app))
         for i, (name, type_) in enumerate(zip(PARAM_NAMES, PARAMS)):
             for node, vision in ((s.main, False), (s.vision, True)): node.serve(f'{node.name}/{name}', f'rcl_interfaces/{type_}', lambda d, i=i, v=vision: sim.params(v, i, d))
-        s.video, s.depth = s.vision.publish('camera/image/compressed', 'sensor_msgs/CompressedImage'), s.vision.publish('depth/image_raw', 'sensor_msgs/Image')
+        s.video, s.depth = s.vision.publish('camera/image/compressed', 'sensor_msgs/CompressedImage', first=False), s.vision.publish('depth/image_raw', 'sensor_msgs/Image')
 
     def _command(s, read, data, app):
         c = ffi.new('struct tc_command *')
@@ -104,13 +107,16 @@ def run(sim, net, seconds=None, view=False):
     if view:
         import mujoco.viewer
         window = mujoco.viewer.launch_passive(sim.m, sim.d, show_left_ui=False, show_right_ui=False); window.cam.type = mujoco.mjtCamera.mjCAMERA_TRACKING; window.cam.trackbodyid = sim.m.body('base_link').id; window.cam.lookat[:], window.cam.distance, window.cam.azimuth, window.cam.elevation = [0, .3, .04], 1.2, 215, -28
-    start = time.monotonic(); base = sim.step_n
+    start = time.monotonic(); base = sim.step_n; lost = 0.; told = start
     while not net.stop.is_set() and (seconds is None or time.monotonic() - start < seconds) and (window is None or window.is_running()):
         with sim.lock:
             for _ in range(10): sim.step()
             if sim.m.nmocap: x, y, a = worlds.stroll(sim.step_n / 1000); sim.d.mocap_pos[0, :2] = x, y; sim.d.mocap_quat[0] = worlds.turned(math.degrees(a))
         behind = time.monotonic() - start - (sim.step_n - base) / 1000
-        if behind > .5: print(f'this computer is too slow: {behind:.1f} s lost', flush=True); start += behind
+        if behind > CATCH_UP: start += behind - CATCH_UP; lost += behind - CATCH_UP                # not faster than that: the robot counts its own time, and would believe that commands stopped coming
+        if time.monotonic() - told > 10:
+            if lost > .5: print(f'this computer is too slow: the last 10 s took it {100 * lost / (10 - min(lost, 9)):.0f} % longer. --no-video helps, and no --view', flush=True)
+            told, lost = time.monotonic(), 0.
         if window and sim.step_n % 20 == 0:
             with sim.lock: window.sync()
         if behind < 0: time.sleep(-behind)

@@ -26,7 +26,7 @@ struct tc_robot_config {
     float max_tilt_command;                         /* rad */
     float accel, turn_accel, stop_accel;
     struct tc_level_config level;
-    float command_timeout, idle_timeout;            /* s */
+    float command_timeout, lost_timeout, idle_timeout;      /* s */
     float battery_warn, battery_critical;           /* V */
     float tilt_fault;                               /* rad */
     float obstacle_stop;                            /* m */
@@ -74,6 +74,7 @@ struct tc_robot {
     float mode_time, arm_time, warn_time, critical_time, tilt_time, backed;
     uint32_t last_command_ms, last_active_ms;
     uint8_t servo_failures;
+    bool lost;                                      /* walking, and commands stopped coming: it stands and waits for them */
     bool stand_pending, halted, disarm_after, obstacle_latched, sit_settled;
 };
 

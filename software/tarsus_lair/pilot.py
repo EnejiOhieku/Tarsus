@@ -17,17 +17,30 @@ BOOL, INT, DOUBLE, STRING, DOUBLES = 1, 2, 3, 4, 8          # ROS parameter type
 FIELD = {BOOL: 'bool_value', INT: 'integer_value', DOUBLE: 'double_value', STRING: 'string_value', DOUBLES: 'double_array_value'}
 
 
+LOST = 'commands lost'          # the robot's word for it: it stands and waits, and walks on when it hears commands again
+GONE, HOLD = 2.5, 6.0           # s without a word from the robot: then it counts as gone; so long it is told what to do all the same
+
+
+class Late:
+    """how much later a message comes than the quickest ones did. The robot's clock and ours need not agree"""
+    def __init__(s): s.least, s.at, s.now = None, 0.0, 0.0
+    def __call__(s, stamp):
+        t = time.monotonic(); d = t - stamp.sec - stamp.nanosec * 1e-9
+        s.least = d if s.least is None or d < s.least or d - s.least > 30 else s.least + 1e-4 * (t - s.at); s.at = t; s.now = d - s.least; return s.now
+
+
 class Pilot:
     def __init__(s, link, domain=0):
         s.node = Node(link, 'tarsus_lair', domain); s.closed = threading.Event(); s.lock = threading.Lock()
         s.status, s.seen, s.battery, s.feet, s.imu, s.jpeg, s.depth = None, 0.0, NAN, [0.0] * 6, None, None, None      # the newest of each
         s.joints = None; s.jpeg_n = s.depth_n = 0; s.want = SimpleNamespace(forward=0.0, left=0.0, turn=0.0, height=NAN, pitch=0.0, roll=0.0, gait=0); s.heading = s.north = s.imu_seen = 0.0; s.auto, s.smart, s.chose = None, False, None; s.guide = s.camera = None; s.scaled = False; s.limits = dict(forward=.12, sideways=.10, turn=.8)
-        def on(topic, type_, use): s.node.subscribe(topic, type_, lambda d: use(decode(type_.split('/')[1], d)))
+        def on(topic, type_, use, keep=4): s.node.subscribe(topic, type_, lambda d: use(decode(type_.split('/')[1], d)), keep)
+        s.heard = s.jpeg_at = 0.0; s.late_depth, s.late_video, s.late = Late(), Late(), Late()
         on('tarsus/status', 'tarsus_msgs/RobotStatus', s._status); on('foot_loads', 'tarsus_msgs/FootLoads', s._feet)
         on('imu', 'sensor_msgs/Imu', s._imu)
-        on('joint_states', 'sensor_msgs/JointState', lambda m: setattr(s, 'joints', m.position))
-        on('camera/image/compressed', 'sensor_msgs/CompressedImage', s._jpeg); on('depth/image_raw', 'sensor_msgs/Image', s._depth)
-        s._body = s.node.publish('tarsus/app/body_command', 'tarsus_msgs/BodyCommand')
+        on('joint_states', 'sensor_msgs/JointState', lambda m: setattr(s, 'joints', m.position), 1)
+        on('camera/image/compressed', 'sensor_msgs/CompressedImage', s._jpeg, 1); on('depth/image_raw', 'sensor_msgs/Image', s._depth, 1)          # of pictures only the newest: an old one is worse than none
+        s._body = s.node.publish('tarsus/app/body_command', 'tarsus_msgs/BodyCommand', first=True)
         s._ask = {k: s.node.client(f'tarsus/{"" if k == "stop" else "app/"}{k}', 'std_srvs/Trigger') for k in ('arm', 'stand', 'sit', 'clear_fault', 'stop')}
         s._ask['emote'] = s.node.client('tarsus/app/emote', 'tarsus_msgs/Emote')
         s._param = {(n, k): s.node.client(f'{n}/{f}', f'rcl_interfaces/{k}') for n in ('tarsus', 'tarsus_vision') for k, f in
@@ -37,14 +50,14 @@ class Pilot:
     # guide is a guide.Guide: while it has a task, its speeds count instead of drive()'s
     # auto is a network.Autopilot, smart lets it choose how to walk, chose is what it chose last
     def _status(s, m):
-        s.status, s.seen = m, time.monotonic()
+        s.status, s.seen = m, time.monotonic(); s.heard = s.seen; s.late(m.header.stamp)
         up = s.mode in ('standing', 'walking')
         if s.auto: s.auto.status(m, up)
         if s.guide: s.guide.status(m, up and s.in_control)
     def _feet(s, m):
         s.feet = m.load
         if s.auto: s.auto.feet(m.load)
-    def _imu(s, m): q = m.orientation; s.imu = m; s.imu_seen = time.monotonic(); s.auto and s.auto.imu(m); s.guide and s.guide.imu(m); s.heading = math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z))
+    def _imu(s, m): q = m.orientation; s.imu = m; s.imu_seen = s.heard = time.monotonic(); s.auto and s.auto.imu(m); s.guide and s.guide.imu(m); s.heading = math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z))
 
     def angles(s):
         """yaw, pitch, roll in degrees: turned left, nose up and right side down are positive. Measured by the robot's IMU. It has
@@ -52,11 +65,19 @@ class Pilot:
         return math.degrees(math.remainder(s.heading - s.north, 2 * math.pi)), -math.degrees(s.status.pitch), math.degrees(s.status.roll)
     def zero_yaw(s): s.north = s.heading
 
-    def _jpeg(s, m): s.jpeg = bytes(m.data); s.jpeg_n += 1; s.guide and s.guide.picture(s.jpeg); s.camera and s.camera.show(s.jpeg)
-    def _depth(s, m): s.depth = (m.width, m.height, bytes(m.data)); s.depth_n += 1; s.auto and s.auto.depth(*s.depth); s.guide and s.guide.depth(*s.depth)
+    def _jpeg(s, m): s.jpeg = bytes(m.data); s.jpeg_n += 1; late = s.late_video(m.header.stamp); s.jpeg_at = time.monotonic() - late; s.guide and s.guide.picture(s.jpeg, late); s.camera and s.camera.show(s.jpeg)
+    def _depth(s, m): s.depth = (m.width, m.height, bytes(m.data)); s.depth_n += 1; s.auto and s.auto.depth(*s.depth); late = s.late_depth(m.header.stamp); s.guide and s.guide.depth(*s.depth, late)
 
     @property
-    def connected(s): return s.status is not None and time.monotonic() - s.seen < 1.0
+    def connected(s): return s.status is not None and time.monotonic() - s.heard < GONE
+    @property
+    def weak(s): return s.connected and time.monotonic() - s.heard > .6
+    @property
+    def picture_age(s): return time.monotonic() - s.jpeg_at if s.jpeg else 0.0
+    @property
+    def stopped(s):
+        """why it will not walk until somebody asks it to stand again, or ''. A gap in the link is no such reason"""
+        return '' if s.status is None or s.status.stop_reason == LOST and s.mode in ('standing', 'walking') else s.status.stop_reason
     @property
     def mode(s): return MODES[s.status.mode] if s.connected and s.status.mode < len(MODES) else 'offline'
     @property
@@ -76,7 +97,8 @@ class Pilot:
 
     def _send(s):
         while not s.closed.wait(.05):
-            if not s.in_control or s.mode not in ('standing', 'walking'): s.chose = None; continue
+            m = s.status            # what it said last, even if that is a while ago: it may hear us although we do not hear it. It takes nothing from who is not in control
+            if not m or m.owner != APP or MODES[min(m.mode, 6)] not in ('standing', 'walking') or time.monotonic() - s.heard > HOLD: s.chose = None; continue
             with s.lock: w = SimpleNamespace(**vars(s.want))
             go = s.guide and s.guide.want
             if go: w.forward, w.left, w.turn = (max(-l, min(l, v)) for v, l in zip(go, (s.limits['forward'], s.limits['sideways'], s.limits['turn'])))

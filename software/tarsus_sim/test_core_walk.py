@@ -41,7 +41,8 @@ def test_stays_level_walking_uphill():
 
 def test_silence_stops_and_seats():
     s = SimRobot(); s.stand_up(); s.drive(3, forward=.1); s.run(1.0, s.clear); p = s.position(); s.run(.2, s.clear); assert np.linalg.norm(s.position()[:2] - p[:2]) < 2e-3
-    s.run(1.1, s.clear); assert s.mode == 'disarmed' and s.position()[2] < .045, (s.mode, s.position())       # it sits, then switches off
+    s.run(3, s.clear); assert s.mode == 'standing' and s.position()[2] > .055, (s.mode, s.position())         # it stands and waits for the commands to come back
+    s.run(3, s.clear); assert s.mode == 'disarmed' and s.position()[2] < .045, (s.mode, s.position())       # then it sits and switches off
 
 
 def test_lost_vision_blocks_forward_only():

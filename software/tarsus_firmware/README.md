@@ -57,7 +57,8 @@ ros2 service call /tarsus/stop std_srvs/srv/Trigger
 ros2 service call /tarsus/emote tarsus_msgs/srv/Emote "{name: hula}"
 ```
 
-- `tarsus_bringup teleop` sends commands all the time a key is held. `teleop_twist_keyboard` sends one per key press, and the robot stops and sits after 0.3 s of silence, so it works only with a fast keyboard repeat.
+- `tarsus_bringup teleop` sends commands all the time a key is held. `teleop_twist_keyboard` sends one per key press, and the robot stops after 0.3 s of silence, so it walks smoothly only with a fast keyboard repeat.
+- After those 0.3 s the robot stands still with its servos on and walks on when commands come back. After 5 s without any it sits and switches the servos off. `safety.command_timeout` and `safety.lost_timeout` can only be made shorter.
 - After `stop`, call `stand` before walking again. `sit` sits down; a second `sit` switches the servos off.
 - Parameters are saved the next time the robot is switched off with `sit`, `sit`, or sits down by itself.
 

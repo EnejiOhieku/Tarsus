@@ -51,7 +51,7 @@ static void disarm(struct tc_robot *r)
     set_mode(r, TC_DISARMED);
     r->emote = r->emote_next = TC_EMOTE_NONE;
     r->owner = TC_NOBODY; r->legs_on = 0; r->outputs_on = false;
-    r->stand_pending = r->halted = r->disarm_after = r->obstacle_latched = false;
+    r->stand_pending = r->halted = r->lost = r->disarm_after = r->obstacle_latched = false;
     r->cmd = tc_command_velocity(0, 0, 0);
     r->command_limited = r->gait_rejected = false;
     memset(&r->level, 0, sizeof r->level);
@@ -92,7 +92,7 @@ bool tc_robot_request(struct tc_robot *r, enum tc_source from, enum tc_request w
     if (what == TC_REQ_STOP) {              /* from anyone, always */
         r->cmd.vx = r->cmd.vy = r->cmd.wz = 0;
         r->halted = true;
-        r->stand_pending = false;
+        r->stand_pending = r->lost = false;
         if (r->mode == TC_STANDING || r->mode == TC_WALKING || r->mode == TC_RISING) r->stop_reason = TC_STOP_REQUEST;
         return true;
     }
@@ -103,7 +103,7 @@ bool tc_robot_request(struct tc_robot *r, enum tc_source from, enum tc_request w
             r->owner = from;                /* the app takes over, and the robot stops first */
             r->last_active_ms = r->last_command_ms = now;
             r->cmd = tc_command_velocity(0, 0, 0);
-            r->halted = true; r->stand_pending = false;
+            r->halted = true; r->stand_pending = r->lost = false;
             r->stop_reason = TC_STOP_TAKEOVER;
             return true;
         }
@@ -134,7 +134,7 @@ bool tc_robot_request(struct tc_robot *r, enum tc_source from, enum tc_request w
     if (what == TC_REQ_STAND) {
         if (r->mode == TC_SITTING) REFUSE("sitting down: try again when seated");
         r->cmd = tc_command_velocity(0, 0, 0);
-        r->halted = false;
+        r->halted = r->lost = false;
         r->stop_reason = TC_STOP_NONE;
         if (r->mode == TC_SEATED) r->stand_pending = true;
         return true;
@@ -178,6 +178,7 @@ bool tc_robot_command(struct tc_robot *r, enum tc_source from, const struct tc_c
     for (int i = 0; i < TC_LEGS; i++) if (isinf(c->phase[i])) return false;
     r->cmd = *c;
     r->last_command_ms = r->last_active_ms = now;
+    if (r->lost) { r->lost = false; r->stop_reason = TC_STOP_NONE; }       /* the owner is back: walk on */
     if (r->halted) r->cmd.vx = r->cmd.vy = r->cmd.wz = 0;
     return true;
 }
@@ -266,7 +267,7 @@ static void watch_obstacle(struct tc_robot *r, const struct tc_inputs *in, float
 
 static void walk(struct tc_robot *r, const struct tc_inputs *in, float dt, bool stopping)
 {
-    struct tc_motion m = resolve(r, !stopping && !r->halted && in->imu_ok);
+    struct tc_motion m = resolve(r, !stopping && !r->halted && !r->lost && in->imu_ok);
     if (r->emote_next && !stopping) { m.vx = m.vy = m.wz = m.rx = m.ry = 0; m.height = TC_EMOTE_HEIGHT; }     /* get into the starting stance */
     if (stopping) { m.rx = r->gait.rx - r->gait.level_rx; m.ry = r->gait.ry - r->gait.level_ry; m.height = r->gait.height; }
     struct tc_level_config level = r->cfg.level;
@@ -274,7 +275,7 @@ static void walk(struct tc_robot *r, const struct tc_inputs *in, float dt, bool 
     tc_level_update(&r->level, &level, dt, m.rx, m.ry, in->rx, in->ry, r->gait.pose_held);
     r->gait.level_rx = r->level.rx; r->gait.level_ry = r->level.ry;
     r->gait.cfg = (struct tc_gait_config){r->cfg.reach, r->cfg.accel, r->cfg.turn_accel, r->cfg.stop_accel};
-    tc_gait_tick(&r->gait, dt, &m, stopping || r->halted, !stopping && !r->halted);
+    tc_gait_tick(&r->gait, dt, &m, stopping || r->halted || r->lost, !stopping && !r->halted && !r->lost);
     r->command_limited |= r->gait.limited;
     memcpy(r->q, r->gait.q, sizeof r->q);
 }
@@ -337,7 +338,13 @@ void tc_robot_tick(struct tc_robot *r, const struct tc_inputs *in, uint32_t now)
     if (r->emote || r->emote_next) r->last_active_ms = now;     /* the dance is longer than the idle limit */
     const float quiet = (float)(now - r->last_command_ms) * 1e-3f, idle = (float)(now - r->last_active_ms) * 1e-3f;
     const bool wants_motion = r->cmd.vx != 0 || r->cmd.vy != 0 || r->cmd.wz != 0;
-    if ((r->mode == TC_WALKING || (r->mode == TC_STANDING && wants_motion)) && quiet > r->cfg.command_timeout && !r->halted) sit(r, TC_STOP_COMMANDS_LOST, true);
+    if ((r->mode == TC_WALKING || (r->mode == TC_STANDING && wants_motion)) && quiet > r->cfg.command_timeout && !r->halted && !r->lost) {
+        r->lost = true;                     /* a gap in the radio link is common and short, so stop at once but keep standing */
+        r->stop_reason = TC_STOP_COMMANDS_LOST;
+        r->cmd.vx = r->cmd.vy = r->cmd.wz = 0;
+    }
+    if (r->mode != TC_WALKING && r->mode != TC_STANDING) r->lost = false;
+    if (r->lost && quiet > r->cfg.lost_timeout) sit(r, TC_STOP_COMMANDS_LOST, true);
     if ((r->mode == TC_STANDING || r->mode == TC_SEATED || (r->mode == TC_WALKING && r->halted)) && idle > r->cfg.idle_timeout) sit(r, TC_STOP_IDLE, true);
 
     switch (r->mode) {
@@ -401,7 +408,7 @@ void tc_robot_config_defaults(struct tc_robot_config *c)
         .max_forward = 0.12f, .max_sideways = 0.10f, .max_turn = 0.8f, .max_tilt_command = 15 * TC_DEG,
         .accel = 0.25f, .turn_accel = 3.0f, .stop_accel = 0.5f,
         .level = {true, 0.3f, 2.0f, 8 * TC_DEG},
-        .command_timeout = 0.3f, .idle_timeout = 30, .battery_warn = 7.0f, .battery_critical = 6.6f,
+        .command_timeout = 0.3f, .lost_timeout = 5, .idle_timeout = 30, .battery_warn = 7.0f, .battery_critical = 6.6f,
         .tilt_fault = DEG30, .obstacle_stop = 0.30f, .require_vision = true,
     };
 }
