@@ -119,7 +119,9 @@ def enlarged(jpeg, u, v, share=1 / 3):
     """that part of the picture as a data address for a language model, large enough to read"""
     a = pixels(jpeg); h, w = a.shape[:2]; m, n = round(h * share), round(w * share); i, j = (int(min(max(0, c * k - s / 2), k - s)) for c, k, s in ((v, h, m), (u, w, n))); a = a[i:i + m, j:j + n]; k = max(1, round(480 / m)); y, x = (np.minimum(np.arange(s * k) / k, s - 1.001) for s in (m, n)); r, c = y.astype(int), x.astype(int); f, g = (y - r)[:, None, None], (x - c)[None, :, None]
     a = a.astype(np.float32); b = ((a[r][:, c] * (1 - g) + a[r][:, np.minimum(c + 1, n - 1)] * g) * (1 - f) + (a[np.minimum(r + 1, m - 1)][:, c] * (1 - g) + a[np.minimum(r + 1, m - 1)][:, np.minimum(c + 1, n - 1)] * g) * f).round().astype(np.uint8)
-    chunk = lambda t, d: struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d)); png = b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', b.shape[1], b.shape[0], 8, 2, 0, 0, 0)) + chunk(b'IDAT', zlib.compress(np.concatenate([np.zeros((len(b), 1), np.uint8), b.reshape(len(b), -1)], 1).tobytes(), 6)) + chunk(b'IEND', b'')          # PNG, because Android has no Pillow
+    try: from PIL import Image; f = io.BytesIO(); Image.fromarray(b).save(f, 'JPEG', quality=88); return 'data:image/jpeg;base64,' + base64.b64encode(f.getvalue()).decode()
+    except ImportError: pass
+    chunk = lambda t, d: struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d)); png = b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', b.shape[1], b.shape[0], 8, 2, 0, 0, 0)) + chunk(b'IDAT', zlib.compress(np.concatenate([np.zeros((len(b), 1), np.uint8), b.reshape(len(b), -1)], 1).tobytes(), 6)) + chunk(b'IEND', b'')          # Android has no Pillow, and a PNG needs none
     return 'data:image/png;base64,' + base64.b64encode(png).decode()
 
 

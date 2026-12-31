@@ -89,6 +89,9 @@ def test_points_at_things_in_the_picture(tmp_path):
     v, _, a = make(tmp_path, [use('look'), use('point', across=50, down=46), use('point', across=1, down=3), use('go_near', x=1., y=1.), 'done'], guide=g); a.ask('x'); r = [m['content'] for m in v.asked[-1]['messages'] if m['role'] == 'tool']
     assert '0.99 m' in r[1] or '1.00 m' in r[1] or '1.01 m' in r[1]; assert 'straight ahead' in r[1] and 'x 1.00, y 1.0' in r[1].replace('y 0.99', 'y 1.0') and 'cm above the floor' in r[1] and 'distance is unknown' in r[2] and 'left' in r[2], r          # the near board, not the wall behind it
     p = v.asked[2]['messages'][-1]['content']; assert 'enlarged' in p[0]['text']; big = Image.open(io.BytesIO(base64.b64decode(p[1]['image_url']['url'].split(',')[1]))).convert('RGB'); assert big.size == (639, 480) and big.getpixel((320, 200))[0] > 200 and big.getpixel((30, 30))[1] > 70 and sum(isinstance(m.get('content'), list) for m in v.asked[2]['messages']) == 1
+    import sys; from unittest import mock; whole = np.asarray(im)
+    with mock.patch.object(sight, 'pixels', lambda j: whole), mock.patch.dict(sys.modules, {'PIL': None}): u = sight.enlarged(b'', .5, .4167)          # as on Android
+    assert u.startswith('data:image/png') and Image.open(io.BytesIO(base64.b64decode(u.split(',')[1]))).convert('RGB').getpixel((320, 240)) == (250, 20, 20)
     assert sight.spot(.5, .95, None, *lean)[3] == 'floor' and sight.spot(.5, .1, None, *lean)[3] == 'direction'
 
 def test_memory(tmp_path):
