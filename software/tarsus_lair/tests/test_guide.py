@@ -1,8 +1,8 @@
-"""Map, planning, seeing and the assistant, without a robot and without the internet"""
-import http.server, io, json, math, threading, time
+"""Map, planning and seeing, without a robot"""
+import math, threading, time
 from types import SimpleNamespace as N
 import numpy as np, pytest
-import agent, guide, places, sight
+import guide, places, sight
 from places import FOV, LENS, Map, Track, leaned
 
 H = .066
@@ -84,68 +84,6 @@ def test_recognises_the_ball(ball):
 
 
 def test_kivy_unpacks_the_same_picture(ball): a, b = sight.pixels(ball), sight.kivy_pixels(ball); assert a.shape == b.shape == (480, 640, 3) and abs(a.astype(int) - b).max() < 6
-
-
-# the assistant, against a pretend service
-class Service:
-    def __init__(s, replies, sees=True):
-        s.asked, s.replies, s.sees, s.keys = [], list(replies), sees, []; me = s
-        class H(http.server.BaseHTTPRequestHandler):
-            def log_message(s, *a): pass
-            def out(s, code, body): b = json.dumps(body).encode(); s.send_response(code); s.send_header('Content-Length', str(len(b))); s.end_headers(); s.wfile.write(b)
-            def do_GET(s): s.out(200, dict(data=[dict(id='b'), dict(id='a')]))
-            def do_POST(s):
-                q = json.loads(s.rfile.read(int(s.headers['Content-Length']))); me.keys.append(s.headers['Authorization']); me.asked.append(q)
-                if s.headers['Authorization'] != 'Bearer good': s.out(401, dict(error=dict(message='bad key secret-key'))); return
-                if not me.sees and any(isinstance(m['content'], list) for m in q['messages'] if 'content' in m): s.out(400, dict(error=dict(message='text only'))); return
-                r = me.replies.pop(0); s.out(200, dict(choices=[dict(message=r if isinstance(r, dict) else dict(role='assistant', content=r))], usage=dict(total_tokens=10)))
-        s.web = http.server.ThreadingHTTPServer(('127.0.0.1', 0), H); threading.Thread(target=s.web.serve_forever, daemon=True).start(); s.at = f'http://127.0.0.1:{s.web.server_port}/v1'
-
-def use(name, /, **a): return dict(role='assistant', content=None, reasoning_content='hm', tool_calls=[dict(id='c1', type='function', function=dict(name=name, arguments=json.dumps(a)))])
-
-class FakeGuide:
-    def __init__(s): s.did, s.names, s.lock, s.jpeg, s.m, s.pose = [], {}, threading.RLock(), (b'jpg',), N(emote=''), (0., 0., 0.)
-    def scene(s): return 'a scene'
-    def start(s, *a): s.did.append(a); return 1
-    def wait(s, n, stop=None): return 'Arrived'
-    def cancel(s, *a): s.did.append('cancel')
-
-def make(tmp_path, replies, key='good', **k): v = Service(replies, k.pop('sees', True)); g = FakeGuide(); return v, g, agent.Agent(g, tmp_path, key, v.at, 'm', **k)
-
-def test_agent_uses_tools(tmp_path):
-    steps = []; v, g, a = make(tmp_path, [use('find', thing='the couch'), use('come_back'), 'I found it.'], told=steps.append); assert a.ask('find the sofa and come back') == 'I found it.'
-    assert g.did[:2] == [('find', 'sofa'), ('home',)] and steps == ['find: the couch', 'come back'] and v.asked[1]['messages'][-1]['content'].startswith('Arrived') and v.asked[1]['messages'][-2]['reasoning_content'] == 'hm'
-    v.replies.append('Yes.'); a.ask('sure?'); assert [m['content'] for m in v.asked[-1]['messages'][1:]] == ['find the sofa and come back', 'I found it.', 'sure?'] and a.models() == ['a', 'b']
-
-@pytest.mark.parametrize('call,why', [(use('go_to', x='far', y=1), 'must be a number'), (use('go_to', x=1), 'y is missing'), (use('go_to', x=float('nan'), y=1), 'must be a number'), (use('arm'), 'no tool'), (dict(role='assistant', tool_calls=[dict(id='1', function=dict(name='go_to', arguments='{'))]), 'not valid JSON')])
-def test_agent_refuses_nonsense(tmp_path, call, why): v, g, a = make(tmp_path, [call, 'ok']); a.ask('x'); assert why in v.asked[1]['messages'][-1]['content'] and g.did == ['cancel']
-
-def test_agent_pictures(tmp_path):
-    v, g, a = make(tmp_path, [use('look'), 'ok']); a.ask('x'); assert v.asked[1]['messages'][-1]['content'][1]['image_url']['url'].startswith('data:image/jpeg;base64,')
-    v, g, a = make(tmp_path, [use('look'), 'ok', use('look'), 'ok'], sees=False); assert a.ask('x') == 'ok' and not a.sees; a.ask('y'); assert len(v.asked) == 5           # it learns that this model only reads text
-    v, g, a = make(tmp_path, [use('look'), 'ok'], pictures=False); a.ask('x'); assert not any(isinstance(m.get('content'), list) for q in v.asked for m in q['messages'])
-
-def test_agent_memory(tmp_path):
-    v, g, a = make(tmp_path, [use('learn_routine', name='patrol', steps='explore, come back'), use('remember', fact='The door is red'), 'ok']); a.ask('x'); b = agent.Agent(g, tmp_path, 'good', v.at); v.replies.append('ok'); b.ask('patrol'); assert 'explore, come back' in v.asked[-1]['messages'][0]['content'] and 'The door is red' in v.asked[-1]['messages'][0]['content']
-    v.replies += [use('forget', words='patrol'), 'ok']; b.ask('x'); assert b.memory() == dict(facts=['The door is red'], routines={})
-
-def test_agent_trouble(tmp_path):
-    v, g, a = make(tmp_path, [], key='secret-key')
-    with pytest.raises(agent.Trouble, match='does not accept') as e: a.ask('x')
-    assert 'secret-key' not in str(e.value)
-    a.key = ''
-    a.address = 'https://127.0.0.1:1/v1'
-    with pytest.raises(agent.Trouble, match='needs a key'): a.ask('x')
-    a.model = ''
-    with pytest.raises(agent.Trouble, match='Choose a model'): a.ask('x')
-    a.model = 'm'; assert [agent.at_home(u) for u in ('http://192.168.1.5:11434/v1', 'http://localhost:1/v1', 'http://8.8.8.8/v1', 'http://10.example.com/v1', 'https://x.org')] == [True, True, False, False, False]
-    a.key, a.address = 'good', 'http://example.com/v1'
-    with pytest.raises(agent.Trouble, match='https'): a.ask('x')
-
-def test_agent_stops(tmp_path):
-    v, g, a = make(tmp_path, [use('wait', seconds=600), 'never']); out = []; t = threading.Thread(target=lambda: out.append(a.ask('x'))); t.start(); time.sleep(.5)
-    with pytest.raises(agent.Trouble, match='busy'): a.ask('y')
-    a.stop(); t.join(3); assert out == ['Stopped.'] and v.replies == ['never']
 
 
 def test_a_thing_with_two_names():

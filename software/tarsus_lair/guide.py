@@ -21,7 +21,7 @@ SILENCE = 1.0                       # s without a sense, then it stands still
 PATIENCE = 20.                      # s it waits for the sense, or the robot, to come back before it gives the task up
 SURE = 3                            # times seen before a thing counts
 WAITS = '. Waiting for the robot'
-TASKS = {'go': 'go to a place', 'move': 'walk or turn a little', 'explore': 'look at everything it can reach', 'find': 'find a thing and walk up to it', 'follow': 'follow a person', 'home': 'come back to the start', 'around': 'turn around once and look'}
+TASKS = {'go': 'go to a place', 'near': 'go near a place', 'face': 'turn to a direction', 'move': 'walk or turn a little', 'explore': 'look at everything it can reach', 'find': 'find a thing and walk up to it', 'follow': 'follow a person', 'home': 'come back to the start', 'around': 'turn around once and look'}
 
 
 class Failed(Exception): pass
@@ -31,7 +31,7 @@ class Guide:
     def __init__(s, detector=None):
         s.lock = threading.RLock(); s.closed = threading.Event(); s.make = detector or sight.Detector; s.eyes = None; s.blind = ''; s.unit = 9.; s.speed = SPEED
         s.heard = dict.fromkeys(('status', 'imu', 'depth'), -9.); s.m = None; s.up = False; s.jpeg = None; s.now_seen = []; s.seen_n = 0; s.took = 0.; s.cloud = None; s.watch = False; s.newer = threading.Event()
-        s.want = None; s.doing = s.result = ''; s.path = []; s.job = None; s.job_n = 0; s.paused = 0.; s.poses = collections.deque(maxlen=120); s.forget(); s.threads = [threading.Thread(target=f, daemon=True) for f in (s._drive, s._look)]; [t.start() for t in s.threads]
+        s.want = None; s.doing = s.result = ''; s.path = []; s.job = None; s.job_n = 0; s.ok = False; s.paused = 0.; s.poses = collections.deque(maxlen=120); s.forget(); s.threads = [threading.Thread(target=f, daemon=True) for f in (s._drive, s._look)]; [t.start() for t in s.threads]
 
     def forget(s):
         """a new map, starting here"""
@@ -117,7 +117,7 @@ class Guide:
     def start(s, task, *a):
         """begins one of TASKS and ends the one before. Returns its number, for wait()"""
         with s.lock:
-            s.cancel('Something else was asked'); s.job_n += 1; s.result = ''; why = s.cannot()
+            s.cancel('Something else was asked'); s.job_n += 1; s.result = ''; s.ok = False; why = s.cannot()
             if why: s.result = why; s.doing = ''; return s.job_n
             s.job = getattr(s, '_go_to' if task == 'go' else '_' + task)(*a); s.doing = TASKS[task].capitalize(); return s.job_n
 
@@ -136,9 +136,9 @@ class Guide:
             if not s.fresh(k): return f'Nothing comes from the {n}, so it would be walking blind'
         return ''
 
-    def cancel(s, why='Stopped'):
+    def cancel(s, why='Stopped', ok=False):
         with s.lock:
-            if getattr(s, 'job', None): s.result = why
+            if getattr(s, 'job', None): s.result = why; s.ok = ok
             s.job = None; s.want = None; s.doing = ''; s.path = []
 
     def wait(s, n, timeout=600, stop=lambda: False):
@@ -170,14 +170,14 @@ class Guide:
                 since = 0.
                 with s.lock:
                     if s.job is job: s.doing = s.doing.removesuffix(WAITS)
-            done = None
+            done, ok = None, False
             try: want = next(job)                   # without the lock: planning takes a moment, and the senses must go on
-            except StopIteration as e: done = e.value or 'Done'
+            except StopIteration as e: done = e.value or 'Done'; ok = True
             except Failed as e: done = str(e)
             except Exception as e: import traceback; traceback.print_exc(); done = f'Something went wrong: {e}'
             with s.lock:
                 if s.job_n != n or s.job is not job: continue
-                if done: s.cancel(done)
+                if done: s.cancel(done, ok)
                 else: s.want = want
 
     def _think(s, f, *a):
@@ -222,6 +222,8 @@ class Guide:
         return True
 
     def _go_to(s, x, y): yield from s._go(x, y); return 'Arrived'
+    def _near(s, x, y, d=.5): yield from s._go(x, y, near=max(.3, d), face=(x, y)); return 'There'
+    def _face(s, degrees): yield from s._turn(wrap(math.radians(degrees) - s.pose[2])); return 'Turned'
 
     def _back(s, d):
         at = s.track.pose; end = s.clock() + 4

@@ -2,7 +2,8 @@
 """Tarsus goes to places, explores, finds things and follows people. The same code as in the Lair app, as a ROS node.
 
 in:  /guide/ask             String: explore | home | around | stop | follow | find ball | go 1.2 0.5 | new map
-                            Anything else goes to the assistant, a language model, if there is a key in TOKENHARBOR_API_KEY
+                            Anything else goes to the assistant, a language model, if there is a key in TOKENHARBOR_API_KEY.
+                            It listens while it works; continue goes on with a job that was interrupted
      /goal_pose             a goal set in RViz, in the frame guide_map
      /tarsus/status, /imu, /depth/image (from tarsus_depth), /camera/image/compressed
 out: /cmd_vel               20 times a second, only while it has a task and ROS has control. /walk/cmd_vel with network:=true
@@ -37,7 +38,7 @@ class GuideNode(Node):
         super().__init__('tarsus_guide'); s.guide = g = Guide(); g.unit = UNIT; g.watch = True; s.told = ''; s.standing = False
         for n, v in (('network', False), ('model', agent.MODEL), ('address', agent.ADDRESS), ('pictures', True)): s.declare_parameter(n, v)
         p = lambda n: s.get_parameter(n).value; keep = pathlib.Path.home() / '.tarsus'; keep.mkdir(exist_ok=True)
-        s.agent = agent.Agent(g, keep, agent.key_from_environment(), p('address'), p('model'), p('pictures'), s.emote, lambda t: s.say(t))
+        s.agent = agent.Agent(g, keep, agent.key_from_environment(), p('address'), p('model'), p('pictures'), s.emote, lambda t, kind: s.say(t.replace('\n', ' '))); s.agent.on_due = s.ask
         latched = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL); s.go = s.create_publisher(Twist, 'walk/cmd_vel' if p('network') else 'cmd_vel', 1); s.map, s.path = s.create_publisher(OccupancyGrid, 'guide/map', latched), s.create_publisher(Path, 'guide/path', 1)
         s.things, s.state, s.answer, s.tf = s.create_publisher(MarkerArray, 'guide/things', 1), s.create_publisher(String, 'guide/state', latched), s.create_publisher(String, 'guide/answer', 10), TransformBroadcaster(s); s.play = s.create_client(Emote, 'tarsus/emote')
         for type_, name, f in ((RobotStatus, 'tarsus/status', s.on_status), (Imu, 'imu', g.imu), (Image, 'depth/image', s.on_depth), (CompressedImage, 'camera/image/compressed', lambda m: g.picture(bytes(m.data)))): s.create_subscription(type_, name, f, qos_profile_sensor_data)
@@ -58,7 +59,7 @@ class GuideNode(Node):
     def ask(s, text):
         text = ' '.join(text.split()); low = text.lower(); first, _, rest = low.partition(' ')
         if low == 'stop': s.agent.stop(); s.say('Stopped'); return
-        if s.agent.busy.locked(): s.say('The assistant is busy. Say stop first'); return
+        if s.agent.busy.locked(): s.agent.say(text); return          # it listens while it works
         if low == 'new map': s.guide.forget(); return
         if low in SIMPLE: s.begin(SIMPLE[low]); return
         if first == 'find' and (thing := sight.known(rest)): s.begin('find', thing); return
@@ -69,7 +70,7 @@ class GuideNode(Node):
                 if math.isfinite(x + y): s.begin('go', x, y)
                 return
         def work():
-            try: s.say(s.agent.ask(text))
+            try: s.say(s.agent.resume() if low == 'continue' and s.agent.left else s.agent.ask(text))
             except agent.Trouble as e: s.say(f'{e}.')
         if text: threading.Thread(target=work, daemon=True).start()
 

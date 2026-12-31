@@ -7,6 +7,6 @@ find_package(ament_cmake REQUIRED)
 get_filename_component(HERE ${CMAKE_CURRENT_SOURCE_DIR} REALPATH)            # also when this package is linked into a workspace
 set(LAIR ${HERE}/../../../tarsus_lair)
 install(PROGRAMS scripts/guide DESTINATION lib/${PROJECT_NAME})
-install(FILES ${LAIR}/guide.py ${LAIR}/places.py ${LAIR}/sight.py ${LAIR}/agent.py ${LAIR}/sight.onnx DESTINATION lib/${PROJECT_NAME})
+install(FILES ${LAIR}/guide.py ${LAIR}/places.py ${LAIR}/sight.py ${LAIR}/agent.py ${LAIR}/tools.py ${LAIR}/script.py ${LAIR}/shapes.py ${LAIR}/sight.onnx DESTINATION lib/${PROJECT_NAME})
 
 ament_package()
