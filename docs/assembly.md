@@ -10,7 +10,7 @@ These sizes are assumed. Measure the real parts first:
 - **MG92B servo:** total height and tab height. Adjust `coxa` and `femur` as described in the [CAD README](../cad/README.md#servos).
 - **MaixSense A010:** mounting hole spacing (17.4 mm assumed).
 - **OV2640 camera:** module size (8.5 mm square assumed).
-- **Power switch:** the cut-out suits a KCD11 rocker. Check that its current rating is above the 10 A fuse.
+- **Power switch:** the cut-out suits a KCD11 rocker. It only switches a transistor on the board (less than 1 mA), so thin wire is enough.
 
 ## Parts
 

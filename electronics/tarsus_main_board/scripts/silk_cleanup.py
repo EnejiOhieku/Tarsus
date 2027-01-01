@@ -239,7 +239,7 @@ rows = sorted({round(v[2].GetPosition().y / MM, 2) for v in legs.values()})
 allrefs = tuple(legs)
 xr = sorted(bank[True])    # pin3 S, pin2 +, pin1 - (left to right)
 for s, x in zip(("S", "+", "-"), xr):
-    label(s, [(x, rows[0] - 1.7)], h=0.9, ignore_crt=allrefs)
+    label(s, [(x, rows[0] - 1.7), (x, rows[0] - 1.55)], h=0.9, ignore_crt=allrefs + ("R_L1_C1",))   # only its courtyard reaches here
 xl = sorted(bank[False])   # pin1 -, pin2 +, pin3 S
 for s, x in zip(("-", "+", "S"), xl):   # between the FSR header and the first servo row
     label(s, [(x, (rows[0] + 20.64) / 2)], h=0.7, w=0.15, ignore_crt=allrefs + ("J_FSR_L1",), inset=0.3)
@@ -295,6 +295,7 @@ for ref, s, above in (("SW1", "RESET", True), ("SW2", "BOOT", True),
 
 # ---------------------------------------------------------------- connector and indicator names
 for ref, s in (("J_BAT1", "BATT"), ("J_SW_EXT1", "PWR SW"), ("J4", "BAL"), ("J_TOF1", "TOF"),
+               ("J_GAS1", "GAS"), ("J_LIGHT1", "LIGHT"),
                ("J_CAM1", "CAM"), ("J1", "USB"),
                ("LED_3V3", "3V3"), ("LED_5V5", "5V"),
                ("D_STAT1", "STAT"), ("LED_RGB_MAIN1", "RGB")):
@@ -309,6 +310,8 @@ for ref, s in (("J_BAT1", "BATT"), ("J_SW_EXT1", "PWR SW"), ("J4", "BAL"), ("J_T
         cands += [(cx - k, c.y0 - 0.65), (cx + k, c.y0 - 0.65), (cx - k, c.y1 + 0.65), (cx + k, c.y1 + 0.65)]
     if ref == "J_SW_EXT1":     # crowded on all four sides: nearest gap to its right
         cands += [(x / 4, y / 4) for y in range(196, 180, -1) for x in range(289, 304)]
+    if ref == "J_BAT1":        # between F1 and the mounting hole
+        cands += [(62.9, 60.9), (62.9, 60.6), (62.9, 61.2)]
     if label(s, cands) is not None:
         hide_refs.add(ref)
 

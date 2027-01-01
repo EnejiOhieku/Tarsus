@@ -30,7 +30,7 @@ ROT = [
     (r"^SOT-223", 180), (r"^SOT-23", 180), (r"^SOT-353", 180), (r"^SOT-363", 180),
     (r"^QFN-", 270), (r"^VQFN-", 270), (r"^Texas_RGE", 270), (r"^Texas_RNN", 270),
     (r"^LQFP-", 270), (r"^TQFP-", 270), (r"^MSOP-", 270),
-    (r"^SOIC-", 270), (r"^DFN-", 270),
+    (r"^SOIC-", 270), (r"^DFN-", 270), (r"^AO_DFN-", 270),
     (r"^PinHeader_", 90), (r"^AMASS_XT30PW-M", 180),
 ]
 # LCSC code -> offset for parts whose JLCPCB model is turned differently from the

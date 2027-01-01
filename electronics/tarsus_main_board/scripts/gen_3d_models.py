@@ -1,5 +1,5 @@
 """Generate 3D models missing from the KiCad 10 library install:
-TS-1187A tactile switch, TI RNN0018A (TPS56C215 VQFN-HR) and JST VH B2P-VH vertical.
+TS-1187A tactile switch and TI RNN0018A (TPS56C215 VQFN-HR).
 
 Writes 3dmodels/<name>.wrl (coloured, used by the 3D viewer and renders) and
 3dmodels/<name>.step (same geometry, swapped in by `kicad-cli pcb export step
@@ -93,14 +93,3 @@ for x, y, w, h in pins:
     if y1 > E - 0.3:
         qfn.append((box(x0, E - 0.3, 0.0, x1, E + 0.02, 0.20), TIN))
 write("Texas_RNN0018A", qfn)
-
-# ---- JST VH B2P-VH, 2 pins, 3.96 mm, vertical ----
-H = 11.0
-housing = box(-1.95, -2.0, 0.0, 5.91, 4.8, H)
-for px in (0.0, 3.96):
-    housing = housing.cut(box(px - 1.5, -1.4, 1.5, px + 1.5, 2.4, H + 0.1))  # contact cavity
-housing = housing.fuse(box(-0.75, -3.7, 5.0, 4.71, -2.0, 9.5))  # latch rib
-vh = [(housing, CREAM)]
-for px in (0.0, 3.96):
-    vh.append((box(px - 0.55, -0.55, -3.4, px + 0.55, 0.55, 9.0), TIN))
-write("JST_VH_B2P-VH_1x02_P3.96mm_Vertical", vh)
