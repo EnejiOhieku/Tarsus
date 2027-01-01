@@ -114,7 +114,7 @@ def run(sim, net, seconds=None, view=False):
     window = None
     if view:
         import mujoco.viewer
-        window = mujoco.viewer.launch_passive(sim.m, sim.d, show_right_ui=False); window.cam.type = mujoco.mjtCamera.mjCAMERA_TRACKING; window.cam.trackbodyid = sim.m.body('base_link').id; window.cam.lookat[:], window.cam.distance, window.cam.azimuth, window.cam.elevation = [0, .3, .04], 1.2, 215, -28
+        window = mujoco.viewer.launch_passive(sim.m, sim.d, show_left_ui=False, show_right_ui=False); window.cam.type = mujoco.mjtCamera.mjCAMERA_TRACKING; window.cam.trackbodyid = sim.m.body('base_link').id; window.cam.lookat[:], window.cam.distance, window.cam.azimuth, window.cam.elevation = [0, .3, .04], 1.2, 215, -28
         window.set_texts((mujoco.mjtFontScale.mjFONTSCALE_150, mujoco.mjtGridPos.mjGRID_BOTTOMRIGHT, 'Tab\nShift+Tab', 'left panel\njoint panel'))
     start = time.monotonic(); base = sim.step_n; lost = 0.; told = start
     while not net.stop.is_set() and (seconds is None or time.monotonic() - start < seconds) and (window is None or window.is_running()):
