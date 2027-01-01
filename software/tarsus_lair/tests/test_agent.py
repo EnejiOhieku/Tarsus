@@ -148,6 +148,7 @@ def test_an_inspection_ends_in_a_report(tmp_path, monkeypatch):
     made = []; report = lambda title, summary: made.append((title, summary)) or 'report.html'; g = FakeGuide(); g.note = lambda *k: 1; g.newest = lambda: None; finding = use('note', title='Rust', details='On the flange.')
     v, g, a = make(tmp_path, [finding, 'There is rust.', use('finish_report', title='Yard', summary='Rust.'), 'Done.'], guide=g, report=report); assert a.ask('inspect') == 'Done.' and made == [('Yard', 'Rust.')] and 'no report' in v.asked[2]['messages'][-1]['content']
     v, g, a = make(tmp_path, [finding, 'Noted.', 'Noted.'], guide=g, report=report); assert a.ask('write that down') == 'Noted.' and len(made) == 1
+    monkeypatch.setattr(agent, 'LONG', 0); v, g, a = make(tmp_path, [finding, use('finish_report', title='Yard', summary='Rust.'), 'Done.'], guide=g, report=report); a.ask('inspect'); assert 'the battery empties' in v.asked[1]['messages'][-1]['content']; made.pop()
     monkeypatch.setattr(agent, 'STEPS', 9); v, g, a = make(tmp_path, [finding] + [use('look_around')] * 8, guide=g, report=report); r = a.ask('inspect'); assert 'more than 9 steps' in r and 'report.html' in r and len(made) == 2
     assert any('8 steps left' in str(m.get('content')) for m in v.asked[1]['messages'])
 

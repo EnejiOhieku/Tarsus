@@ -19,6 +19,7 @@ PROVIDERS = {'Token Harbor': (ADDRESS, MODEL), 'DeepSeek': ('https://api.deepsee
              'Groq': ('https://api.groq.com/openai/v1', ''), 'Mistral': ('https://api.mistral.ai/v1', '')}
 STEPS = 150                     # tool rounds for one request
 HURRY = {30: 'Do only what matters most now, go back, and if a report is wanted, make it.', 8: 'Finish now: make the report if one is wanted, then give your answer with what stays undone.'}      # said when so many rounds are left
+LONG = 20 * 60                  # s: after this an inspection should come to its end. The battery does not last much longer
 KEEP = 12                       # earlier requests and answers it still knows
 ROOM = 50_000                   # about so many tokens of talk before old steps are summed up. Less when a model says it is too much
 OFFLINE, READY = 300., 180.     # s it keeps trying without internet, and waits for a robot that does not stand
@@ -348,7 +349,7 @@ class Agent:
             else: s.plan = []; messages = [head, *s.talk, dict(role='user', content=text, goal=True)]
             s.left = dict(request=text, messages=messages[1:], plan=s.plan)
             answer = s._work(messages); s.left = None; s._talked(text, answer); return answer
-        except Stopped: s._talked(text, 'Stopped by the person before it was finished.'); return 'Stopped.'
+        except Stopped: s._talked(text, 'Stopped by the person before it was finished.'); return 'Stopped.' + (' What I wrote down is kept: Go, Report, Make the report now.' if s.unreported else '')
         finally:
             s._keep(); s.guide.cancel('Done'); s.doing = ''
             if s.moved and s.body: s.body(); s.guide.speed = 0.10
@@ -365,7 +366,7 @@ class Agent:
         return '\n'.join(know)
 
     def _work(s, messages):
-        pushed = set(); send = lambda: [{k: v for k, v in m.items() if k not in ('goal', 'cut')} for m in messages]; head = s._head()
+        pushed, began = set(), time.monotonic(); send = lambda: [{k: v for k, v in m.items() if k not in ('goal', 'cut')} for m in messages]; head = s._head()
         for s.step in range(1, STEPS + 1):
             messages[0]['content'] = head
             if size(messages) > s.room: s._shorten(messages)
@@ -388,6 +389,7 @@ class Agent:
             for c in calls: messages.append(dict(role='tool', tool_call_id=c['id'], content='Stopped by the person' if s.stopping.is_set() else s._use(c)))
             if s.stopping.is_set(): s.left.update(messages=[m for m in messages[1:] if not isinstance(m.get('content'), list)], plan=s.plan); raise Stopped
             if late := s._news(): messages.append(dict(role='user', content='The person says now: ' + ' '.join(late)))
+            if s.unreported and 'long' not in pushed and time.monotonic() - began > LONG: pushed.add('long'); messages.append(dict(role='user', content=f'(You have been at it for {LONG // 60} minutes, and the battery empties. {HURRY[30]})'))
             if STEPS - s.step in HURRY: messages.append(dict(role='user', content=f'(You have {STEPS - s.step} steps left for this job. {HURRY[STEPS - s.step]})'))
             if s.show and s.pictures and s.sees and (p := s._shot()):
                 for old in messages:
