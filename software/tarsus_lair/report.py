@@ -31,7 +31,7 @@ class Notes:
         e = html.escape; clock = lambda t: time.strftime('%H:%M', time.localtime(t)); now = time.time(); real = [(n, i) for n, i in enumerate(s.items, 1) if i['grade'] != 'photo']; facts = [('Walked', f'{s.metres:.1f} m'), ('Time', f'{max(1, round((now - s.began) / 60))} min')]
         things, chart, drawn = [], '', ''
         if guide:
-            with guide.lock: sure, past, spots, known, most, alarm = guide.map.sure.copy(), list(guide.air.past), list(guide.air.spots.values()), guide.known(), guide.air.most, getattr(guide.air.m, 'alarm', 1000.)
+            with guide.lock: sure, past, spots, known, most, alarm = guide.map.sure.copy(), list(guide.air.past), list(guide.air.spots.values()), guide.known(often=8, sure=.7), guide.air.most, getattr(guide.air.m, 'alarm', 1000.)
             drawn, seen = _map(sure, s.way, spots, s.items); facts.append(('Floor seen', f'{seen:.1f} m²')); things = [(t['name'], t['x'], t['y']) for t in known]
             if most: facts.append(('Most gas', f'about {nose.about(most[2])} ppm')); chart = _chart(past, alarm)
         if s.volts: facts.append(('Battery', f'{s.volts[0]:.1f} to {s.volts[1]:.1f} V'))
@@ -83,7 +83,7 @@ article img {{ width: 100%; border-radius: 4px; display: block }}
 {f'<h2>Photos</h2><div class="photos">{"".join(entry(n, i) for n, i in photos)}</div>' if photos else ''}
 {'<h2>Things it recognised</h2><p>' + e(', '.join(f'{n} ({x:.1f} m ahead, {abs(y):.1f} m {"left" if y >= 0 else "right"})' for n, x, y in things)) + '</p>' if things else ''}
 <h2>How far to trust it</h2>
-<p class="hint">{'Gas values are estimates from an MQ-4 sensor that is not calibrated. It is slow, and other gases and damp change it. They show where there is more gas and where there is less. <b>A low value does not show that a place is safe.</b> ' if chart else ''}Places come from the robot's own steps and its depth sensor, and can be off by 10 cm or more after a long walk. What the camera recognises can be wrong, and a language model may have written the texts. Check important findings on site.</p>
+<p class="hint">{'Gas values are estimates from an MQ-4 sensor that is not calibrated. It is slow, and other gases and damp change it. They show where there is more gas and where there is less. <b>A low value does not show that a place is safe.</b> ' if chart else ''}Places come from the robot's own steps and its depth sensor, and can be off by 30 cm or more after a long walk. What the camera recognises can be wrong, and a language model may have written the texts. Check important findings on site.</p>
 </main></body></html>"""
 
 

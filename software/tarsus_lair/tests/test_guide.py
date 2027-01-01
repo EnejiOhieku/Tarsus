@@ -35,6 +35,13 @@ def test_floor_stays_floor_when_leaning(roll, pitch):
 
 def test_left_is_left(): near, _ = Map.rays(places.points(100, 100, look((0, 0, 0), [((.8, .2), (.8, .6))]), 9, 0, 0, H)); assert np.isfinite(near[60:]).any() and np.isnan(near[:50]).all()
 
+def test_notices_that_its_feet_slip():
+    """the legs walk for 5 s at 12 cm/s against something too low to see, and the robot stays where it is"""
+    m = room(); at = (.2, .3, .4); seen(m, at)
+    for k in range(25): d = .024 * (k + 1); seen(m, at, track=(at[0] + d * math.cos(at[2]), at[1] + d * math.sin(at[2]), at[2]), times=1)
+    x, y, a = m.pose((at[0] + d * math.cos(at[2]), at[1] + d * math.sin(at[2]), at[2])); print(x, y, a); assert math.hypot(x - at[0], y - at[1]) < .12 and abs(a - at[2]) < .03
+
+
 def test_a_hole_is_a_wall():
     m = Map(); seen(m, (0, 0, 0), walls=[], hole=.38, times=5); i, j = m.cell(.38, 0); assert m.wall[i - 1:i + 2, j].any() and not m.wall[i + 3:, j].any()
     m = Map(); seen(m, (0, 0, 0), walls=[], hole=.8, times=5); assert m.unseen([(.6, 0), (.75, 0), (.95, 0)], (.65, 0, 0)) == (.95, 0) and m.unseen([(.5, 0)], (.2, 0, 0)) is None

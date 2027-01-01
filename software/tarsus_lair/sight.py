@@ -14,7 +14,7 @@ FOVY = math.radians(92.2)                   # of the 4:3 picture
 NAMES = ('person,bicycle,car,motorcycle,airplane,bus,train,truck,boat,traffic light,fire hydrant,stop sign,parking meter,bench,bird,cat,dog,horse,sheep,cow,elephant,bear,zebra,giraffe,backpack,umbrella,handbag,tie,suitcase,'
          'frisbee,skis,snowboard,ball,kite,baseball bat,baseball glove,skateboard,surfboard,tennis racket,bottle,wine glass,cup,fork,knife,spoon,bowl,banana,apple,sandwich,orange,broccoli,carrot,hot dog,pizza,donut,cake,'
          'chair,sofa,potted plant,bed,table,toilet,tv,laptop,mouse,remote,keyboard,phone,microwave,oven,toaster,sink,fridge,book,clock,vase,scissors,teddy bear,hair dryer,toothbrush').split(',')
-NEVER = set('airplane,bus,train,boat,elephant,bear,zebra,giraffe,kite,skis,snowboard,surfboard'.split(','))      # a robot of this size does not stand before these, but the network takes pipes and fences for them
+NEVER = set('airplane,bus,train,boat,elephant,bear,zebra,giraffe,kite,skis,snowboard,surfboard,umbrella'.split(','))      # a robot of this size hardly ever stands before these, but the network takes pipes, fences and the wheels of valves for them
 SAME = {'couch': 'sofa', 'plant': 'potted plant', 'dining table': 'table', 'desk': 'table', 'television': 'tv', 'football': 'ball', 'sports ball': 'ball', 'human': 'person', 'man': 'person', 'woman': 'person', 'child': 'person', 'people': 'person',
         'cell phone': 'phone', 'mobile': 'phone', 'mug': 'cup', 'glass': 'wine glass', 'refrigerator': 'fridge', 'bag': 'handbag', 'bike': 'bicycle', 'motorbike': 'motorcycle', 'teddy': 'teddy bear', 'armchair': 'chair', 'screen': 'tv'}
 

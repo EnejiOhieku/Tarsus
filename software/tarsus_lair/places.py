@@ -76,7 +76,7 @@ def spread(a, r):
 
 
 class Map:
-    def __init__(s): s.sure = np.zeros((SIDE, SIDE), np.float32); s.fix = (0., 0., 0.); s.sweeps = 0; s.ranges = np.full(RAYS, np.nan); s.clear = np.zeros(RAYS)          # sure[x, y]: above 0 is an obstacle, below 0 floor; fix takes Track's pose onto the map
+    def __init__(s): s.sure, s.marks = np.zeros((2, SIDE, SIDE), np.float32); s.fix = (0., 0., 0.); s.sweeps = 0; s.ranges = np.full(RAYS, np.nan); s.clear = np.zeros(RAYS)          # sure[x, y]: above 0 is an obstacle, below 0 floor; marks: everything that stands out, also what it walks under, to know the place again; fix takes Track's pose onto the map
     wall = property(lambda s: s.sure > .5)
     floor = property(lambda s: s.sure < -.3)
     @staticmethod
@@ -102,26 +102,33 @@ class Map:
 
     def see(s, p, track):
         """one depth picture, taken at Track's pose"""
-        near, clear = s.ranges, s.clear = s.rays(p); angle = np.linspace(-HALF, HALF, RAYS); at = s.pose(track); hit = np.isfinite(near)
-        if hit.sum() > 15 and s.sweeps > 10: at = s._match(near[hit], angle[hit], at, track)
+        near, clear = s.ranges, s.clear = s.rays(p); angle = np.linspace(-HALF, HALF, RAYS); at = s.pose(track); hit = np.isfinite(near); seen = s.outstanding(p)
+        if len(seen) > 15 and s.sweeps > 10: at = s._match(seen[::max(1, len(seen) // 150)], at, track)
         s.sweeps += 1; change = np.zeros_like(s.sure); d = np.arange(.12, FAR, CELL * .8)[:, None]; a = at[2] + angle; i, j = (np.floor((c + d * f) / CELL).astype(int) + SIDE // 2 for c, f in ((at[0], np.cos(a)), (at[1], np.sin(a))))
         ok = (d < clear) & (i >= 0) & (i < SIDE) & (j >= 0) & (j < SIDE); change[i[ok], j[ok]] = MISS
         i, j = (np.floor((c + near[hit] * f) / CELL).astype(int) + SIDE // 2 for c, f in ((at[0], np.cos(a[hit])), (at[1], np.sin(a[hit])))); ok = (i >= 0) & (i < SIDE) & (j >= 0) & (j < SIDE); change[i[ok], j[ok]] = HIT
-        s.sure = np.clip(s.sure + change, -MOST, MOST); s.stand(at); return at
+        s.sure = np.clip(s.sure + change, -MOST, MOST); s.stand(at)
+        i, j = (np.floor(c / CELL).astype(int) + SIDE // 2 for c in ahead(at, *seen.T)); ok = (i >= 0) & (i < SIDE) & (j >= 0) & (j < SIDE); i, j = np.unique(np.stack([i[ok], j[ok]]), axis=1)
+        x, y = behind(at, *((g - SIDE // 2 + .5) * CELL for g in np.ogrid[:SIDE, :SIDE])); s.marks[(x > .15) & (abs(y) < .6 * x) & (x < .9 * FAR)] *= .96; s.marks[i, j] = np.minimum(s.marks[i, j] + HIT, MOST); return at
+
+    @staticmethod
+    def outstanding(p):
+        """where something rises from the floor, at any height, as N x 2 seen from the robot, every place once"""
+        q = p[(p[:, 2] > LOW) & (np.hypot(p[:, 0], p[:, 1]) < FAR), :2]; cells, first, n = np.unique(np.floor(q / (CELL / 2)).astype(int), axis=0, return_index=True, return_counts=True); return q[first[n > 1]]
 
     def stand(s, at):
         """where the robot is there is floor"""
         i, j = s.cell(*at[:2]); r = 3
         if r <= i < SIDE - r and r <= j < SIDE - r: q = s.sure[i - r:i + r + 1, j - r:j + r + 1]; q[q == 0] = -1
 
-    def _match(s, r, a, at, track):
-        """tries small shifts and turns, and keeps the one where the walls lie best on those of the map"""
-        w = np.clip(s.sure, 0, 2); w = (w + .6 * (np.roll(w, 1, 0) + np.roll(w, -1, 0) + np.roll(w, 1, 1) + np.roll(w, -1, 1))) / 3.4
-        t = np.arange(-4, 5) * .012; m = np.arange(-3, 4) * .02; T, X, Y = np.meshgrid(t, m, m, indexing='ij'); T, X, Y = T.ravel(), X.ravel(), Y.ravel(); b = at[2] + T[:, None] + a
+    def _match(s, seen, at, track):
+        """tries small shifts and turns, and keeps the one where what it sees lies best on what it knows. That also shows when the feet slip or the robot is held up"""
+        r, a = np.hypot(*seen.T), np.arctan2(seen[:, 1], seen[:, 0]); w = np.clip(s.marks, 0, 2); w = (w + .6 * (np.roll(w, 1, 0) + np.roll(w, -1, 0) + np.roll(w, 1, 1) + np.roll(w, -1, 1))) / 3.4
+        t = np.arange(-4, 5) * .012; m = np.arange(-4, 5) * .02; T, X, Y = np.meshgrid(t, m, m, indexing='ij'); T, X, Y = T.ravel(), X.ravel(), Y.ravel(); b = at[2] + T[:, None] + a
         x, y = ((c + D[:, None] + r * f(b)) / CELL + SIDE // 2 - .5 for c, D, f in ((at[0], X, np.cos), (at[1], Y, np.sin))); i, j = np.floor(x).astype(int), np.floor(y).astype(int); fx, fy = x - i, y - j; i, j = np.clip(i, 0, SIDE - 2), np.clip(j, 0, SIDE - 2)
         v = (w[i, j] * (1 - fx) * (1 - fy) + w[i + 1, j] * fx * (1 - fy) + w[i, j + 1] * (1 - fx) * fy + w[i + 1, j + 1] * fx * fy).mean(1); v = v - MOVED * (np.hypot(X, Y) / .06 + abs(T) / .05); best = int(v.argmax())
         if v[best] < .25: return at                 # nothing it knows
-        k = .4; new = at[0] + k * X[best], at[1] + k * Y[best], wrap(at[2] + k * T[best]); f = wrap(new[2] - track[2]); c, q = math.cos(f), math.sin(f); s.fix = new[0] - c * track[0] + q * track[1], new[1] - q * track[0] - c * track[1], f; return new
+        k = .5; new = at[0] + k * X[best], at[1] + k * Y[best], wrap(at[2] + k * T[best]); f = wrap(new[2] - track[2]); c, q = math.cos(f), math.sin(f); s.fix = new[0] - c * track[0] + q * track[1], new[1] - q * track[0] - c * track[1], f; return new
 
     def bump(s, at, d):
         """the robot itself refused to walk on: remember what is there"""

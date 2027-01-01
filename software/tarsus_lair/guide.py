@@ -21,6 +21,7 @@ SILENCE = 1.0                       # s without a sense, then it stands still
 PATIENCE = 20.                      # s it waits for the sense, or the robot, to come back before it gives the task up
 SURE = 3                            # times seen before a thing counts
 ROUND = 4.                          # m from where it begins: how far it explores by itself. On open ground it would never end
+CLEAR = .7                          # how sure the recognition must be for the report
 SNIFFS = 16                         # places where it measures the gas before it says where that comes from
 LEAK = 'gas leak'                   # the name that place gets on the map
 WAITS = '. Waiting for the robot'
@@ -92,10 +93,10 @@ class Guide:
         if near: t = min(near, key=lambda t: math.hypot(t['x'] - x, t['y'] - y)); k = max(.2, 1 / (t['n'] + 1)); t.update(x=t['x'] + k * (x - t['x']), y=t['y'] + k * (y - t['y']), n=t['n'] + 1, sure=max(sure, t['sure']), when=time.monotonic())
         else: s.things.append(dict(name=name, x=x, y=y, n=1, sure=sure, when=time.monotonic())); s.things = sorted(s.things, key=lambda t: t['when'])[-60:]
 
-    def known(s, name=None):
+    def known(s, name=None, often=SURE, sure=0.):
         """things seen often enough to count, nearest first: name, x, y. With a name, also where it was more often taken for something else"""
         with s.lock:
-            all_ = [t for t in s.things if t['n'] >= SURE and name in (None, t['name'])]; same = lambda t, o: o is not t and math.hypot(t['x'] - o['x'], t['y'] - o['y']) < .20 and (o['n'], id(o)) > (t['n'], id(t))        # one thing with two names: the one seen more often
+            all_ = [t for t in s.things if t['n'] >= often and t['sure'] >= sure and name in (None, t['name'])]; same = lambda t, o: o is not t and math.hypot(t['x'] - o['x'], t['y'] - o['y']) < .20 and (o['n'], id(o)) > (t['n'], id(t))        # one thing with two names: the one seen more often
             return sorted((t for t in all_ if not any(same(t, o) for o in all_)), key=lambda t: math.hypot(t['x'] - s.pose[0], t['y'] - s.pose[1]))
 
     def floor_at(s, u, v):
@@ -290,7 +291,8 @@ class Guide:
         """the robot's own round, without a language model: sees everything it can reach, takes a photo every metre, follows gas if there is some, and comes back"""
         shots, name = [], TASKS['inspect'].capitalize()
         def shot():
-            if all(math.hypot(s.pose[0] - x, s.pose[1] - y) > 1. for x, y in shots): shots.append(s.pose[:2]); s.note(f'Stop {len(shots)}', ('It recognised: ' + ', '.join(sorted({t['name'] for t in s.now_seen}))) if s.now_seen else '', 'photo', s.newest())
+            names = sorted({t['name'] for t in s.now_seen if t['sure'] > CLEAR})
+            if all(math.hypot(s.pose[0] - x, s.pose[1] - y) > 1. for x, y in shots): shots.append(s.pose[:2]); s.note(f'Stop {len(shots)}', 'It recognised: ' + ', '.join(names) if names else '', 'photo', s.newest())
         yield 0., 0., 0.; shot(); late = yield from s._search(seconds=60. * minutes, stop=shot); gas = ''
         if s.air.ready and s.air.most[2] > 2 * nose.FAINT:
             try: yield from s._go(*s.air.most[:2], near=.2)
