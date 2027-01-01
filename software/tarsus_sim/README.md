@@ -27,7 +27,7 @@ pip install -r requirements.txt                        # and gcc. Needs MuJoCo 4
 ros2 launch tarsus_bringup tarsus.launch.py            # a router and RViz; or start Lair, which is a router too
 python3 robot.py                # with four boxes to walk up to. --world room (walls to map), --world flat, --slope 5
 python3 robot.py --world parlour --view    # a place to play in, see below
-python3 robot.py --world steps  # rough ground: hills, rough, stones, steps, slope, ditches or rubble. --level 0.5 is easier, --seed 2 another piece
+python3 robot.py --world steps  # rough ground: hills, rough, stones, steps, slope, ditches, rubble, pipes (across the way) or tube (inside one). --level 0.5 is easier, --seed 2 another piece
 python3 robot.py --view         # with a window. --truth prints where it really is
 python3 robot.py --volts 6.9    # as if the battery were nearly empty
 python3 robot.py --world warehouse --dark  # at night, to see the camera light

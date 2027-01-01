@@ -19,7 +19,7 @@ sys.path.insert(0, str(HERE.parent / 'tarsus_lair'))
 from rosz import Node, ZenohLink, find_router
 from ideas import ANYWHERE, IDEAS
 
-ROUGH = ('hills', 'rough', 'stones', 'steps', 'slope', 'ditches', 'rubble')      # made by ../tarsus_rl/terrain.py
+ROUGH = ('hills', 'rough', 'stones', 'steps', 'slope', 'ditches', 'rubble', 'pipes', 'tube')      # made by ../tarsus_rl/terrain.py
 TRIGGERS = ('arm', 'stand', 'sit', 'stop', 'clear_fault')
 PARAMS = ('ListParameters', 'GetParameters', 'GetParameterTypes', 'DescribeParameters', 'SetParameters', 'SetParametersAtomically')
 PARAM_NAMES = ('list_parameters', 'get_parameters', 'get_parameter_types', 'describe_parameters', 'set_parameters', 'set_parameters_atomically')

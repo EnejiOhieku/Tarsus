@@ -65,6 +65,8 @@ To end, close the app and press `Ctrl` `C` in terminal 2.
 5. Press the red **Stop**, or the space bar. It stands still until you press **Continue**.
 6. **Sit down**, then **Switch servos off** when you are done.
 
+![The Drive page: camera, depth, legs, sticks, gas and battery](images/drive.jpg)
+
 On **Posture** you lift, lower and lean the body, and on **Emotes** it waves or dances.
 
 ## 4. Camera, photos, videos and the light
@@ -106,6 +108,8 @@ The gas station has a leak, and so has `--world pipe`.
 3. Open **Go** and choose **Follow > The gas to the leak**.
 4. Watch the map. The robot stops here and there to measure, and red spots grow where there is more. Above 1000 ppm the reading turns red and the robot beeps.
 5. After 2 to 5 minutes it stands in front of the leak: *The gas comes from about x …, y …*. The place is now on the map as **gas leak**.
+
+![The Go page after the search: the map with the gas, and the leaking flange in the camera](images/go-leak.jpg)
 
 To hide a leak yourself: `--world flat --leak 0.5 1.5` lets gas out 0.5 m to the right and 1.5 m ahead. `--cold` shows how the sensor warms up after switching on.
 
