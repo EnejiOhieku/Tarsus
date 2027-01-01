@@ -110,9 +110,11 @@ def video(a, what):
 @tool('Write a finding into the inspection report: what it is, and the place where the robot stands or the given one. A photo of what the camera sees now is added, so look at the thing first. Use it for every defect, leak or reading the person should know of.', title=('string', 'a few words, such as Crack in the wall'), details_=('string', 'one to three sentences: size, state, numbers you read or measured, and how sure you are'), grade_=('string', 'urgent (act now), watch (keep an eye on it) or info'), x_=('number', 'metres, if it is not where the robot stands'), y_=('number', 'metres'), photo_=('boolean', 'false: without a photo'))
 def note(a, title, details='', grade='info', x=None, y=None, photo=True):
     if grade not in ('urgent', 'watch', 'info'): return 'grade must be urgent, watch or info'
-    n = a.guide.note(title, details, grade, a.guide.newest() if photo else None, None if x is None or y is None else (x, y)); return f'Number {n} in the report' if n else 'The report is full. Finish it'
+    n = a.guide.note(title, details, grade, a.guide.newest() if photo else None, None if x is None or y is None else (x, y)); a.unreported |= n > 0; return f'Number {n} in the report' if n else 'The report is full. Finish it'
 @tool('Make the inspection report at the end of an inspection: a file with your findings, photos, the map and the gas readings. Only what note, take_photo and find_leak have written down is in it.', title=('string', 'such as Gas station 7, north side'), summary=('string', 'two to five sentences for the person who reads only this: what was inspected, what was found, what could not be checked'))
-def finish_report(a, title, summary): return f'Saved in {a.report(title[:120], summary[:2000])}' if a.report else 'Reports can only be made from the app'
+def finish_report(a, title, summary):
+    if not a.report: return 'Reports can only be made from the app'
+    at = a.report(title[:120], summary[:2000]); a.unreported = False; return f'Saved in {at}'
 
 # time
 @tool('Wait before the next step.', seconds=('number', '1 to 3600'))
