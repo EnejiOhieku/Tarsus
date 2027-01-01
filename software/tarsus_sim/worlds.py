@@ -14,6 +14,7 @@ import math
 import mujoco, numpy as np
 import looks
 
+LIGHT = {'pipe': .12}            # share of the light left in places that are dark
 NAMES = ('pipeline', 'pipe', 'construction', 'parlour', 'warehouse', 'garden')
 G, TEX, MARK, BUILTIN = mujoco.mjtGeom, mujoco.mjtTexture, mujoco.mjtMark, mujoco.mjtBuiltin
 YELLOW, RED, GREY, STEEL, WOOD, WHITE, DARK, ORANGE = (.93, .73, .12), (.75, .16, .13), (.50, .52, .54), (.66, .69, .72), (.58, .40, .24), (.92, .91, .88), (.16, .17, .19), (.95, .42, .10)
@@ -401,9 +402,19 @@ def stroll(t, radius=1.7, speed=.06):
     a = max(0., t - 8) * speed / radius; return -radius * math.sin(a), radius * math.cos(a), a
 
 
+WATCH = .35                      # dark places are at least this bright in the window, so that a person can see what happens
+
+
+def darken(spec, k):
+    """k: the share of the light that is left. The robot's camera dims the headlight further, see Eyes in core.py"""
+    v, h = spec.visual.headlight, max(k, WATCH); v.ambient, v.diffuse, v.specular = [c * h for c in v.ambient], [c * h for c in v.diffuse], [c * h for c in v.specular]; t = spec.texture('sky'); t.rgb1, t.rgb2 = [c * k for c in t.rgb1], [c * k for c in t.rgb2]
+    for l in spec.lights:
+        if l.name != 'camera_light': l.diffuse, l.specular, l.ambient = [c * k for c in l.diffuse], [c * k for c in l.specular], [c * k for c in l.ambient]
+
+
 def add(spec, name, seed=0):
     p = Place(spec, seed); {'pipeline': pipeline, 'pipe': pipe, 'construction': construction, 'parlour': parlour, 'warehouse': warehouse, 'garden': garden}[name](p)
     if name != 'pipe':
-        light = spec.lights[0] if len(spec.lights) else spec.worldbody.add_light(); light.type, light.pos, light.dir, light.diffuse = mujoco.mjtLightType.mjLIGHT_DIRECTIONAL, [1, -1, 4], [-.35, .45, -.82], [.62, .60, .56]
+        light = next((l for l in spec.lights if l.name != 'camera_light'), None) or spec.worldbody.add_light(); light.type, light.pos, light.dir, light.diffuse = mujoco.mjtLightType.mjLIGHT_DIRECTIONAL, [1, -1, 4], [-.35, .45, -.82], [.62, .60, .56]
         spec.worldbody.add_light(type=mujoco.mjtLightType.mjLIGHT_DIRECTIONAL, pos=[-1, 2, 4], dir=[.4, -.3, -.87], diffuse=[.22, .23, .26], castshadow=False)
     spec.visual.quality.shadowsize = 4096; spec.visual.map.shadowclip = 1.6; spec.stat.extent = 2.2; spec.stat.center = [0, .6, .2]; spec.visual.map.znear = .008; spec.visual.map.zfar = 12

@@ -126,7 +126,7 @@
       </body>
       <body name="gas_link" pos="0.0261 0.066 0.0295" quat="0.707107 0 0 0.707107"/>
       <body name="light_link" pos="-0.02725 0.0566 0.0295" quat="0.707107 0 0 0.707107">
-        <light name="camera_light" castshadow="false" active="false" pos="0.001 0 0" dir="1 0 0" attenuation="1 0 4" cutoff="65" exponent="1" diffuse="1 1 0.95" specular="0.15 0.15 0.15"/>
+        <light name="camera_light" castshadow="false" active="false" pos="0.001 0 0" dir="1 0 0" attenuation="0.05 1 0" cutoff="65" exponent="1" diffuse="0.29 0.29 0.2755" specular="0.05 0.05 0.05"/>
       </body>
       <body name="base_forward" quat="0.707107 0 0 0.707107"/>
       <body name="coxa_rf" pos="0.032 0.053 0" quat="0.866025 0 0 0.5">
