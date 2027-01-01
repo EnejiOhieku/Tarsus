@@ -54,7 +54,7 @@ Stop at any step that fails. No board has been through this list yet, so treat t
 - [ ] Drive `SERVO_OE` (GPIO14) low. Sweep driver 0x40, channel 8 from 1.0 to 2.0 ms at 50 Hz.
 - [ ] Test all 18 headers one at a time against the [channel table](hardware.md#servo-channels).
 - [ ] Load several servos. Watch `V_SERVO` on an oscilloscope and check converter temperature. Its stability is only calculated, so also do a load-step test.
-- [ ] Raise the load in steps towards 12 A. At each step measure the voltage across `Q_SW1` and feel for heat at `Q_SW1`, `F1`, the inductor and the battery plug.
+- [ ] Raise the load in steps towards 12 A, and stay above 10 A from the battery for a minute at most. At each step measure the voltage across `Q_SW1` and feel for heat at `Q_SW1`, `F1`, the inductor and the battery plug.
 
 ## 6. Vision
 

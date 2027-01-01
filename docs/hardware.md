@@ -47,7 +47,7 @@ flowchart LR
 
 The servo converter is calculated to switch off near 6.1 V battery and on again near 6.9 V. `+5V_TOF` can sag when the battery is low. If all servos stall together they ask for more than the converter can supply.
 
-The rocker switch only turns on `Q_SW1`, so it and its two wires carry less than 1 mA. The servo current flows through the board: XT30 (15 A), `F1` (15 A), `Q_SW1`, converter (12 A). The converter is now the limit. More than 12 A needs a second converter. Calculated values and open checks are in the [change report](../electronics/tarsus_main_board/reports/2027-01-01-gas-light-servo-current.md).
+The rocker switch only turns on `Q_SW1`, so it and its two wires carry less than 1 mA. The servo current flows through the board: XT30 (15 A), `F1` (15 A), `Q_SW1`, converter (12 A). The converter is the limit for bursts. For longer, stay at 10 A from the battery, about 11 A for the servos: the fuse's maker asks for 70 % of its rating. More than 12 A needs a second converter. Calculated values and open checks are in the [change report](../electronics/tarsus_main_board/reports/2027-01-01-gas-light-servo-current.md).
 
 ## Main MCU pins (U1)
 

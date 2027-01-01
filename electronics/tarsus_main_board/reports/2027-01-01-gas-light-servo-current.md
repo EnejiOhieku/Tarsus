@@ -20,12 +20,12 @@ The servo converter, its inductor, the charger and the battery connector are unc
 | Stage | Limit |
 |:---|:---|
 | XT30 | 15 A (rating) |
-| `F1` | 15 A (rating). A fuse should carry less than its rating all the time |
-| `Q_SW1` AON6403 | 4.3 mΩ at most: about 0.5 W at 11 A |
-| TPS56C215 | **12 A (rating), now the lowest limit** |
+| `F1` | 15 A for hours (rating). **About 10 A all the time**: its maker asks for 70 % of the rating, less when warm |
+| `Q_SW1` AON6403 | 4.3 mΩ at most: about 0.5 W at 11 A, up to 28 °C warmer than the air |
+| TPS56C215 | **12 A (rating)**. Its `MODE` resistors, 200 k and 10 k, select the 12 A limit |
 | Inductor | 10 A for a 40 °C rise (rating), about 58 °C at 12 A all the time |
 
-About 11 A from a 7.4 V battery gives 12 A at 5.54 V. Losses in the copper at that load, 1 oz and 60 °C:
+About 11 A from a 7.4 V battery gives 12 A at 5.54 V. **That is for bursts of minutes.** All the time, the fuse allows about 10 A from the battery, which gives about 11 A at 5.54 V. Losses in the copper at that load, 1 oz and 60 °C:
 
 | Path | Voltage drop |
 |:---|:---|
@@ -42,11 +42,13 @@ The old board could be wired for 10 A at the fuse, but the rocker would have bee
 
 The fuse is a safety part, and the project's rules ask for a second person to check it.
 
-- [ ] **`F1`, prosemi 1206FA-15A (C2838894).** The distributor lists 15 A, 32 V. Its datasheet has not been read: check the breaking current and how long it carries 20 A.
-- [ ] **Battery wires.** Use wire and a battery that are fine at 15 A or more. The fuse now lets more current flow before it opens.
-- [ ] **`Q_SW1`.** Check the AON6403 pin order and land pattern against its datasheet. Gate limit ±20 V (distributor data), the battery gives 8.4 V at most.
-- [ ] **`U_GAS1` SPX3819 5 V.** It has about 0.5 V of headroom from `V_SERVO`. Check the dropout at 150 mA and the output capacitor in the datasheet.
-- [ ] **MQ-4.** Check the heater current and the allowed load resistance in the Winsen datasheet.
+The parts were compared with their makers' datasheets on the same day, by the same tool that chose them. That does not replace the second person.
+
+- [ ] **`F1`, prosemi 1206FA-15A (C2838894).** Datasheet D1809YCP01A: breaks 150 A at 32 V and 300 A at 24 V, carries 15 A for at least 4 hours, and opens within 5 s only from **52 A**. So it protects against a short circuit, not against a servo that draws 20 to 50 A through a damaged wire. A 10 A fuse of the same series opens from 35 A. Decide whether that is acceptable, or go back to 10 A (about 7 A all the time).
+- [ ] **Battery.** One that cannot give more than 300 A into a short circuit, and wire that is fine at 15 A or more: 16 AWG or thicker.
+- [ ] **`Q_SW1` AON6403.** Datasheet Rev 2.1: source on pins 1 to 3, gate on 4, drain on 5 to 8, gate limit ±20 V. The board connects the source to the battery and the drain to the load, so its diode blocks when it is off. Still to compare: the land pattern.
+- [ ] **`U_GAS1` SPX3819 5 V.** Datasheet: 180 mV typical and 450 mV at most are lost at 150 mA, and about 0.46 to 0.54 V are there. In the worst case the sensor gets slightly less than 5 V. About 20 °C warmer than the air at 0.2 A.
+- [ ] **MQ-4.** The Winsen product page gives a heater of 28 ± 3 Ω and at most 1 W, so up to 0.2 A at 5 V, which the supply can give. The load resistance is free to choose. Its full datasheet could not be opened.
 - [ ] **JLCPCB preview.** The rotation of every new part.
 - [ ] **First power-on.** Measure the voltage across `Q_SW1`, its temperature and the fuse's temperature while the load rises in steps.
 
