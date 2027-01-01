@@ -12,8 +12,8 @@ import cffi, tarsus_core, mujoco, mujoco_warp as mjw, warp as wp
 HERE = pathlib.Path(__file__).resolve().parent
 SIDE = 8                                        # the ground is SIDE x SIDE pieces of terrain.py
 CONTACTS, ROWS = 96, 160                        # room for each robot: pairs that may touch, and lines in the contact solver
-KINDS = (*terrain.KINDS, 'pipes')
-VALID = [(k, l) for k in terrain.KINDS for l in (.5, .8, 1.0, 1.1)]      # the first 28 pieces: only to judge the network
+KINDS = terrain.KINDS
+VALID = [(k, l) for k in terrain.KINDS for l in (.5, .8, 1.0, 1.1)]      # the first pieces: only to judge the network
 FIELDS = ('body_mass', 'body_inertia', 'geom_friction', 'actuator_gainprm', 'actuator_biasprm', 'actuator_forcerange')
 
 
