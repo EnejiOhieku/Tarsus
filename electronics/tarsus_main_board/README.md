@@ -29,15 +29,9 @@ Rev 1.0 controller for the 18-DOF Tarsus hexapod. KiCad 10, 4 layers, 86 × 68 m
 
 Pins, connectors, servo channels and **safety rules** are in the [hardware reference](../../docs/hardware.md). First power-on is in [Board bring-up](../../docs/bring-up.md).
 
-## Before you order
+## Order it
 
-- [ ] Compare the XT30PW-M polarity marks with the board: pin 1 negative, pin 2 positive.
-- [ ] Check the TMPC0605H-2R2MG-D inductor's land pattern and 5 mm height against its drawing.
-- [ ] Choose **1 oz inner copper**. The servo supply runs on an inner layer, and the standard 0.5 oz is thinner than the design assumes.
-- [ ] Read the open items in the [electrical risk review](reports/2026-12-23-electrical-risk-review.md): 11, 14 to 16, and part of 7.
-- [ ] Review the [January 2027 power change](reports/2027-01-01-gas-light-servo-current.md): new fuse, MOSFET switch and the datasheets still to read.
-- [ ] Use only the files in this folder. Gerbers from before 23 December 2026 have the battery input reversed.
-- [ ] Check every part's rotation in the JLCPCB preview, especially QFN, SOT and electrolytic parts. `Q_SW1`, `Q_LIGHT1`, `U_GAS1`, `J_GAS1`, `J_LIGHT1` and `J_SW_EXT1` are new and have not been seen in the preview yet.
+**[How to order, step by step](ORDERING.md)**, with everything to check first. Use only the files in this folder: Gerbers from before 23 December 2026 have the battery input reversed.
 
 ## Fabrication files
 
@@ -52,9 +46,7 @@ In [`fabrication/`](fabrication/):
 | `tarsus_main_board.step` | 3D model |
 | `tarsus_main_board_Schematic.pdf` | Schematic |
 
-**JLCPCB order** (5 PCBs, 2 assembled, all 202 parts): upload the Gerbers, parts list and placement above. JLCPCB places every part, so nothing is left to solder by hand.
-
-`fab_jlcpcb.py` sets the part rotations. They were corrected against JLCPCB's preview in December 2026, before the January 2027 parts were added.
+JLCPCB places every part, so nothing is left to solder by hand. `fab_jlcpcb.py` sets the part rotations. They were corrected in JLCPCB's preview in December 2026, and on 1 January 2027 `check_order.py` compared all of them with JLCPCB's footprints. That found four new parts turned wrongly, now corrected.
 
 These parts were chosen for that order, and the schematic and board use them too:
 
@@ -69,8 +61,6 @@ These parts were chosen for that order, and the schematic and board use them too
 | `R_LED_5V5` | 1 kΩ (C21190) | Same |
 
 `jlcpcb_saver/` holds the exact files uploaded in December 2026 (`*-merged-all-v6led.csv`), for the board **before** the January 2027 changes. Do not order from them. The other files there and in `jlcpcb_full/` are earlier quotes. They use the out-of-stock `J_TOF1` part, so do not order from them.
-
-**JLCPCB settings:** 4 layers, 86 × 68 mm, 1.6 mm, 1 oz inner copper, standard assembly on the top side. Minimum track and space 0.15 mm, vias 0.6/0.3 mm.
 
 ## Changing the board
 
@@ -94,6 +84,7 @@ Layout rules to keep:
 |:---|:---|
 | `export_fab.sh` | Builds all fabrication files and reports |
 | `fab_jlcpcb.py` | JLCPCB parts list and placement, called by the script above |
+| `check_order.py` | Parts, rotations and JLCPCB's stock today, before ordering |
 | `silk_cleanup.py` | Silkscreen labels |
 | `gen_3d_models.py` | 3D models missing from KiCad's library |
 | `pcb_query.py`, `pcb_plot.py` | Inspect copper in a region |

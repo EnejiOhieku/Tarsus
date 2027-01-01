@@ -17,7 +17,7 @@ Tarsus is an 18-DOF hexapod robot designed from scratch: 3D-printed body, custom
 | Part | State | Next step |
 |:---|:---|:---|
 | [CAD](cad/README.md) | v1 design complete, 18 joints, exports ready | Measure an MG92B servo, then print one test leg |
-| [Main board](electronics/tarsus_main_board/README.md) | Rev 1.0 routed. DRC 0, ERC 0 errors | [Checks before ordering](electronics/tarsus_main_board/README.md#before-you-order) |
+| [Main board](electronics/tarsus_main_board/README.md) | Rev 1.0 routed. DRC 0, ERC 0 errors | [Checks before ordering](electronics/tarsus_main_board/ORDERING.md) |
 | [Simulation](software/tarsus_sim/README.md) | A simulated robot with video, depth, IMU, foot contacts, gas, light and sound, driven over ROS 2 or from the app | Replace assumed masses with measured ones |
 | [Main firmware](software/tarsus_firmware/README.md) | Complete in software: gaits, balance, safety, ROS 2. Never run on hardware | [Board bring-up](docs/bring-up.md) |
 | [Vision firmware](software/tarsus_vision_firmware/README.md) | Complete in software: video, depth, obstacle distance, gas, camera light. Never run on hardware | Check the depth sensor's data format |

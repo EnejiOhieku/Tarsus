@@ -27225,7 +27225,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C2838894"
+		(property "LCSC" "C52988559"
 			(at 254 181.61 0)
 			(hide yes)
 			(show_name no)
@@ -27236,7 +27236,7 @@
 				)
 			)
 		)
-		(property "MPN" "1206FA-15A"
+		(property "MPN" "LTC1206-2150TS"
 			(at 254 181.61 0)
 			(hide yes)
 			(show_name no)
