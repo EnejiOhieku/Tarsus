@@ -10,7 +10,7 @@
 
 It appears as the ROS 2 nodes /tarsus and /tarsus_vision, and runs the firmware's own C code. Everything it reports is simulated.
 """
-import argparse, math, pathlib, sys, threading, time, traceback
+import argparse, math, os, pathlib, sys, threading, time, traceback
 from core import C, Eyes, HERE, SimRobot, ffi, worlds
 sys.path.insert(0, str(HERE.parent / 'tarsus_lair'))
 from rosz import Node, ZenohLink, find_router
@@ -102,12 +102,20 @@ class Networked:
         s.stop.set(); [t.join(3) for t in s.threads]; s.main.close(); s.vision.close()
 
 
+def framed():
+    """Ask for an X11 window, before anything starts GLFW: on Wayland it can come without a title bar and edges to resize it by"""
+    if os.environ.get('WAYLAND_DISPLAY') and os.environ.get('DISPLAY'):
+        import glfw
+        if glfw.platform_supported(glfw.PLATFORM_X11): glfw.init_hint(glfw.PLATFORM, glfw.PLATFORM_X11)
+
+
 def run(sim, net, seconds=None, view=False):
     """physics in step with the clock"""
     window = None
     if view:
         import mujoco.viewer
-        window = mujoco.viewer.launch_passive(sim.m, sim.d, show_left_ui=False, show_right_ui=False); window.cam.type = mujoco.mjtCamera.mjCAMERA_TRACKING; window.cam.trackbodyid = sim.m.body('base_link').id; window.cam.lookat[:], window.cam.distance, window.cam.azimuth, window.cam.elevation = [0, .3, .04], 1.2, 215, -28
+        window = mujoco.viewer.launch_passive(sim.m, sim.d, show_right_ui=False); window.cam.type = mujoco.mjtCamera.mjCAMERA_TRACKING; window.cam.trackbodyid = sim.m.body('base_link').id; window.cam.lookat[:], window.cam.distance, window.cam.azimuth, window.cam.elevation = [0, .3, .04], 1.2, 215, -28
+        window.set_texts((mujoco.mjtFontScale.mjFONTSCALE_150, mujoco.mjtGridPos.mjGRID_BOTTOMRIGHT, 'Tab\nShift+Tab', 'left panel\njoint panel'))
     start = time.monotonic(); base = sim.step_n; lost = 0.; told = start
     while not net.stop.is_set() and (seconds is None or time.monotonic() - start < seconds) and (window is None or window.is_running()):
         with sim.lock:
@@ -142,7 +150,9 @@ def main():
     p.add_argument('--level', type=float, default=.8, help='how rough, 0 to 1.2'); p.add_argument('--seed', type=int, default=1, help='another one gives other rough ground')
     p.add_argument('--person', action='store_true', help='a figure walks slowly around the start, to be followed. Best with --world flat')
     p.add_argument('--truth', action='store_true', help='print where the robot really is, five times a second, to judge odometry and SLAM')
-    a = p.parse_args(); sim = rough(a.world, a.level, a.seed) if a.world in ROUGH else SimRobot(a.world, a.slope, seed=a.seed, change=worlds.person if a.person else None); sim.volts_forced = a.volts; router = a.router; net = None
+    a = p.parse_args()
+    if a.view: framed()
+    sim = rough(a.world, a.level, a.seed) if a.world in ROUGH else SimRobot(a.world, a.slope, seed=a.seed, change=worlds.person if a.person else None); sim.volts_forced = a.volts; router = a.router; net = None
     while net is None:
         try: net = Networked(sim, router or '127.0.0.1:7447', a.domain)
         except Exception as e:
