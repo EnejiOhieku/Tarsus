@@ -20,6 +20,7 @@ LOST = 'commands lost'              # the robot's word for a gap in the link: it
 SILENCE = 1.0                       # s without a sense, then it stands still
 PATIENCE = 20.                      # s it waits for the sense, or the robot, to come back before it gives the task up
 SURE = 3                            # times seen before a thing counts
+ROUND = 4.                          # m from where it begins: how far it explores by itself. On open ground it would never end
 SNIFFS = 16                         # places where it measures the gas before it says where that comes from
 LEAK = 'gas leak'                   # the name that place gets on the map
 WAITS = '. Waiting for the robot'
@@ -268,11 +269,11 @@ class Guide:
         return 'Done'
 
     def _search(s, until=lambda: False, seconds=600., stop=lambda: None):
-        """looks around, then goes where the map ends, until nothing is left or until() is true. stop() is called wherever it has arrived and stands still"""
-        yield from s._look_round(until); skip, end = [], s.clock() + seconds
+        """looks around, then goes where the map ends, until nothing is left within ROUND or until() is true. stop() is called wherever it has arrived and stands still"""
+        yield from s._look_round(until); skip, end, x0, y0 = [], s.clock() + seconds, *s.pose[:2]
         while not until():
             if s.clock() > end: return 'It ran out of time'
-            left = yield from s._think(s.map.edges, s.pose, list(skip))
+            left = [e for e in (yield from s._think(s.map.edges, s.pose, list(skip))) if math.hypot(e[1] - x0, e[2] - y0) < ROUND]
             if not left: return ''
             _, x, y, path = left[0]; skip.append((x, y))
             try: yield from s._go(*path[-1], near=.15, face=(x, y), until=until, seconds=60)

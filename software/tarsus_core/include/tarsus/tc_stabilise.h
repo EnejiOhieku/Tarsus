@@ -6,8 +6,10 @@ struct tc_attitude {
     float q[4];             /* w x y z, body to world */
     float bias[3];          /* gyro, rad/s */
     bool started;
+    float turn, still, learned;     /* gyro z lately in rad/s, s at rest, s of rest so far */
 };
-/* gyro in rad/s, accel in m/s2 (about +9.81 on Z at rest). The first call sets the tilt from accel alone. */
+/* gyro in rad/s, accel in m/s2 (about +9.81 on Z at rest). The first call sets the tilt from accel alone.
+ * Gravity shows the gyro's error in tilt, but not in heading: that one is learned whenever the robot rests. */
 void tc_attitude_update(struct tc_attitude *a, float dt, const float gyro[3], const float accel[3]);
 /* Body tilt against gravity, as in tc_motion: rx about +X (front up), ry about +Y (right side down). */
 void tc_attitude_tilt(const struct tc_attitude *a, float *rx, float *ry);

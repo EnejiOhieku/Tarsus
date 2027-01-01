@@ -71,8 +71,8 @@ The phone or computer sees, maps, plans and steers, without internet or ROS. The
 | On the Go page | What it does |
 |:---|:---|
 | Touch the camera picture or the map | Walks to that spot, around obstacles |
-| **Explore** | Visits everything it can reach and draws the map |
-| **Find** | Searches for one of 80 everyday things until the camera sees it, and walks up to it |
+| **Explore** | Visits everything it can reach within 4 m and draws the map. For more, send it farther and explore again |
+| **Find** | Searches for one of 68 everyday things until the camera sees it, and walks up to it |
 | **Follow > A person** | Stays 1.4 m behind them. The robot is slow, 10 cm a second |
 | **Follow > The gas to the leak** | Goes to where the gas comes from, [see below](#gas-and-inspections) |
 | **Report** | Inspects the place, makes the inspection report, or starts a new map and a new report |
