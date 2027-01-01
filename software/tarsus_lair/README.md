@@ -49,7 +49,7 @@ On a phone the side bar has five places: **Drive**, **Go**, **Body** (posture an
 - **The Go page lets the robot go by itself**: see [below](#go-by-itself).
 - **The two buttons on the camera picture, on Drive and on Go, take a photo or record a video**, without sound. On a phone they go to the gallery, album *Tarsus* (Android 10 or newer). On a computer they go to `Pictures/Tarsus`; videos become MP4 if ffmpeg is installed, otherwise AVI. A video ends after 30 minutes, when the robot is gone or when you leave the app. Saving on a phone has not been tried yet.
 - **Body > Emotes** has nine short moves and a dance, once the robot stands.
-- **On a phone the page ends above the keyboard**, so that you see what you write, and **Stop**. If you closed the keyboard, tap the field and it opens again. Hold a finger on a field to paste. Closing and opening was tried on an emulated Android 13 phone, pasting only on a computer.
+- **On a phone the page ends above the keyboard**, so that you see what you write, and **Stop**. If you closed the keyboard, tap the field and it opens again. Hold a finger on a field to paste. Closing and opening was tried on an emulated Android 13 phone. The menu for pasting was seen there too, but pasting itself was only tried on a computer.
 - Android's **back** goes back inside the app. Twice in a row on Drive leaves it.
 - **If the app froze or closed**, open **Settings > Connection** after starting it again: it shows what Android and the app noted, and shares it. Your keys are not in it. An error in the app stops the robot, but no longer closes the app.
 - **Stop** is on every page. After it, press **Continue** to walk again.
