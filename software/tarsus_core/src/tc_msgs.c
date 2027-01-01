@@ -123,6 +123,26 @@ size_t tc_msg_status(uint8_t *buf, size_t cap, struct tc_stamp t, const struct t
     return tc_write_end(&w);
 }
 
+size_t tc_msg_gas(uint8_t *buf, size_t cap, struct tc_stamp t, const struct tc_gas *g, float alarm)
+{
+    struct tc_writer w;
+    header(&w, buf, cap, t, "gas_link");
+    tc_write_u8(&w, g->state);
+    tc_write_f32(&w, g->volts);
+    tc_write_f32(&w, g->state >= TC_GAS_CLEAR ? g->ratio : NAN);
+    tc_write_f32(&w, g->state >= TC_GAS_CLEAR ? g->ppm : NAN);
+    tc_write_f32(&w, alarm);
+    return tc_write_end(&w);
+}
+
+size_t tc_msg_float(uint8_t *buf, size_t cap, float v)
+{
+    struct tc_writer w;
+    tc_write_begin(&w, buf, cap);
+    tc_write_f32(&w, v);
+    return tc_write_end(&w);
+}
+
 size_t tc_msg_compressed_image_head(uint8_t *buf, size_t cap, struct tc_stamp t, const char *frame, uint32_t size)
 {
     struct tc_writer w;

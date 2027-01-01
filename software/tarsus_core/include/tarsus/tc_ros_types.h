@@ -8,8 +8,10 @@
     X(BatteryState, "sensor_msgs::msg::dds_::BatteryState_", "RIHS01_4bee5dfce981c98faa6828b868307a0a73f992ed0789f374ee96c8f840e69741") \
     X(CompressedImage, "sensor_msgs::msg::dds_::CompressedImage_", "RIHS01_15640771531571185e2efc8a100baf923961a4d15d5569652e6cb6691e8e371a") \
     X(Image, "sensor_msgs::msg::dds_::Image_", "RIHS01_d31d41a9a4c4bc8eae9be757b0beed306564f7526c88ea6a4588fb9582527d47") \
+    X(Float32, "std_msgs::msg::dds_::Float32_", "RIHS01_7170d3d8f841f7be3172ce5f4f59f3a4d7f63b0447e8b33327601ad64d83d6e2") \
     X(BodyCommand, "tarsus_msgs::msg::dds_::BodyCommand_", "RIHS01_924e40e3cfa3d3494be939664ac25d9115ee1eac854ed7f8089492e27e0d61d5") \
     X(FootLoads, "tarsus_msgs::msg::dds_::FootLoads_", "RIHS01_ff5e1ecb2b6d77574a557ba74f2cbdc3d66d15040506f05c26f11786fa3b0f48") \
+    X(Gas, "tarsus_msgs::msg::dds_::Gas_", "RIHS01_2cb35852a0bfbed19821b1afeb4bc8d70276d74347d9794dcfc5e2c824517269") \
     X(RobotStatus, "tarsus_msgs::msg::dds_::RobotStatus_", "RIHS01_69ff4d060895e67ab3c36336a37c6ad061d7470aa4e9068db6012163a6befe5e") \
     X(Trigger, "std_srvs::srv::dds_::Trigger_", "RIHS01_eeff2cd6fa5ad9d27cdf4dec64818317839b62f212a91e6b5304b634b2062c5f") \
     X(Emote, "tarsus_msgs::srv::dds_::Emote_", "RIHS01_6c264f3d045924879482f9bd74b16d12ec8cfb7c99ef42490659c1c6e3db24b2") \

@@ -7,8 +7,8 @@ Run it in a sourced ROS 2 Lyrical workspace that contains tarsus_msgs, again whe
 import json, pathlib
 from ament_index_python.packages import get_package_share_directory
 
-MSGS = ['geometry_msgs/Twist', 'sensor_msgs/JointState', 'sensor_msgs/Imu', 'sensor_msgs/BatteryState', 'sensor_msgs/CompressedImage', 'sensor_msgs/Image',
-        'tarsus_msgs/BodyCommand', 'tarsus_msgs/FootLoads', 'tarsus_msgs/RobotStatus']
+MSGS = ['geometry_msgs/Twist', 'sensor_msgs/JointState', 'sensor_msgs/Imu', 'sensor_msgs/BatteryState', 'sensor_msgs/CompressedImage', 'sensor_msgs/Image', 'std_msgs/Float32',
+        'tarsus_msgs/BodyCommand', 'tarsus_msgs/FootLoads', 'tarsus_msgs/Gas', 'tarsus_msgs/RobotStatus']
 SRVS = ['std_srvs/Trigger', 'tarsus_msgs/Emote'] + [f'rcl_interfaces/{n}' for n in ('ListParameters', 'GetParameters', 'GetParameterTypes', 'DescribeParameters', 'SetParameters', 'SetParametersAtomically')]
 CORE = pathlib.Path(__file__).resolve().parents[1]
 types = {}

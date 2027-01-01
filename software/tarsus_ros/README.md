@@ -5,7 +5,7 @@ ROS 2 workspace for Tarsus.
 | Package | State | What it does |
 |:---|:---|:---|
 | `tarsus_description` | Working | Robot model generated from the CAD, and an RViz launch file |
-| `tarsus_msgs` | Working | `BodyCommand`, `FootLoads`, `RobotStatus`, `Emote` |
+| `tarsus_msgs` | Working | `BodyCommand`, `FootLoads`, `Gas`, `RobotStatus`, `Emote` |
 | `tarsus_depth` | Working | Raw depth to metres and a point cloud |
 | `tarsus_slam` | Works in simulation | Odometry, a level scan from the depth image, and settings for slam_toolbox |
 | `tarsus_walk` | Works in simulation | A trained network that picks speed, posture and gait for the ground ahead |

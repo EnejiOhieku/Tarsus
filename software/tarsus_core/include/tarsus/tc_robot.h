@@ -31,6 +31,7 @@ struct tc_robot_config {
     float tilt_fault;                               /* rad */
     float obstacle_stop;                            /* m */
     bool require_vision;
+    bool gas_buzzer;
 };
 void tc_robot_config_defaults(struct tc_robot_config *c);
 
@@ -51,6 +52,7 @@ struct tc_inputs {
     bool servo_ok;                                  /* the last write worked */
     bool vision_ok;                                 /* a fresh obstacle message exists */
     bool obstacle_seen; float obstacle;             /* m */
+    bool gas_alarm;                                 /* the vision MCU reports gas now */
 };
 
 struct tc_robot {
@@ -63,7 +65,8 @@ struct tc_robot {
     float q[TC_JOINTS];                             /* angles to send to the servos, rad */
     uint8_t legs_on;                                /* bit per leg; a leg not on gets no pulse */
     bool outputs_on;                                /* false: SERVO_OE high */
-    bool buzzer;
+    bool buzzer;                                    /* battery warning */
+    bool gas_alarm;                                 /* and it should be heard */
     bool command_limited, gait_rejected, forward_blocked;
     uint8_t emote;                                  /* enum tc_emote_id, the one playing */
     /* internal */
@@ -88,6 +91,8 @@ bool tc_robot_command(struct tc_robot *r, enum tc_source from, const struct tc_c
 bool tc_robot_emote(struct tc_robot *r, enum tc_source from, const char *name, size_t n, uint32_t now_ms, const char **why);
 /* Results in r->q, legs_on, outputs_on, buzzer. */
 void tc_robot_tick(struct tc_robot *r, const struct tc_inputs *in, uint32_t now_ms);
+/* Whether the buzzer sounds at this moment: a short beep each second for the battery, four quick ones for gas. */
+bool tc_robot_beep(const struct tc_robot *r, uint32_t now_ms);
 bool tc_robot_may_save(const struct tc_robot *r);   /* flash writes are safe now */
 const char *tc_mode_name(uint8_t mode);
 const char *tc_stop_reason_text(uint8_t reason);

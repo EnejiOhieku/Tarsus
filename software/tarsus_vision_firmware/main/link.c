@@ -25,6 +25,12 @@ void link_send_obstacle(bool seen, uint16_t mm)
     send(&m);
 }
 
+void link_send_gas(uint8_t state, float ppm)
+{
+    struct tc_link_message m = {.type = TC_LINK_GAS, .u.gas = {state, ppm > 0 ? (uint16_t)ppm : 0}};        /* NaN gives 0 */
+    send(&m);
+}
+
 static void hello(bool answer)
 {
     struct tc_link_message m = {.type = TC_LINK_HELLO, .u.hello = {TC_LINK_VERSION, answer}};

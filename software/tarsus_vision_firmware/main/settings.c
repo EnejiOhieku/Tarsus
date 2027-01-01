@@ -82,6 +82,8 @@ static int cmd_router(int argc, char **argv)
 
 static int cmd_status(int argc, char **argv)
 {
+    static const char *const gas[] = {"no sensor", "warming up", "clear", "ALARM"};
+    printf("gas %s\nlight %u %%\n", gas[gas_state & 3], light_level);
     printf("camera %s, %u fps\ndepth %s, %u fps\nZenoh router %s\n", camera_ok ? "ok" : "NOT RUNNING", camera_fps, depth_ok ? "ok" : "NOT RUNNING", depth_fps, network_ok ? "connected" : "not connected");
     return 0;
 }

@@ -5,7 +5,8 @@ rclpy = pytest.importorskip('rclpy')
 from rclpy.serialization import deserialize_message as load, serialize_message as dump
 from geometry_msgs.msg import Twist
 from sensor_msgs.msg import BatteryState, CompressedImage, Image, Imu, JointState
-from tarsus_msgs.msg import BodyCommand, FootLoads, RobotStatus
+from std_msgs.msg import Float32
+from tarsus_msgs.msg import BodyCommand, FootLoads, Gas, RobotStatus
 from rcl_interfaces.msg import Parameter, ParameterType as T, ParameterValue
 from rcl_interfaces.srv import DescribeParameters, GetParameters, GetParameterTypes, ListParameters, SetParameters, SetParametersAtomically
 from std_srvs.srv import Trigger
@@ -39,6 +40,9 @@ def test_published_messages():
     assert (m.orientation.x, m.orientation.y) == (0, pytest.approx(-math.sin(.1)))      # front up is negative pitch in ROS
     m = same(call(C.tc_msg_battery, NOW, 7.5), BatteryState); assert m.voltage == 7.5 and m.present and m.power_supply_technology == 3
     m = same(call(C.tc_msg_foot_loads, NOW, [0, .1, .2, .3, .4, .5]), FootLoads); assert m.load[5] == .5
+    g = ffi.new('struct tc_gas *', dict(state=C.TC_GAS_ALARM, volts=2.5, ratio=.2, ppm=1500)); m = same(call(C.tc_msg_gas, NOW, g, 1000), Gas)
+    assert (m.state, m.voltage, m.ratio, m.ppm, m.alarm) == (Gas.ALARM, 2.5, pytest.approx(.2), 1500, 1000) and m.header.frame_id == 'gas_link'
+    g.state = C.TC_GAS_WARMING; m = same(call(C.tc_msg_gas, NOW, g, 1000), Gas); assert math.isnan(m.ppm) and math.isnan(m.ratio) and same(call(C.tc_msg_float, .25), Float32).data == .25
     r = Robot().walking(); m = same(call(C.tc_msg_status, NOW, r.r, telemetry()), RobotStatus)
     assert m.mode == RobotStatus.WALKING and m.owner == RobotStatus.ROS and m.gait == BodyCommand.TRIPOD and m.vx == pytest.approx(.08) and m.pitch == pytest.approx(-.2) and m.servo_errors == 3 and m.stabilise_enabled
     jpeg = b'\xff\xd8' + bytes(range(200)); m = load(call(C.tc_msg_compressed_image_head, NOW, b'cam', len(jpeg)) + jpeg, CompressedImage); assert bytes(m.data) == jpeg and m.format == 'jpeg'
@@ -56,6 +60,7 @@ def test_constants_match():
     for n in ('DISARMED', 'SEATED', 'RISING', 'STANDING', 'WALKING', 'SITTING', 'FAULT'): assert getattr(C, 'TC_' + n) == getattr(RobotStatus, n)
     for n in ('TILT', 'SERVO_BUS', 'IMU', 'BATTERY_LOW', 'BATTERY_CRITICAL', 'VISION'): assert getattr(C, 'TC_FAULT_' + n) == getattr(RobotStatus, 'FAULT_' + n)
     for n in ('DEFAULT', 'TRIPOD', 'RIPPLE', 'WAVE', 'CUSTOM'): assert getattr(C, 'TC_GAIT_' + n) == getattr(BodyCommand, n)
+    for n in ('NO_SENSOR', 'WARMING', 'CLEAR', 'ALARM'): assert getattr(C, 'TC_GAS_' + n) == getattr(Gas, n)
     assert (C.TC_ROS, C.TC_APP) == (RobotStatus.ROS, RobotStatus.APP)
 
 
