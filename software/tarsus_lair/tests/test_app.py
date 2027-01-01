@@ -195,6 +195,14 @@ def test_everything_fits_on_a_phone(w):
     a.page = 'drive'; h.go(.2); assert min(a.view.ids.move.size) >= 100 and a.view.ids.move.to_window(*a.view.ids.move.pos)[0] >= 40; a.camera = [0, 0]; a.tilting = a.can_tilt = False; a.motion = None; Window.size = old; h.go(.3); assert not bad, bad
 
 
+def test_slow_frames_do_not_throw_a_page_away(w):
+    a, h = w.app, w.h; old = Window.size; Window.size = PHONE; a.open('assistant'); h.go(.4); v = next(x for x in a.view.walk() if isinstance(x, ScrollView) and x.parent and x.to_window(*x.pos)[0] < Window.width and x.children and x.children[0].height > x.height > 100); e = v.effect_y; e.value = max(e.min, e.max) + 20; e.trigger_velocity_update(); seen = []
+    try:
+        for _ in range(4): time.sleep(1.2); EventLoop.idle(); seen.append(v.scroll_y)
+    finally: a.page = 'drive'; Window.size = old; h.go(.3)
+    assert all(0 <= y <= 1 for y in seen), seen
+
+
 @pytest.mark.parametrize('height', [150, 210])
 def test_the_keyboard_never_covers_what_is_written(w, height):
     """stands in for Android's keyboard, which covers more than half of a phone held sideways"""

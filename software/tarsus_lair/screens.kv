@@ -12,6 +12,9 @@
     font_name: 'B612'
     color: STEEL
 
+<ScrollView>:          # Kivy's usual bounce swings up, and throws the page out of sight, when frames take a second or more
+    effect_cls: 'ScrollEffect'
+
 <Text@Label>:
     font_size: '13sp' if app.desk else '14sp'
     text_size: self.width, None
