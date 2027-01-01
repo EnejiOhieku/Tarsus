@@ -51,7 +51,7 @@ class Networked:
         for i, (name, type_) in enumerate(zip(PARAM_NAMES, PARAMS)):
             for node, vision in ((s.main, False), (s.vision, True)): node.serve(f'{node.name}/{name}', f'rcl_interfaces/{type_}', lambda d, i=i, v=vision: sim.params(v, i, d))
         s.video, s.depth = s.vision.publish('camera/image/compressed', 'sensor_msgs/CompressedImage', first=False), s.vision.publish('depth/image_raw', 'sensor_msgs/Image')
-        s.smell, s.lamp = s.vision.publish('gas', 'tarsus_msgs/Gas', first=True), s.vision.publish('camera/light', 'std_msgs/Float32')
+        s.smell, s.lamp = s.vision.publish('gas', 'tarsus_msgs/Gas', first=True), s.vision.publish('camera/light', 'std_msgs/Float32'); s.unreal = s.vision.publish('simulated', 'std_msgs/Bool')          # only here: programs can say that it is not the real robot
 
     def _command(s, read, data, app):
         c = ffi.new('struct tc_command *')
@@ -95,6 +95,7 @@ class Networked:
             with s.sim.lock:
                 out = [(s.smell, message(C.tc_msg_gas, stamp(), s.sim.gas, s.sim.vision.gas.alarm))] if n % 5 == 0 or s.sim.gas.state != state else []; state = s.sim.gas.state
                 if n % 5 == 0: out.append((s.lamp, message(C.tc_msg_float, s.sim.light)))
+                if n % 10 == 0: out.append((s.unreal, b'\0\1\0\0\1'))
             for put, data in out: put(data)
             n += 1; yield .1
 

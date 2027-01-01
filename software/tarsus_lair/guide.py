@@ -8,7 +8,7 @@ It only ever asks for walking speeds. Standing up, the obstacle stop and every l
 """
 import collections, math, threading, time
 import numpy as np
-import places, sight
+import nose, places, report, sight
 from places import ahead, behind, wrap
 
 SPEED, SPIN = .10, .7               # m/s, rad/s
@@ -20,8 +20,10 @@ LOST = 'commands lost'              # the robot's word for a gap in the link: it
 SILENCE = 1.0                       # s without a sense, then it stands still
 PATIENCE = 20.                      # s it waits for the sense, or the robot, to come back before it gives the task up
 SURE = 3                            # times seen before a thing counts
+SNIFFS = 16                         # places where it measures the gas before it says where that comes from
+LEAK = 'gas leak'                   # the name that place gets on the map
 WAITS = '. Waiting for the robot'
-TASKS = {'go': 'go to a place', 'near': 'go near a place', 'face': 'turn to a direction', 'move': 'walk or turn a little', 'explore': 'look at everything it can reach', 'find': 'find a thing and walk up to it', 'follow': 'follow a person', 'home': 'come back to the start', 'around': 'turn around once and look'}
+TASKS = {'go': 'go to a place', 'near': 'go near a place', 'face': 'turn to a direction', 'move': 'walk or turn a little', 'explore': 'look at everything it can reach', 'find': 'find a thing and walk up to it', 'follow': 'follow a person', 'home': 'come back to the start', 'around': 'turn around once and look', 'leak': 'follow the gas to where it comes from', 'sniff': 'measure the gas'}
 
 
 class Failed(Exception): pass
@@ -36,12 +38,12 @@ class Guide:
     def forget(s):
         """a new map, starting here"""
         s.cancel('The map was cleared')
-        with s.lock: s.track, s.map, s.things, s.names = places.Track(), places.Map(), [], {}
+        with s.lock: s.track, s.map, s.things, s.names, s.air, s.notes = places.Track(), places.Map(), [], {}, nose.Air(), report.Notes()
 
     # what the robot sends. Any thread may call these
     def status(s, m, up):
         with s.lock:
-            s.heard['status'] = time.monotonic(); s.m = m; s.up = up; s.track.v = (m.vx, m.vy, m.wz)
+            s.heard['status'] = time.monotonic(); s.m = m; s.up = up; s.track.v = (m.vx, m.vy, m.wz); s.notes.walked(s.pose, getattr(m, 'battery_voltage', math.nan))
             if not up or m.stop_reason not in ('', LOST): s.cancel(m.stop_reason or 'The robot is not standing')
     def imu(s, m):
         with s.lock:
@@ -58,6 +60,8 @@ class Guide:
             s.cloud = places.points(rows, cols, raw, s.unit, m.roll, m.pitch, m.height)
             if abs(m.wz) > BLUR: s.map.glance(s.cloud)
             else: s.map.see(s.cloud, s._was(late))
+    def gas(s, m):
+        with s.lock: s.air.reading(m, s.pose)
     def picture(s, jpeg, late=0.):
         with s.lock: s.jpeg = (jpeg, s.map.pose(s._was(late)), s.m and (s.m.roll, s.m.pitch, s.m.height), s.cloud if s.fresh('depth') else None)
         s.newer.set()
@@ -110,8 +114,20 @@ class Guide:
             out.append('Seen right now: ' + ('; '.join('%s, %.0f%% sure, %s' % (t['name'], 100 * t['sure'], f"{t['away']:.1f} m away, {side(t['angle'])}" if t['how'] != 'direction' else side(t['angle']) + ', distance unknown') for t in s.now_seen) or 'nothing it recognises') + '.')
             out.append('Things on the map: ' + ('; '.join(map(tell, s.known())) or 'none yet') + '.'); s.names and out.append('Named places: ' + '; '.join(tell(dict(name=n, x=p[0], y=p[1])) for n, p in s.names.items()) + '.')
             d = s.map.room(); out.append(f'Straight ahead: {"free for at least %.1f m" % d if d >= places.FAR else "something %.1f m away" % d}. Floor seen so far: {s.map.floor.sum() * places.CELL ** 2:.1f} square metres.')
+            if s.air.here: out.append('Gas sensor: ' + s.smells())
             if s.blind: out.append('The camera recognition is not working.')
             return '\n'.join(out)
+
+    def smells(s):
+        """the gas sensor in words"""
+        a = s.air; why = a.missing()
+        if why: return why + '.'
+        r = a.lately(8); x, y, most = a.most; return f'about {nose.about(a.ppm)} ppm of methane, {"ALARM" if a.alarm else "no alarm" if a.ppm < nose.FAINT else "there is some gas"}' + (', rising' if r and r[1] > .04 else ', falling' if r and r[1] < -.02 else '') + (f'. The most so far was {nose.about(most)} ppm at x {x:.2f}, y {y:.2f}' if most > nose.FAINT else '') + '. An estimate: it does not show that a place is safe.'
+
+    def note(s, title, details='', grade='info', jpeg=None, at=None):
+        """into the inspection report, with the place and the gas there"""
+        with s.lock: return s.notes.add(title, details, grade, at or s.pose[:2], s.air.ppm, jpeg)
+    def newest(s): return s.jpeg[0] if s.jpeg and s.fresh('status') else None
 
     # tasks
     def start(s, task, *a):
@@ -313,6 +329,61 @@ class Guide:
             s.doing = f'Following the {name}'; bx, by = behind(s.pose, x, y); angle = math.atan2(by, bx); away = math.hypot(bx, by) if how != 'direction' else 1.5
             free = min(s.map.room(), float(np.median(s.map.clear[35:55])) + .2) - .40; go = max(0., min(s.speed, .5 * (away - KEEP), .5 * free)) if abs(angle) < .5 else 0.; yield go if go > .02 else 0., 0., max(-SPIN, min(SPIN, 1.6 * angle)) if abs(angle) > .08 else 0.
         return 'It followed for half an hour'
+
+    def _smell(s, most=15.):
+        """stands still until the reading is steady. Returns ppm"""
+        began = s.clock()
+        while True:
+            yield 0., 0., 0.
+            t, r = s.clock() - began, s.air.lately(4.)
+            if t > 4 and r and (abs(r[1]) < .03 or t > most): return r[0]
+            if t > most + 5: raise Failed(s.air.missing() or 'The gas sensor stopped sending')
+
+    def _sniff(s):
+        yield 0., 0., 0.; why = s.air.missing()
+        if why: raise Failed(why)
+        return f'About {nose.about((yield from s._smell()))} ppm'
+
+    def _leak(s):
+        yield 0., 0., 0.; why = s.air.missing()
+        if why: raise Failed(why)
+        level = lambda: s.air.ppm or 0.
+        if (yield from s._smell()) < nose.FAINT:
+            s.doing = 'Looking for gas'; late = yield from s._search(lambda: level() > 1.5 * nose.FAINT)
+            if level() <= 1.5 * nose.FAINT: raise Failed('It smelled no gas ' + ('before its time was over' if late else 'anywhere it can reach') + '. That does not show that there is none')
+        s.doing = TASKS['leak'].capitalize(); h, no, looked, rounds = nose.Hunt(), [], False, 0; near = lambda p, q: math.hypot(p[0] - q[0], p[1] - q[1])
+        for _ in range(SNIFFS):
+            at = ahead(s.pose, *nose.AT)
+            if not h.at or min(near(at, p) for p in h.at) > .12: v = yield from s._smell(); h.add(*at, v)
+            x, y, off = h.source()
+            if level() > nose.TOO_MUCH or len(h.at) > 3 and off < .35 and near(at, (x, y)) < .45: break
+            dist, _ = yield from s._think(s.map.reach, s.pose)
+            if dist is not None: dist[s.map.no_place(dist)] = math.inf
+            def way(x, y):
+                i, j = s.map.cell(x, y); d = float(dist[i, j]) if dist is not None and 0 <= i < places.SIDE and 0 <= j < places.SIDE else math.inf; return d if d < 2 + 4 * near(at, (x, y)) and all(near((x, y), q) > .25 for q in no) else None           # not the long way round something
+            p = h.next(at, way)
+            if not p and looked and not h.peak and rounds < 2:             # about the same everywhere: where it comes from is further away
+                rounds += 1; looked = False; top = 1.5 * math.exp(h.best[2]); s.doing = 'Looking for more gas'; yield from s._search(lambda: level() > top, seconds=100); s.doing = TASKS['leak'].capitalize(); continue
+            if not p:
+                if looked or len(h.at) < 2: break
+                looked = True; bx, by, _ = h.best; mx, my = (sum(q[i] for q in h.at) / len(h.at) for i in (0, 1)); yield from s._turn(wrap(math.atan2(by - my, bx - mx) - s.pose[2])); end = s.clock() + 1.          # is there a way after all, on the side where it gets more?
+                while s.clock() < end: yield 0., 0., 0.
+                continue
+            looked = False
+            try: yield from s._go(*p, until=lambda: level() > nose.TOO_MUCH, seconds=12 + 25 * near(at, p))
+            except Failed: no.append(p)
+        much = level() > nose.TOO_MUCH; x, y, off = h.source(); bx, by, _ = h.best; top = max(s.air.most[2], math.exp(h.best[2])); off = max(off, .2)
+        if not h.peak:
+            text = f'There is gas, about {nose.about(top)} ppm at most, but about the same everywhere it could go. It did not find where it comes from'; s.note('Gas, source not found', text + '.', 'watch', s.newest(), (bx, by)); raise Failed(text)
+        if off > .6: x, y, off = bx, by, 1.         # it cannot say on which side it is, only where the most gas was
+        if not much and near(s.pose, (bx, by)) > .4:
+            try: yield from s._go(bx, by, seconds=60)
+            except Failed: pass
+        if near(s.pose, (x, y)) > .2: yield from s._turn(wrap(math.atan2(y - s.pose[1], x - s.pose[0]) - s.pose[2]))
+        end = s.clock() + .8
+        while s.clock() < end: yield 0., 0., 0.         # for a sharp picture
+        with s.lock: s.names[LEAK] = x, y
+        text = f'give or take {off:.1f} m. The most it measured was about {nose.about(top)} ppm' + (', a tenth of what can explode, so it went no nearer' if much else ''); s.note('Gas leak', 'The gas comes from about here, ' + text + '.', 'urgent', s.newest(), (x, y)); return f'The gas comes from about x {x:.2f}, y {y:.2f}, {where(s.pose, x, y)}, {text}'
 
     def _still_there(s, x, y):
         """where the thing that stood at x, y is now, by the depth sensor alone, or None"""

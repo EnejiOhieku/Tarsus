@@ -77,7 +77,18 @@
         pos: root.right - dp(28), root.center_y - dp(10)
         opacity: 1 if root.menu else 0
 
-<Shots@BoxLayout>:          # the two camera buttons, over the picture
+<Smell@Label>:          # the gas sensor, in the headline
+    text: '[size=11sp]Gas[/size]\n' + app.gas if app.gas else ''
+    markup: True
+    size_hint_x: None
+    width: max(dp(58), self.texture_size[0]) if app.gas else 0
+    opacity: 1 if app.gas else 0
+    bold: True
+    font_size: '13sp'
+    halign: 'center'
+    color: (1, .45, .4, 1) if app.gas_alarm else STEEL
+
+<Shots@BoxLayout>:          # the camera buttons and the light, over the picture
     size_hint: None, None
     size: self.minimum_size
     spacing: dp(6)
@@ -93,6 +104,15 @@
         ink: DEEP if app.filming else STEEL
         width: dp(100)
         on_release: app.film()
+    Shot:
+        icon: {'auto': 'lightbulb-auto', 'on': 'lightbulb-on', 'off': 'lightbulb-off'}[app.lamp_mode]
+        text: app.lamp_text
+        fill: AMBER if app.lamp_mode == 'on' else SHELL
+        ink: DEEP if app.lamp_mode == 'on' else STEEL
+        width: (dp(118) if len(self.text) > 5 else dp(84)) if app.lamp else 0
+        opacity: 1 if app.lamp else 0
+        disabled: not app.lamp
+        on_release: app.turn_lamp()
 
 <Old@Label>:          # over a picture that is not of now
     text: app.old_picture
@@ -444,20 +464,22 @@
             values: ['ball', 'person', 'chair', 'sofa', 'table', 'bed', 'tv', 'potted plant', 'bottle', 'cup', 'backpack', 'book', 'teddy bear', 'cat', 'dog']
             disabled: not app.steering
             on_choose: app.guide_to('find', args[1])
-        Press:
+        Choice:
             text: 'Follow'
             icon: 'walk'
+            values: ['A person', 'The gas to the leak'] if app.gas else ['A person']
             disabled: not app.steering
-            on_release: app.guide_to('follow')
+            on_choose: app.follow_what(args[1])
         Press:
             text: 'Come back'
             icon: 'home-outline'
             disabled: not app.steering
             on_release: app.guide_to('home')
-        Press:
-            text: 'New map'
-            icon: 'map-plus'
-            on_release: app.new_map()
+        Choice:
+            text: 'Writing' if app.writing else 'Report'
+            icon: 'file-document-outline'
+            values: ['Make the inspection report', 'Start a new map and report']
+            on_choose: app.more(args[1])
     Text:
         text: app.chat
         height: self.texture_size[1] if self.text else 0
@@ -1095,6 +1117,7 @@
                 size_hint_x: None
                 width: self.minimum_width
                 spacing: dp(4)
+            Smell:
             Label:
                 text: app.battery
                 size_hint_x: None

@@ -128,6 +128,25 @@ def to_gallery(name, kind, data=None, path=None):
     except Exception: files.delete(uri, None, None); raise
 
 
+def to_downloads(name, kind, data):
+    """writes a file into Downloads, in a folder called Tarsus. Returns its address, for open_file"""
+    from jnius import autoclass
+    files = _context().getContentResolver(); text = autoclass('java.lang.String')
+    if autoclass('android.os.Build$VERSION').SDK_INT < 29: raise ValueError('Saving a report needs Android 10 or newer')
+    v = autoclass('android.content.ContentValues')(); [v.put(k, text(t)) for k, t in (('_display_name', name), ('mime_type', kind), ('relative_path', 'Download/Tarsus'))]; uri = files.insert(autoclass('android.provider.MediaStore$Downloads').EXTERNAL_CONTENT_URI, v)
+    if not uri: raise ValueError('The phone did not take the file')
+    try:
+        with os.fdopen(files.openFileDescriptor(uri, 'w').detachFd(), 'wb') as out: out.write(data)
+    except Exception: files.delete(uri, None, None); raise
+    return uri.toString()
+
+
+def open_file(address, kind):
+    """shows a file of to_downloads in the browser, or asks which app shall do it"""
+    from jnius import autoclass
+    Intent = autoclass('android.content.Intent'); i = Intent('android.intent.action.VIEW'); i.setDataAndType(autoclass('android.net.Uri').parse(address), kind); i.addFlags(1); autoclass('org.kivy.android.PythonActivity').mActivity.startActivity(i)           # 1: may read it
+
+
 class Recorder:
     """the phone's own video encoder. Every picture is drawn on its surface, and it keeps the time"""
     def __init__(s, w, h):

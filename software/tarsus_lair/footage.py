@@ -49,7 +49,7 @@ class Avi:
 
 class Camera:
     """photo() and start() / stop(). show(jpeg) gets every picture, from any thread. phone: android_parts, on a phone"""
-    def __init__(s, folder=None, phone=None): s.folder, s.phone, s.film, s.newest, s.seen, s.lock, s.ended = pathlib.Path(folder or pathlib.Path.home() / 'Pictures' / 'Tarsus'), phone, None, None, 0., threading.RLock(), None
+    def __init__(s, folder=None, phone=None): s.folder, s.phone, s.film, s.newest, s.seen, s.lock, s.ended = pathlib.Path(folder or pathlib.Path.home() / 'Pictures' / 'Tarsus'), phone, None, None, 0., threading.RLock(), None; s.took = None          # took(jpeg) hears of every photo
 
     def show(s, jpeg):
         s.newest, s.seen = jpeg, time.monotonic()
@@ -68,7 +68,7 @@ class Camera:
     def photo(s):
         """saves the newest picture; returns where. ValueError with a reason if there is none"""
         if not s.newest or time.monotonic() - s.seen > 1.5: raise ValueError('There is no picture from the robot now')
-        j = s.newest; size(j)
+        j = s.newest; size(j); s.took and s.took(j)
         if s.phone: s.phone.to_gallery(name('.jpg'), 'image/jpeg', data=j); return 'the gallery, in Tarsus'
         f = free(s.folder, '.jpg'); f.write_bytes(j); return str(f)
 

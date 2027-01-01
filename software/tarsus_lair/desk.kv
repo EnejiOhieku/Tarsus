@@ -186,20 +186,22 @@
             values: ['ball', 'person', 'chair', 'sofa', 'table', 'bed', 'tv', 'potted plant', 'bottle', 'cup', 'backpack', 'book', 'teddy bear', 'cat', 'dog']
             disabled: not app.steering
             on_choose: app.guide_to('find', args[1])
-        Press:
+        Choice:
             text: 'Follow'
-            icon: 'walk'
+            icon: 'walk' if self.width > dp(108) else ''
+            values: ['A person', 'The gas to the leak'] if app.gas else ['A person']
             disabled: not app.steering
-            on_release: app.guide_to('follow')
+            on_choose: app.follow_what(args[1])
         Press:
             text: 'Come back'
             icon: 'home-outline' if self.width > dp(108) else ''
             disabled: not app.steering
             on_release: app.guide_to('home')
-        Press:
-            text: 'New map'
-            icon: 'map-plus' if self.width > dp(108) else ''
-            on_release: app.new_map()
+        Choice:
+            text: 'Writing' if app.writing else 'Report'
+            icon: 'file-document-outline' if self.width > dp(118) else ''
+            values: ['Make the inspection report', 'Start a new map and report']
+            on_choose: app.more(args[1])
     BoxLayout:
         orientation: 'vertical' if self.height > self.width * .9 else 'horizontal'
         spacing: dp(10)
@@ -253,6 +255,7 @@
                 shorten_from: 'right'
                 halign: 'left'
                 valign: 'top'
+        Smell:
         Label:
             text: app.battery
             size_hint_x: None

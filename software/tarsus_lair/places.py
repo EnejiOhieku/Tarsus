@@ -14,6 +14,7 @@ FOV = math.radians(70), math.radians(60)
 RAYS, HALF = 90, math.radians(35)
 LOW, HIGH = .04, .18                # m above the floor: lower is stepped over, higher is walked under
 DROP = -.05                         # m: floor this much lower is a hole or stairs
+EASY = .22                          # m beside the lowest line of a pipe: so far up its side it may walk
 FAR = 2.0                           # m, what is seen farther away is not used
 MOVED = .10                         # how much better a shifted position must fit before it is believed
 BODY, ROOM = .17, .32               # m from the middle: nothing may be closer; closer than this costs extra
@@ -34,6 +35,18 @@ def points(rows, cols, raw, unit_mm, roll, pitch, height):
     a = np.frombuffer(raw, np.uint8).reshape(rows, cols); v, u = np.nonzero((a > 0) & (a < 255)); z = a[v, u] * (unit_mm / 1000.)
     x, y = (u - (cols - 1) / 2) / (cols / 2) * math.tan(FOV[0] / 2), (v - (rows - 1) / 2) / (rows / 2) * math.tan(FOV[1] / 2); own = (z < .12) & (abs(x) > .1)         # up close, only the middle is not its own legs
     p = np.stack([z, -x * z, -y * z], 1)[~own] + LENS; return p @ leaned(roll, pitch).T + [0, 0, height]
+
+
+def in_pipe(p):
+    """Inside a pipe the floor rises on both sides, and the robot can walk on that. Takes the curve out of the heights up to EASY from
+    the lowest line, so that only the steep part counts as a wall. Anywhere else it changes nothing"""
+    q = p[(p[:, 2] < .16) & (p[:, 0] < 1.2) & (abs(p[:, 1]) < .45)]; q = q[::max(1, len(q) // 600)]
+    if len(q) < 150: return p
+    x, y, z = q.T; A = np.stack([x * x, x * y, y * y, x, y, np.ones_like(x)], 1); c, *_ = np.linalg.lstsq(A, z, rcond=None); w, v = np.linalg.eigh([[c[0], c[1] / 2], [c[1] / 2, c[2]]]); k, across = w[1], v[:, 1]
+    if not .6 < k < 4 or abs(w[0]) > .3 * k or abs(across[1]) < .8 or np.quantile(abs(A @ c - z), .9) > .012: return p          # not round, or not lying along its way
+    low = -float(across @ c[3:5]) / (2 * k); side = (q[:, :2] @ across) - low
+    if np.subtract(*np.quantile(side, (.97, .03))) < .3: return p           # too narrow a strip to tell
+    out = p.copy(); out[:, 2] -= k * np.minimum(abs(p[:, :2] @ across - low), EASY) ** 2; return out
 
 
 class Track:
@@ -75,7 +88,7 @@ class Map:
     @staticmethod
     def rays(p):
         """nearest obstacle in each of RAYS directions, right to left, or NaN; and how far the floor is seen"""
-        r, a = np.hypot(p[:, 0], p[:, 1]), np.arctan2(p[:, 1], p[:, 0]); i = np.rint((a + HALF) / (2 * HALF) * (RAYS - 1)).astype(int); ok = (i >= 0) & (i < RAYS) & (r < FAR); r, i, z = r[ok], i[ok], p[ok, 2]
+        p = in_pipe(p); r, a = np.hypot(p[:, 0], p[:, 1]), np.arctan2(p[:, 1], p[:, 0]); i = np.rint((a + HALF) / (2 * HALF) * (RAYS - 1)).astype(int); ok = (i >= 0) & (i < RAYS) & (r < FAR); r, i, z = r[ok], i[ok], p[ok, 2]
         hit = (z > LOW) & (z < HIGH); near = np.full(RAYS, np.nan); far = np.zeros(RAYS)
         for k in np.unique(i[hit]):
             d = np.sort(r[hit & (i == k)]); d = d[d < d[0] * 1.08 + .02]
@@ -136,14 +149,19 @@ class Map:
                 if e < dist[k]: dist[k] = e; came[k] = n; heapq.heappush(heap, (e, k))
         return np.array(dist).reshape(SIDE, SIDE), came
 
+    def no_place(s, dist):
+        """where it should not end up: out of reach, or nearer to something than its body allows. It may walk out of such a place, never into one"""
+        return ~np.isfinite(dist) | spread(s.wall, round(BODY / CELL))
+
     def path(s, at, x, y, slack=.35):
         """points from the robot to x, y, or to the nearest place within slack that can be reached; None if there is no way"""
         g = s.cell(x, y)
         if not (0 < g[0] < SIDE - 1 and 0 < g[1] < SIDE - 1): return None
         dist, came = s.reach(at, g)
         if dist is None: return None
-        if not np.isfinite(dist[g]):
-            I, J = np.ogrid[:SIDE, :SIDE]; off = np.hypot(I - g[0], J - g[1]) * CELL; off[~np.isfinite(dist)] = np.inf; g = np.unravel_index(off.argmin(), off.shape)
+        no = s.no_place(dist)
+        if no[g]:
+            I, J = np.ogrid[:SIDE, :SIDE]; off = np.hypot(I - g[0], J - g[1]) * CELL; off[no] = np.inf; g = np.unravel_index(off.argmin(), off.shape)
             if off[g] > slack: return None
         return s.trail(came, g)
 

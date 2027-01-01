@@ -6,7 +6,7 @@ from rclpy.serialization import deserialize_message, serialize_message
 import pathlib, sys; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from cdr import TYPES, decode, encode
 
-PLACE = {'geometry_msgs.msg': ['Twist'], 'sensor_msgs.msg': ['JointState', 'Imu', 'BatteryState', 'CompressedImage', 'Image'], 'tarsus_msgs.msg': ['BodyCommand', 'FootLoads', 'RobotStatus'],
+PLACE = {'geometry_msgs.msg': ['Twist'], 'sensor_msgs.msg': ['JointState', 'Imu', 'BatteryState', 'CompressedImage', 'Image'], 'tarsus_msgs.msg': ['BodyCommand', 'FootLoads', 'Gas', 'RobotStatus'], 'std_msgs.msg': ['Float32', 'Bool'],
          'std_srvs.srv': ['Trigger'], 'rcl_interfaces.srv': ['ListParameters', 'GetParameters', 'DescribeParameters', 'SetParameters']}
 CASES = [(p, c, part) for p, cs in PLACE.items() for c in cs for part in (('',) if p.endswith('msg') else ('Request', 'Response'))]
 
