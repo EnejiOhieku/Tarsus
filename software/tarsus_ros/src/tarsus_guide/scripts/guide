@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Tarsus goes to places, explores, finds things and follows people. The same code as in the Lair app, as a ROS node.
 
-in:  /guide/ask             String: explore | home | around | stop | follow | find ball | go 1.2 0.5 | leak | report | light on | new map
+in:  /guide/ask             String: explore | home | around | stop | follow | find ball | go 1.2 0.5 | leak | inspect | report | light on | new map
                             Anything else goes to the assistant, a language model, if there is a key in TOKENHARBOR_API_KEY.
                             It listens while it works; continue goes on with a job that was interrupted
      /goal_pose             a goal set in RViz, in the frame guide_map
@@ -32,7 +32,7 @@ import agent, places, report, sight
 from guide import Guide
 
 UNIT = 9.           # mm, the robot's own steps of depth
-SIMPLE = {'explore': 'explore', 'home': 'home', 'come back': 'home', 'around': 'around', 'follow': 'follow', 'leak': 'leak'}
+SIMPLE = {'explore': 'explore', 'home': 'home', 'come back': 'home', 'around': 'around', 'follow': 'follow', 'leak': 'leak', 'inspect': 'inspect'}
 
 
 class GuideNode(Node):

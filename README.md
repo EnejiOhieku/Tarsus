@@ -18,12 +18,12 @@ Tarsus is an 18-DOF hexapod robot designed from scratch: 3D-printed body, custom
 |:---|:---|:---|
 | [CAD](cad/README.md) | v1 design complete, 18 joints, exports ready | Measure an MG92B servo, then print one test leg |
 | [Main board](electronics/tarsus_main_board/README.md) | Rev 1.0 routed. DRC 0, ERC 0 errors | [Checks before ordering](electronics/tarsus_main_board/README.md#before-you-order) |
-| [Simulation](software/tarsus_sim/README.md) | A simulated robot with video, depth, IMU and foot contacts, driven over ROS 2 or from the app | Replace assumed masses with measured ones |
+| [Simulation](software/tarsus_sim/README.md) | A simulated robot with video, depth, IMU, foot contacts, gas, light and sound, driven over ROS 2 or from the app | Replace assumed masses with measured ones |
 | [Main firmware](software/tarsus_firmware/README.md) | Complete in software: gaits, balance, safety, ROS 2. Never run on hardware | [Board bring-up](docs/bring-up.md) |
-| [Vision firmware](software/tarsus_vision_firmware/README.md) | Complete in software: video, depth, obstacle distance. Never run on hardware | Check the depth sensor's data format |
+| [Vision firmware](software/tarsus_vision_firmware/README.md) | Complete in software: video, depth, obstacle distance, gas, camera light. Never run on hardware | Check the depth sensor's data format |
 | [ROS 2 workspace](software/tarsus_ros/README.md) | Robot model, messages, depth in metres, teleop | Try with the real robot |
 | [Rough ground](software/tarsus_rl/README.md) | A network trained in simulation chooses speed, posture and gait from the point cloud, IMU and foot contacts. Runs over ROS or in the app | Try it on the real robot |
-| [Control app](software/tarsus_lair/README.md) | Drives the simulated robot from a computer, and lets it go by itself: explore, find things, follow people, or do what you tell it in words. From a phone it has steered the simulated robot, with a connection that broke; the repair has not been tried on a phone yet | Drive the simulated robot from a phone without interruptions |
+| [Control app](software/tarsus_lair/README.md) | Drives the simulated robot from a computer, and lets it go by itself: explore, find things, follow people, follow gas to a leak, inspect a place and write the report, or do what you tell it in words. From a phone it has steered the simulated robot, with a connection that broke; the repair has not been tried on a phone yet | Drive the simulated robot from a phone without interruptions |
 
 ## Try it without hardware
 
@@ -35,20 +35,22 @@ python3 software/tarsus_sim/walk.py --view     # watch it walk
 python3 software/tarsus_sim/teleop.py          # drive it with the keyboard
 ```
 
-To drive a complete simulated robot from the app, with its camera and depth sensor:
+To drive a complete simulated robot from the app, with its camera, depth and gas sensors:
 
 ```bash
-pip install pillow cffi -r software/tarsus_lair/requirements.txt     # also needs gcc
+pip install -r software/tarsus_sim/requirements.txt -r software/tarsus_lair/requirements.txt     # also needs gcc
 python3 software/tarsus_lair/main.py &
-python3 software/tarsus_sim/robot.py
+python3 software/tarsus_sim/robot.py --world pipeline
 ```
 
+**New here? Follow the [tutorial](docs/tutorial.md):** from an empty computer to a robot that finds a gas leak and writes the report, step by step.
 See [Getting started](docs/getting-started.md) for every other tool.
 
 ## Documentation
 
 | Read this | For |
 |:---|:---|
+| [Tutorial](docs/tutorial.md) | Using the simulated robot, the app and ROS 2, step by step |
 | [Getting started](docs/getting-started.md) | Installing tools, building and running each part |
 | [Architecture](docs/architecture.md) | How the parts fit together, and what exists today |
 | [Hardware reference](docs/hardware.md) | Pins, buses, power rails, connectors, servo channels |

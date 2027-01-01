@@ -23,7 +23,7 @@ SURE = 3                            # times seen before a thing counts
 SNIFFS = 16                         # places where it measures the gas before it says where that comes from
 LEAK = 'gas leak'                   # the name that place gets on the map
 WAITS = '. Waiting for the robot'
-TASKS = {'go': 'go to a place', 'near': 'go near a place', 'face': 'turn to a direction', 'move': 'walk or turn a little', 'explore': 'look at everything it can reach', 'find': 'find a thing and walk up to it', 'follow': 'follow a person', 'home': 'come back to the start', 'around': 'turn around once and look', 'leak': 'follow the gas to where it comes from', 'sniff': 'measure the gas'}
+TASKS = {'go': 'go to a place', 'near': 'go near a place', 'face': 'turn to a direction', 'move': 'walk or turn a little', 'explore': 'look at everything it can reach', 'find': 'find a thing and walk up to it', 'follow': 'follow a person', 'home': 'come back to the start', 'around': 'turn around once and look', 'leak': 'follow the gas to where it comes from', 'sniff': 'measure the gas', 'inspect': 'inspect this place'}
 
 
 class Failed(Exception): pass
@@ -203,9 +203,9 @@ class Guide:
         if isinstance(out[0], Exception): raise out[0]
         return out[0]
 
-    def _go(s, x, y, near=.12, face=None, until=lambda: False, seconds=300.):
-        """walks to x, y on the map. near: how close is close enough"""
-        path, planned, stuck, unsure, tries, end = None, 0., 0., 0., 0, s.clock() + seconds
+    def _go(s, x, y, near=.12, face=None, until=lambda: False, seconds=None):
+        """walks to x, y on the map. near: how close is close enough. seconds: normally enough for a detour of twice the way"""
+        path, planned, stuck, unsure, tries, end = None, 0., 0., 0., 0, s.clock() + (seconds or 40 + 30 * math.hypot(x - s.pose[0], y - s.pose[1]))
         while True:
             now, at = s.clock(), s.pose; d = math.hypot(x - at[0], y - at[1])
             if until(): return True
@@ -267,8 +267,8 @@ class Guide:
         elif forward: at = s.pose; yield from s._go(*ahead(at, forward, 0.), near=.08)
         return 'Done'
 
-    def _search(s, until=lambda: False, seconds=600.):
-        """looks around, then goes where the map ends, until nothing is left or until() is true"""
+    def _search(s, until=lambda: False, seconds=600., stop=lambda: None):
+        """looks around, then goes where the map ends, until nothing is left or until() is true. stop() is called wherever it has arrived and stands still"""
         yield from s._look_round(until); skip, end = [], s.clock() + seconds
         while not until():
             if s.clock() > end: return 'It ran out of time'
@@ -279,10 +279,28 @@ class Guide:
             except Failed: continue
             stay = s.clock() + .6
             while s.clock() < stay and not until(): yield 0., 0., 0.
+            stop()
         return ''
 
     def _explore(s):
         late = yield from s._search(); return (late or 'It has seen everything it can reach') + f": {s.map.floor.sum() * places.CELL ** 2:.1f} square metres" + (', with ' + ', '.join(sorted({t['name'] for t in s.known()})) if s.known() else '')
+
+    def _inspect(s, minutes=5.):
+        """the robot's own round, without a language model: sees everything it can reach, takes a photo every metre, follows gas if there is some, and comes back"""
+        shots, name = [], TASKS['inspect'].capitalize()
+        def shot():
+            if all(math.hypot(s.pose[0] - x, s.pose[1] - y) > 1. for x, y in shots): shots.append(s.pose[:2]); s.note(f'Stop {len(shots)}', ('It recognised: ' + ', '.join(sorted({t['name'] for t in s.now_seen}))) if s.now_seen else '', 'photo', s.newest())
+        yield 0., 0., 0.; shot(); late = yield from s._search(seconds=60. * minutes, stop=shot); gas = ''
+        if s.air.ready and s.air.most[2] > 2 * nose.FAINT:
+            try: yield from s._go(*s.air.most[:2], near=.2)
+            except Failed: pass
+            try: gas = yield from s._leak()
+            except Failed as e: gas = str(e)
+        elif s.air.ready: gas = 'It smelled no gas. That does not show that there is none'
+        s.doing = name + ', on the way back'
+        try: yield from s._home(); back = ''
+        except Failed as e: back = f'. It did not get back to the start: {e}'
+        return f'Inspected {s.map.floor.sum() * places.CELL ** 2:.0f} square metres with {len(shots)} photos' + (', until its time was over' if late else '') + (f'. {gas}' if gas else '') + back
 
     def _home(s): yield from s._go(0., 0.); yield from s._turn(wrap(-s.pose[2])); return 'Back at the start'
 

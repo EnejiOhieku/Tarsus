@@ -75,7 +75,7 @@ The phone or computer sees, maps, plans and steers, without internet or ROS. The
 | **Find** | Searches for one of 80 everyday things until the camera sees it, and walks up to it |
 | **Follow > A person** | Stays 1.4 m behind them. The robot is slow, 10 cm a second |
 | **Follow > The gas to the leak** | Goes to where the gas comes from, [see below](#gas-and-inspections) |
-| **Report** | Makes the inspection report, or starts a new map and a new report |
+| **Report** | Inspects the place, makes the inspection report, or starts a new map and a new report |
 | **Come back** | Returns to where the map began |
 | Type a sentence | The assistant works out the steps, [see below](#the-assistant) |
 
@@ -97,6 +97,10 @@ The robot measures the gas at several places, compares them with what a small le
 - **Tested in simulation only**, with an assumed gas cloud. In 60 trials of the calculation alone, half of the answers were within 25 cm of the leak. In a pipe it cannot tell on which side the leak is, and says so: "give or take 1 m". Real air moves in less orderly ways.
 - It takes 2 to 5 minutes. If it smells nothing, it explores first. If there is about the same everywhere, it says that it did not find the source.
 
+**Report > Inspect this place** needs no internet and no language model. The robot visits what it can reach, takes a photo every metre, follows gas if there is some, comes back, and the report opens. Allow 5 to 15 minutes.
+
+**Report > Inspect with the assistant** appears when you have [set up the assistant](#the-assistant). It is optional. The language model then coordinates: it can use the same round, goes to valves, gauges and damage for a closer look, reads signs, writes each finding with a photo and sums up. It takes longer and can be wrong, so check what it wrote.
+
 **The report** is one HTML file with the map, the robot's way, findings, photos, the gas over time and what it recognised. It opens in any browser, needs no internet, and prints on A4. It goes to `Documents/Tarsus` on a computer and to `Download/Tarsus` on a phone. In it are the leaks it found, every photo you took since the map was begun, and the findings that the assistant wrote down. A report from the simulated robot says so at the top.
 
 ### The assistant
@@ -105,7 +109,7 @@ Tell it what you want in **AI > Assistant** on a phone, or in the panel on the r
 
 - **Long jobs:** it writes a plan and ticks it off, shows each step, and asks you when something is unclear. Write to it while it works to change the job. After **Stop**, a lost connection or closing the app, **Go on** takes the job up again.
 - **It keeps going when the network or a model fails:** it tries again, then changes to another model. By itself it only changes to free ones. Choose yours under **AI > Model > If it fails, use**.
-- **38 tools:** look, scan, smell, follow gas, light, note a finding, make the report, map, point at something in the picture to measure and enlarge it, walk, go near, turn to, find, explore, follow, posture, emotes, photo, video, wait for something to happen, do something later or every few minutes, save places, remember, and more.
+- **39 tools:** look, scan, smell, follow gas, light, an inspection round, note a finding, make the report, map, point at something in the picture to measure and enlarge it, walk, go near, turn to, find, explore, follow, posture, emotes, photo, video, wait for something to happen, do something later or every few minutes, save places, remember, and more.
 - **It measures with the depth sensor:** how far, wide and high things are, gaps it fits through, headroom, steps, holes and slopes.
 - **It writes its own programs** for what repeats, counts or measures. Each is tried without moving first, and its mistakes go back to the model. Ask it to save one, and call it by name later.
 

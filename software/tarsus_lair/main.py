@@ -32,7 +32,7 @@ from kivymd.uix.menu import MDDropdownMenu
 import android_parts as android
 import agent, footage, network, nose, places, report, sight, splash, tilt, trouble
 from guide import Guide
-from ideas import ANYWHERE, IDEAS
+from ideas import ANYWHERE, IDEAS, INSPECT
 from pilot import BOOL, DOUBLE, DOUBLES, EMOTES, FAULTS, GAITS, INT, LOST, NAN, ROS, STRING, Pilot
 from rosz import PORT, ZenohLink, own_router
 
@@ -629,7 +629,15 @@ class LairApp(MDApp):
         s.guide.cancel(why)
     def new_map(s): s.end_guiding(); s.guide.forget()
     def follow_what(s, what): s.guide_to('leak' if 'gas' in what else 'follow')
-    def more(s, what): s.new_map() if 'map' in what else s.make_report()
+    def more(s, what):
+        if 'assistant' in what: s.tell(INSPECT); s.desk or s.open('chat')
+        elif what.startswith('Inspect'): s.inspect()
+        elif 'map' in what: s.new_map()
+        else: s.make_report()
+    def inspect(s):
+        """the robot's own round, and the report at its end"""
+        if not s.may_guide(): return
+        g = s.guide; n = g.start('inspect'); s.background(lambda: (g.wait(n, 3000), g.ok)[1], lambda ok: ok is True and s.make_report())
 
     # the camera light, and the inspection report
     def turn_lamp(s, mode=None):

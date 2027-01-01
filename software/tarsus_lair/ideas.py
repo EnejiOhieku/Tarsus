@@ -1,6 +1,7 @@
 """Things to ask the assistant for. The places are the simulator's worlds; the first list fits any room. The app offers them, and
 robot.py prints those of its world."""
 ANYWHERE = 'Any room'
+INSPECT = 'Inspect this place: see what is here, look closely at valves, gauges, joints, pipes, signs and damage, measure the gas and follow it if there is some. Write down what you find with photos, come back, and make the report.'
 IDEAS = {
     ANYWHERE: [
         'Look around and tell me what you see.',

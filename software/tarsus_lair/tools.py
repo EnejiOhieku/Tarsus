@@ -71,6 +71,8 @@ def explore(a): return a.run('explore')
 def follow_person(a, seconds=60.): return a.run('follow', 'person', max(5., min(1800., seconds)))
 @tool('Follow the gas to where it comes from. The robot measures at several places, compares them, goes to the leak as near as it can, saves it on the map as gas leak and writes it into the report. Takes 2 to 6 minutes. Explores first if it smells nothing.')
 def find_leak(a): return a.run('leak')
+@tool('The robot\'s own inspection round: it visits everything it can reach, takes a photo every metre for the report, follows gas to its leak and comes back. Takes 5 to 15 minutes. Good as the first step of an inspection: afterwards go to what deserves a closer look, write findings with note, and call finish_report.', minutes_=('number', 'most minutes for looking around, 1 to 20, normally 5'))
+def inspection_round(a, minutes=5.): return f"{a.run('inspect', max(1., min(20., minutes)))}\n{a.guide.scene()}"
 @tool('Walk back to where the robot started.')
 def come_back(a): return a.run('home')
 

@@ -1,6 +1,6 @@
 # Simulator packages, versions from pip freeze (Python 3.14). Also needs gcc.
 cffi==2.0.0
-eclipse-zenoh==1.9.0
+eclipse-zenoh==1.10.2
 glfw==2.10.2
 mujoco==4.2.0
 numpy==2.3.5

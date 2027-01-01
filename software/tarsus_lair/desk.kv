@@ -200,7 +200,7 @@
         Choice:
             text: 'Writing' if app.writing else 'Report'
             icon: 'file-document-outline' if self.width > dp(118) else ''
-            values: ['Make the inspection report', 'Start a new map and report']
+            values: ['Inspect this place', *(['Inspect with the assistant'] if app.has_key else []), 'Make the report now', 'Start a new map and report']
             on_choose: app.more(args[1])
     BoxLayout:
         orientation: 'vertical' if self.height > self.width * .9 else 'horizontal'

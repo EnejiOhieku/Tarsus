@@ -63,6 +63,14 @@ def test_follows_the_gas_by_itself():
     finally: w.close()
 
 
+def test_inspects_without_a_language_model():
+    """its own round: looks around, photos on the way, back to the start. No gas sensor here, so nothing about gas"""
+    from test_guide import World
+    w = World([((1.2, -1.2), (1.2, 1.2)), ((-1.2, 1.2), (1.2, 1.2)), ((-1.2, -1.2), (1.2, -1.2)), ((-1.2, -1.2), (-1.2, 1.2))]); g = w.g
+    try: r = g.wait(g.start('inspect', .6), 150); print(r); assert g.ok and r.startswith('Inspected ') and 'gas' not in r and math.hypot(*w.at[:2]) < .3 and g.notes.items and all(i['grade'] == 'photo' for i in g.notes.items)
+    finally: w.close()
+
+
 def test_the_sides_of_a_pipe_are_no_walls():
     """the robot may walk a little up the side of a pipe. A flat floor with walls, or a slope, stays as it is"""
     from core import Eyes

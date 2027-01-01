@@ -96,6 +96,8 @@ class Place:
         k = np.clip((np.hypot(GX, GY) - .26) / .14, 0, 1); h = (h - h[len(AXIS) // 2, len(AXIS) // 2]) * k; f = s.floor(material); s.h = h
         s.spec.add_hfield(name='place', nrow=len(AXIS), ncol=len(AXIS), userdata=np.clip(h + .5, 0, 1).ravel(), size=[HALF, HALF, 1., .1]); f.type, f.hfieldname, f.pos = G.mjGEOM_HFIELD, 'place', [0, 0, -.5]; k0 = np.clip(h + .5, 0, 1); low, high = k0.min(), k0.max()
         if high - low < 1: s.spec.hfield('place').size = [HALF, HALF, max(1e-3, high - low), .1]; f.pos = [0, 0, low - .5]           # MuJoCo stretches the data to 0..1
+        edge = float(np.median(np.concatenate([h[0], h[-1], h[:, 0], h[:, -1]]))); far = 2.; name = f.material
+        for x, y, a, b in ((0, 1, HALF + far, far / 2), (0, -1, HALF + far, far / 2), (1, 0, far / 2, HALF), (-1, 0, far / 2, HALF)): s.box([x * (HALF + far / 2), y * (HALF + far / 2), edge - .5], [a, b, .5], (1, 1, 1), material=name)          # the ground goes on. At its end the robot would fall out of the world
     def at(s, x, y): return float(s.h[round((y + HALF) / CELL), round((x + HALF) / CELL)])
     def noise(s, size):
         n = math.ceil(2 * HALF / size) + 3; g = s.rng.uniform(-1, 1, (n, n)); u, v = (GX + HALF) / size, (GY + HALF) / size; i, j = u.astype(int), v.astype(int); a, b = u - i, v - j; a, b = a * a * (3 - 2 * a), b * b * (3 - 2 * b)
