@@ -37,7 +37,7 @@ from pilot import BOOL, DOUBLE, DOUBLES, EMOTES, FAULTS, GAITS, INT, LOST, NAN, 
 from rosz import PORT, ZenohLink, own_router
 
 HERE = pathlib.Path(__file__).resolve().parent
-VERSION = '0.10.0'          # the same as in buildozer.spec
+VERSION = '0.10.1'          # the same as in buildozer.spec
 LabelBase.register('B612', str(HERE / 'fonts/B612-Regular.ttf'), fn_bold=str(HERE / 'fonts/B612-Bold.ttf'))
 HIPS = ((32, 53, 60), (55.5, 0, 0), (32, -53, -60), (-32, 53, 120), (-55.5, 0, 180), (-32, -53, -120))      # mm, degrees; rf rm rr lf lm lr
 BODY = (32, 66, 60, 0, 32, -66, -32, -66, -60, 0, -32, 66)
@@ -250,7 +250,7 @@ class Key(Label):
         if t.grab_current is s: t.ungrab(s); App.get_running_app().keys.discard(s.key); return True
 
 
-class Bubble(FloatLayout):
+class Said(FloatLayout):
     """one message of the talk. The steps in between share one, which shows the last three until it is tapped"""
     text, kind, mine = StringProperty(), StringProperty(), BooleanProperty(False)
     def __init__(s, kind, text, **k): s.lines, s.all = [text], False; super().__init__(kind=kind, mine=kind == 'you', **k); s.show()
@@ -279,7 +279,9 @@ class Front(BoxLayout):
     def on_touch_down(s, t):
         """Stop comes first, whatever else is on the screen"""
         b = s.ids.stop; a = App.get_running_app(); f = a and a.field
-        if f and platform == 'android' and not android.keyboard_height() and f.collide_point(*f.to_widget(*t.pos)): a.open_again(f, t); return True
+        if f and platform == 'android' and f.collide_point(*f.to_widget(*t.pos)):
+            if not android.keyboard_height(): a.open_again(f, t); return True
+            android.keyboard_again()
         return b.on_touch_down(t) if b.collide_point(*t.pos) else super().on_touch_down(t)
 class Lair(Front): """for fingers: a phone, a tablet"""
 class Desk(Front): """for a mouse and a keyboard"""
@@ -713,13 +715,13 @@ class LairApp(MDApp):
         box, view = s.view.ids.talk, s.view.ids.talk_scroll; low = view.scroll_y < .02 or box.height <= view.height; newest = box.children[0] if box.children else None; plan = next((b for b in box.children[:40] if b.kind == 'plan'), None); steps = lambda t: [re.sub(r'^\[.\] | \(.*\)$', '', l) for l in t.split('\n')]
         if kind == 'steps' and newest and newest.kind == 'steps': newest.add(text)
         elif kind == 'plan' and plan and steps(plan.lines[-1])[0] == steps(text)[0]: plan.lines = [text]; plan.show()              # one list that is ticked off, not a new one each time
-        else: [box.remove_widget(b) for b in box.children[:] if b.kind in ('hint', 'idea')]; box.add_widget(Bubble(kind, text))
+        else: [box.remove_widget(b) for b in box.children[:] if b.kind in ('hint', 'idea')]; box.add_widget(Said(kind, text))
         while len(box.children) > 90: box.remove_widget(box.children[-1])
         if low or kind == 'you': Clock.schedule_once(lambda _: setattr(view, 'scroll_y', 0), .05)
 
     def welcome(s):
         """an empty talk shows what one could ask"""
-        if not s.log: [s.view.ids.talk.add_widget(Bubble(k, t)) for k, t in [('hint', 'Say what the robot should do, or take one of these:')] + [('idea', t) for t in IDEAS[ANYWHERE][:4]] + [('hint', 'More under Ideas, also for each place of the simulator.')]]
+        if not s.log: [s.view.ids.talk.add_widget(Said(k, t)) for k, t in [('hint', 'Say what the robot should do, or take one of these:')] + [('idea', t) for t in IDEAS[ANYWHERE][:4]] + [('hint', 'More under Ideas, also for each place of the simulator.')]]
     def take(s, text): """into the field, so that it can be changed before it is sent"""; f = s.view.ids.talk_words; f.text = text; f.focus = s.desk
     def send(s, field): text, field.text = field.text, ''; s.tell(text); s.desk and Clock.schedule_once(lambda _: setattr(field, 'focus', True))
     def show_ideas(s, place):

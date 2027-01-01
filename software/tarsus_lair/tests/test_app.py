@@ -195,6 +195,16 @@ def test_everything_fits_on_a_phone(w):
     a.page = 'drive'; h.go(.2); assert min(a.view.ids.move.size) >= 100 and a.view.ids.move.to_window(*a.view.ids.move.pos)[0] >= 40; a.camera = [0, 0]; a.tilting = a.can_tilt = False; a.motion = None; Window.size = old; h.go(.3); assert not bad, bad
 
 
+def test_hold_a_finger_on_a_field_to_paste_a_key(w, monkeypatch):
+    from kivy.core.clipboard import Clipboard
+    from kivy.uix.textinput import TextInputCutCopyPaste as Menu
+    a, h = w.app, w.h; monkeypatch.setattr(type(Clipboard), 'paste', lambda s: 'key-123'); a.open('assistant'); h.go(.5); f = a.view.ids.key; f.use_bubble = True; f.text = ''; menu = lambda: next((c for c in Window.children if isinstance(c, Menu)), None)
+    try:
+        a.into_view(f); h.go(.3); p = f.to_window(*f.center); t = h.touch('begin', p); h.go(.9); h.touch('end', p, t); h.go(.3); assert menu()
+        p = menu().matrix.transform_point(*menu().but_paste.center, 0)[:2]; t = h.touch('begin', p); h.go(.05); h.touch('end', p, t); h.go(.3); assert f.text == 'key-123'          # Kivy draws it through the field's own matrix
+    finally: f.use_bubble = False; f.text = ''; f.focus = False; menu() and Window.remove_widget(menu()); a.page = 'drive'; h.go(.3)
+
+
 class Keys:
     """Android's keyboard: it comes when the app asks for a field that is being written in, and the person can close it without the app being told"""
     def __init__(s, lazy=0): s.up = s.asked = 0; s.lazy, s.skip = lazy, lazy
@@ -202,19 +212,21 @@ class Keys:
         s.asked += on
         if on and s.skip: s.skip -= 1           # some phones drop a request now and then
         else: s.up, s.skip = on, s.lazy
-    def keyboard_height(s): return 180 if s.up else 0
+    def keyboard_again(s): s.up = 1
+    def keyboard_height(s): return 180 if s.up or s.wrong else 0
+    wrong = False               # says that it is up when it is not
 
 
 @pytest.mark.parametrize('closed', ['button', 'back'])
 @pytest.mark.parametrize('page,name', [('chat', 'talk_words'), ('assistant', 'key')])
 def test_the_keyboard_opens_every_time(w, monkeypatch, page, name, closed):
-    import main; a, h = w.app, w.h; k = Keys(); old = Window.size; Window.size = PHONE; monkeypatch.setattr(main, 'platform', 'android'); [monkeypatch.setattr(main.android, n, getattr(k, n), raising=False) for n in ('keyboard', 'keyboard_height')]; a.open(page); h.go(.5); f = a.view.ids[name]
+    import main; a, h = w.app, w.h; k = Keys(); old = Window.size; Window.size = PHONE; monkeypatch.setattr(main, 'platform', 'android'); [monkeypatch.setattr(main.android, n, getattr(k, n), raising=False) for n in ('keyboard', 'keyboard_again', 'keyboard_height')]; a.open(page); h.go(.5); f = a.view.ids[name]
     try:
         for n in range(4):
             h.tap(f); h.go(until=lambda: k.up and a.typing and f.focus, timeout=3); h.go(.8); assert k.up and f.focus and f.to_window(*f.pos)[1] >= 180, n
             k.up = 0; closed == 'back' and Window._win.hide_keyboard()              # only Back tells SDL
             h.go((.02, .1, .3, 1.)[n])                          # and tapped again at once, or later
-        h.tap(f); h.go(until=lambda: k.up and a.typing, timeout=3); h.go(.8); k.up = 0; h.go(until=lambda: a.view.height == Window.height and not f.focus, timeout=3)          # the page comes down again
+        h.tap(f); h.go(until=lambda: k.up and a.typing, timeout=3); h.go(.8); k.up, k.wrong = 0, True; h.tap(f); h.go(.1); assert k.up; k.up, k.wrong = 0, False; h.go(until=lambda: a.view.height == Window.height and not f.focus, timeout=3)          # the page comes down again
     finally: f.focus = False; h.go(.2); monkeypatch.undo(); a.keyboard = 0; a.page = 'drive'; Window.size = old; h.go(.3)
 
 

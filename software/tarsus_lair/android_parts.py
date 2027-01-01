@@ -23,6 +23,10 @@ def keyboard(on):
     """on: brings it up for the field that was just tapped, and tries again until it is there. Android sometimes ignores the first request"""
     from jnius import autoclass
     _screen().keyboard(autoclass('org.kivy.android.PythonActivity').mActivity, on)
+def keyboard_again():
+    """for a field that has it, in case the phone is wrong about its height"""
+    from jnius import autoclass
+    _screen().again(autoclass('org.kivy.android.PythonActivity').mActivity)
 def keyboard_height(): return _screen().covered            # pixels from the lower edge
 
 

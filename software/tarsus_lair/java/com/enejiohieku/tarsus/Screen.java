@@ -74,16 +74,23 @@ public class Screen {
                         covered = height(activity);
                         up = covered > 0 ? up + 1 : 0;
                         if (up >= 5) tries = 100;           // it is up. If it goes from now on, the person closed it. Before, it may be the one of the last field on its way out
-                        else if (up == 0 && tries < 12 && tries++ % 2 == 1) {
-                            View field = activity.getCurrentFocus();
-                            if (field != null) ((InputMethodManager) activity.getSystemService(Context.INPUT_METHOD_SERVICE)).showSoftInput(field, 0);
-                        }
+                        else if (up == 0 && tries < 12 && tries++ % 2 == 1) show(activity);
                         ui.postDelayed(this, tries < 12 || tries == 100 ? 100 : 250);
                     }
                 };
                 ui.postDelayed(watch, 80);
             }
         });
+    }
+
+    /** asks once, without looking whether it is up already. Then Android does nothing */
+    public static void again(final Activity activity) {
+        ui.post(new Runnable() { @Override public void run() { show(activity); } });
+    }
+
+    private static void show(Activity activity) {
+        View field = activity.getCurrentFocus();
+        if (field != null) ((InputMethodManager) activity.getSystemService(Context.INPUT_METHOD_SERVICE)).showSoftInput(field, 0);
     }
 
     private static int height(Activity activity) {
