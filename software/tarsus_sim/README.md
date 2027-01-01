@@ -58,6 +58,8 @@ All of them: [`ideas.py`](../tarsus_lair/ideas.py). They are suggestions. Not ev
 
 Cones, balls, bricks, boxes and pots can be pushed over. `--seed 2` changes the details. `construction` needs the fastest computer: about half of one core for physics, more with video.
 
+The `--view` window can be moved and resized. Its left panel sets what is drawn, such as contacts, shadows and the camera. `Tab` hides or shows it, `Shift+Tab` does the same for the joint panel on the right. Drag to orbit, scroll to zoom.
+
 Then drive it like the robot, see the [firmware README](../tarsus_firmware/README.md#drive-it).
 
 | Signal | How it is made |
