@@ -31,6 +31,11 @@
     <mesh name="base_link_battery_bal2" content_type="model/stl" file="base_link_battery_bal2.stl" scale="0.001 0.001 0.001"/>
     <mesh name="base_link_battery_label" content_type="model/stl" file="base_link_battery_label.stl" scale="0.001 0.001 0.001"/>
     <mesh name="base_link_battery_xt30" content_type="model/stl" file="base_link_battery_xt30.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="base_link_mq4_cap" content_type="model/stl" file="base_link_mq4_cap.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="base_link_light_case" content_type="model/stl" file="base_link_light_case.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="base_link_light_led" content_type="model/stl" file="base_link_light_led.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="base_link_light_sink" content_type="model/stl" file="base_link_light_sink.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="base_link_light_star" content_type="model/stl" file="base_link_light_star.stl" scale="0.001 0.001 0.001"/>
     <mesh name="base_link_mg90s" content_type="model/stl" file="base_link_mg90s.stl" scale="0.001 0.001 0.001"/>
     <mesh name="base_link_idler_bush" content_type="model/stl" file="base_link_idler_bush.stl" scale="0.001 0.001 0.001"/>
     <mesh name="base_link_main_board_green" content_type="model/stl" file="base_link_main_board_green.stl" scale="0.001 0.001 0.001"/>
@@ -57,17 +62,17 @@
     <geom name="floor" size="5 5 0.05" type="plane" group="2" friction="0.8" material="grid"/>
     <light pos="0.3 0.5 1.5" dir="-0.188144 -0.282216 -0.940721" diffuse="0.45 0.45 0.45" specular="0.1 0.1 0.1"/>
     <body name="base_link">
-      <inertial pos="2.9759e-05 0.000952645 -0.0124759" quat="0.507406 0.492277 -0.49086 0.509175" mass="0.46481" diaginertia="0.000928473 0.000798402 0.000636242"/>
+      <inertial pos="5.07367e-05 0.00291523 -0.0108342" quat="0.476859 0.520392 -0.524838 0.475755" mass="0.48367" diaginertia="0.000990957 0.00087757 0.000680288"/>
       <joint name="root" type="free"/>
       <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" rgba="0.2157 0.2784 0.3098 1" mass="0" mesh="base_link"/>
       <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" rgba="1 0.4784 0.102 1" mass="0" mesh="base_link_upper_body"/>
       <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.2157 0.2784 0.3098 1" mass="0" mesh="base_link_lid"/>
       <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="2" rgba="1 0.4784 0.102 1" mass="0" mesh="base_link_head"/>
-      <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="2" rgba="0.2157 0.2784 0.3098 1" mass="0" mesh="base_link_camera_plate"/>
+      <geom pos="3.25261e-18 -2.98372e-16 -1.94289e-16" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="2" rgba="0.2157 0.2784 0.3098 1" mass="0" mesh="base_link_camera_plate"/>
       <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="2" rgba="0.1294 0.1294 0.1294 1" mass="0" mesh="base_link_a010"/>
       <geom pos="-3.01426e-18 -2.91434e-16 1.47451e-17" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="2" rgba="0.7255 0.7373 0.7686 1" mass="0" mesh="base_link_tof_emitter"/>
       <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="2" rgba="0.1451 0.1882 0.4314 1" mass="0" mesh="base_link_tof_lens"/>
-      <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="2" rgba="0.1098 0.1098 0.1176 1" mass="0" mesh="base_link_camera"/>
+      <geom pos="-1.60462e-17 4.85723e-17 -2.91434e-16" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="2" rgba="0.1098 0.1098 0.1176 1" mass="0" mesh="base_link_camera"/>
       <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="2" rgba="0.7098 0.3961 0.1137 1" mass="0" mesh="base_link_flex"/>
       <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="2" rgba="0.1686 0.2471 0.451 1" mass="0" mesh="base_link_lens"/>
       <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="2" rgba="0.7882 0.6353 0.1529 1" mass="0" mesh="base_link_bulkhead"/>
@@ -76,6 +81,11 @@
       <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="2" rgba="0.8275 0.1843 0.1843 1" mass="0" mesh="base_link_battery_bal2"/>
       <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="2" rgba="0.9608 0.9608 0.9608 1" mass="0" mesh="base_link_battery_label"/>
       <geom pos="-8.84709e-17 2.98372e-16 -1.19262e-18" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="2" rgba="0.9922 0.8471 0.2078 1" mass="0" mesh="base_link_battery_xt30"/>
+      <geom pos="-1.63064e-16 -3.747e-16 -1.83881e-16" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="2" rgba="0.7882 0.8078 0.8235 1" mass="0" mesh="base_link_mq4_cap"/>
+      <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="2" rgba="0.9098 0.9098 0.8941 1" mass="0" mesh="base_link_light_case"/>
+      <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="2" rgba="1 0.8471 0.2902 1" mass="0" mesh="base_link_light_led"/>
+      <geom pos="1.45717e-16 -2.498e-16 -1.56125e-16" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="2" rgba="0.2275 0.2392 0.251 1" mass="0" mesh="base_link_light_sink"/>
+      <geom pos="1.31839e-16 -2.498e-16 -1.45717e-16" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="2" rgba="0.9569 0.9569 0.9412 1" mass="0" mesh="base_link_light_star"/>
       <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="2" rgba="0.1176 0.5333 0.898 1" mass="0" mesh="base_link_mg90s"/>
       <geom pos="0 0 2.42861e-16" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="2" rgba="1 0.7569 0.0275 1" mass="0" mesh="base_link_idler_bush"/>
       <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="2" rgba="0.3137 0.4863 0.4118 1" mass="0" mesh="base_link_main_board_green"/>
@@ -97,6 +107,8 @@
       <geom size="0.0453 0.037 0.0123" pos="0 0 0.0057" type="box" group="3" rgba="0.9804 0.9804 0.9804 1"/>
       <geom size="0.0203 0.056 0.0123" pos="0 0 0.0057" type="box" group="3" rgba="0.9804 0.9804 0.9804 1"/>
       <geom size="0.0202 0.0097 0.0151" pos="0 0.0463 0.0331" type="box" group="3" rgba="0.9804 0.9804 0.9804 1"/>
+      <geom size="0.0131 0.0068 0.0122" pos="-0.027 0.0498 0.0302" type="box" group="3" rgba="0.9804 0.9804 0.9804 1"/>
+      <geom size="0.01455 0.0115 0.0116" pos="0.02845 0.0545 0.0296" type="box" group="3" rgba="0.9804 0.9804 0.9804 1"/>
       <geom size="0.005 0.0555" pos="0.034 -0.026 0.0735" type="cylinder" group="3" rgba="0.9804 0.9804 0.9804 1"/>
       <geom size="0.005 0.0555" pos="-0.034 -0.026 0.0735" type="cylinder" group="3" rgba="0.9804 0.9804 0.9804 1"/>
       <body name="imu_link" pos="-0.0173 0.0031 -0.002">
@@ -111,6 +123,10 @@
         <body name="depth_optical_frame" quat="0.5 -0.5 0.5 -0.5">
           <camera name="a010" quat="0 1 0 0" resolution="121 100" pos="0 0 0.001" fovy="60"/>
         </body>
+      </body>
+      <body name="gas_link" pos="0.0261 0.066 0.0295" quat="0.707107 0 0 0.707107"/>
+      <body name="light_link" pos="-0.02725 0.0566 0.0295" quat="0.707107 0 0 0.707107">
+        <light name="camera_light" castshadow="false" active="false" pos="0.001 0 0" dir="1 0 0" attenuation="1 0 4" cutoff="65" exponent="1" diffuse="1 1 0.95" specular="0.15 0.15 0.15"/>
       </body>
       <body name="base_forward" quat="0.707107 0 0 0.707107"/>
       <body name="coxa_rf" pos="0.032 0.053 0" quat="0.866025 0 0 0.5">

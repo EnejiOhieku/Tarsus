@@ -149,7 +149,7 @@ Commands are vx (right), vy (forward) in m/s and wz (counter-clockwise) in rad/s
 
 ## Assumptions to replace with measurements
 
-- Printed parts 100 % filled; battery 120 g, board 40 g, antennas 8 g each, camera 1 g, wiring and screws 18 g (all in `build_from_cad.py`). Total 853 g.
+- Printed parts 100 % filled; battery 120 g, board 40 g, antennas 8 g each, gas sensor 6 g, light 6 g, camera 1 g, wiring and screws 18 g (all in `build_from_cad.py`). Total 872 g.
 - Servo torque and speed from seller data, interpolated to the 5.54 V rail. Stall torque is a peak, not a continuous rating.
 - Servo stiffness (stall torque at 3 deg error), rotor inertia, foot friction 0.8 (in `build_model.py`).
 - Not modelled: gear backlash and friction, printed-part flex, voltage sag, servo heating, PWM delay.

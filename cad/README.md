@@ -26,9 +26,9 @@ The current mechanical design of Tarsus, v1. `spider_assembly.sc` is the whole r
 | `upper_body.sc` | Board bay on the servo deck, rocker switch, USB opening | PETG, deck down |
 | `lid.sc` | Lift-off lid held by magnets, two antenna holes, hood over the USB port | PETG, top face down |
 | `battery_door.sc` | Rear battery door, two M2 screws | PETG |
-| `head.sc` | Holds the A010 upright, camera cable groove up the back | PETG, on its base, light supports |
+| `head.sc` | Holds the A010 upright, camera cable groove up the back, wire holes for the gas sensor and the light | PETG, on its base, light supports |
 | `camera_plate.sc` | Replaceable OV2640 plate | PETG, front face down |
-| `camera_cover.sc` | Covers the camera flex on the back of the head, 4 × M2×4 | PETG, outer face down |
+| `camera_cover.sc` | Covers the camera flex on the back of the head, 4 × M2×4. Two wings hold the MQ-4 gas sensor (robot right) and the camera light (robot left) | PETG, front edges of the two rings down, a small support under the light seat |
 
 ### Assemblies
 
@@ -46,6 +46,8 @@ The current mechanical design of Tarsus, v1. `spider_assembly.sc` is the whole r
 | `battery_ref.sc` | 2S 2200 mAh LiPo with its power and balance leads. Pack 104 × 35 × 18 mm, lead route and plugs **assumed** |
 | `a010_ref.sc` | A010 depth sensor. Ears, lens and infrared emitter scaled from photos |
 | `camera_ref.sc` | OV2640 120° module with its flex to the board, **sizes assumed** |
+| `mq4_ref.sc` | MQ-4 gas sensor with its pins trimmed to 3.5 mm, **sizes assumed** |
+| `led_ref.sc` | White 1 W LED on a star board with a 14 × 14 × 6 mm stick-on heat sink, **sizes assumed** |
 | `antenna_ref.sc` | 2.4 GHz stick antenna with its SMA bulkhead, two on the lid, **sizes assumed** |
 | `mg92b_ref.sc` | MG92B servo, **dimensions unverified** |
 | `mg90s_ref.sc`, `horn_ref.sc` | MG90S servo, and the trimmed horn with its centre screw (3 per leg) |
@@ -73,6 +75,15 @@ At ±30° neighbouring legs stay at least 11 mm apart in every femur and knee po
 
 The front legs enter the A010's view when they swing inward past 0°: about 6 % is covered at 5° and 16 % at 15°. The camera always sees the front legs low in its image, below about 12° under the horizon.
 
+## Gas sensor and camera light
+
+- **Gas sensor:** the MQ-4 points forward and sticks out 11 mm in front of its ring, so air reaches the mesh. One M2×8 screw clamps the ring. Do not fix it with silicone: silicone vapour spoils this kind of sensor.
+- **Light:** the star board sits in its ring on two M2×4 screws through two of its notches. Stick the heat sink on its back before fitting it. At about 0.55 W the board would otherwise reach a temperature that softens PETG (estimated).
+- **Wires:** both run through a Ø4 mm hole in the neck roof beside the head, then to the main board. Feed them through before fitting the plugs.
+- Neither is in view of the camera or the A010 (calculated). The front legs stay at least 8 mm away from both in every pose checked, and the lid still lifts off with 0.7 mm to spare.
+
+Measure your parts first. In `camera_cover.sc`, `gas_d` is the sensor's diameter at its base and `star_d` the diameter of the star board. Sellers list 20 to 21.3 mm for these, so the ring is made for 21.3 mm.
+
 ## Servos
 
 Six MG92B lift the femurs. Twelve MG90S drive the hips and knees.
@@ -84,7 +95,7 @@ Six MG92B lift the femurs. Twelve MG90S drive the hips and knees.
 
 Hole spacing (27.5 mm) and spline position are assumed equal to the MG90S.
 
-**Load:** in [simulation](../software/tarsus_sim/README.md), at 853 g on three legs, the femur servo runs at 30 to 37 % of stall torque depending on the pose. Keep the shin near vertical, because the knee is a weaker MG90S.
+**Load:** in [simulation](../software/tarsus_sim/README.md), at 872 g on three legs, the femur servo runs at 30 to 38 % of stall torque depending on the pose. Keep the shin near vertical, because the knee is a weaker MG90S.
 
 ## Lid magnets
 
@@ -103,6 +114,7 @@ Small stick-on 2.4 GHz antennas can replace the two in the lid holes. Stick them
 - Magnet pocket fit and holding force
 
 - Camera module 8.5 mm square with a Ø7 mm lens barrel (the plate opening is Ø7.6 mm)
+- MQ-4 19 mm in diameter and 18 mm high without pins, LED star board 20 mm with two notches 18.5 mm apart
 - Antennas 108 mm long, Ø10 mm
 - A010 emitter height, ± 1 mm. Its lower edge is level with the lip that holds the sensor, so check that the lip does not block it
 - A010 hole pitch 17.4 ± 0.5 mm and hole diameter, so the holes are slotted

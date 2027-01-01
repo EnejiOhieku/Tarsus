@@ -12,9 +12,9 @@
   <xacro:property name="tibia_max" value="1.570796"/>
   <xacro:macro name="base_inertial">
     <inertial>
-      <origin xyz="2.9759e-05 0.000952645 -0.0124759" rpy="0 0 0"/>
-      <mass value="0.46481"/>
-      <inertia ixx="7.984002e-04" ixy="5.134408e-07" ixz="-7.001931e-08" iyy="6.365700e-04" iyz="9.766613e-06" izz="9.281467e-04"/>
+      <origin xyz="5.07367e-05 0.00291523 -0.0108342" rpy="0 0 0"/>
+      <mass value="0.48367"/>
+      <inertia ixx="8.775658e-04" ixy="-1.020928e-06" ixz="-5.043011e-07" iyy="6.829530e-04" iyz="-2.861915e-05" izz="9.882960e-04"/>
     </inertial>
   </xacro:macro>
   <xacro:macro name="coxa_inertial">
@@ -59,6 +59,11 @@
   <material name="cad_d32f2f"><color rgba="0.8275 0.1843 0.1843 1"/></material>
   <material name="cad_f5f5f5"><color rgba="0.9608 0.9608 0.9608 1"/></material>
   <material name="cad_fdd835"><color rgba="0.9922 0.8471 0.2078 1"/></material>
+  <material name="cad_c9ced2"><color rgba="0.7882 0.8078 0.8235 1"/></material>
+  <material name="cad_e8e8e4"><color rgba="0.9098 0.9098 0.8941 1"/></material>
+  <material name="cad_ffd84a"><color rgba="1.0000 0.8471 0.2902 1"/></material>
+  <material name="cad_3a3d40"><color rgba="0.2275 0.2392 0.2510 1"/></material>
+  <material name="cad_f4f4f0"><color rgba="0.9569 0.9569 0.9412 1"/></material>
   <material name="cad_1e88e5"><color rgba="0.1176 0.5333 0.8980 1"/></material>
   <material name="cad_ffc107"><color rgba="1.0000 0.7569 0.0275 1"/></material>
   <material name="cad_507c69"><color rgba="0.3137 0.4863 0.4118 1"/></material>
@@ -89,6 +94,11 @@
     <xacro:mesh_visual file="base_link_battery_bal2" material="cad_d32f2f"/>
     <xacro:mesh_visual file="base_link_battery_label" material="cad_f5f5f5"/>
     <xacro:mesh_visual file="base_link_battery_xt30" material="cad_fdd835"/>
+    <xacro:mesh_visual file="base_link_mq4_cap" material="cad_c9ced2"/>
+    <xacro:mesh_visual file="base_link_light_case" material="cad_e8e8e4"/>
+    <xacro:mesh_visual file="base_link_light_led" material="cad_ffd84a"/>
+    <xacro:mesh_visual file="base_link_light_sink" material="cad_3a3d40"/>
+    <xacro:mesh_visual file="base_link_light_star" material="cad_f4f4f0"/>
     <xacro:mesh_visual file="base_link_mg90s" material="cad_1e88e5"/>
     <xacro:mesh_visual file="base_link_idler_bush" material="cad_ffc107"/>
     <xacro:mesh_visual file="base_link_main_board_green" material="cad_507c69"/>

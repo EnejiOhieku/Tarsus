@@ -17,6 +17,8 @@ FOOT_FRICTION = 0.8                  # ASSUMED TPU on a hard floor
 CAMERA_DIAGONAL_FOV = math.radians(120)     # OV2640 module; ASSUMED to be the diagonal, with a distortion-free lens
 CAMERA_SIZE = (1600, 1200)
 DEPTH_FOV, DEPTH_SIZE = 60, (121, 100)      # A010: 60 deg high, 70 wide (Sipeed). Taken as undistorted and upright; 121 columns are then squeezed to 100
+LIGHT_ANGLE = 65                     # deg from the axis; ASSUMED for a bare 120 deg LED
+LIGHT_FALL = 4.0                     # 1/m2, ASSUMED: how fast the light gets weaker with distance
 STAND = math.radians(35)             # femur up 35 deg, shin vertical
 
 
@@ -71,6 +73,9 @@ def build():
     fovy = 2 * math.atan(math.tan(CAMERA_DIAGONAL_FOV / 2) * CAMERA_SIZE[1] / math.hypot(*CAMERA_SIZE))
     s.body('camera_optical_frame').add_camera(name='ov2640', pos=[0, 0, 0.002], quat=[0, 1, 0, 0], fovy=math.degrees(fovy), resolution=CAMERA_SIZE)
     s.body('depth_optical_frame').add_camera(name='a010', pos=[0, 0, 0.001], quat=[0, 1, 0, 0], fovy=DEPTH_FOV, resolution=DEPTH_SIZE)
+    # the camera light, off until the vision firmware's code turns it on. MuJoCo lights look along dir
+    s.body('light_link').add_light(name='camera_light', type=mujoco.mjtLightType.mjLIGHT_SPOT, pos=[.001, 0, 0], dir=[1, 0, 0], cutoff=LIGHT_ANGLE, exponent=1, active=False,
+                                   ambient=[0, 0, 0], diffuse=[1, 1, .95], specular=[.15, .15, .15], castshadow=False, attenuation=[1, 0, LIGHT_FALL])
     for n, t in (('accel', mujoco.mjtSensor.mjSENS_ACCELEROMETER), ('gyro', mujoco.mjtSensor.mjSENS_GYRO)):
         s.add_sensor(name=n, type=t, objtype=mujoco.mjtObj.mjOBJ_SITE, objname='imu')
 
