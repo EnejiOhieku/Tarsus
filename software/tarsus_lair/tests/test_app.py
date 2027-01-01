@@ -195,6 +195,29 @@ def test_everything_fits_on_a_phone(w):
     a.page = 'drive'; h.go(.2); assert min(a.view.ids.move.size) >= 100 and a.view.ids.move.to_window(*a.view.ids.move.pos)[0] >= 40; a.camera = [0, 0]; a.tilting = a.can_tilt = False; a.motion = None; Window.size = old; h.go(.3); assert not bad, bad
 
 
+class Keys:
+    """Android's keyboard: it comes when the app asks for a field that is being written in, and the person can close it without the app being told"""
+    def __init__(s, lazy=0): s.up = s.asked = 0; s.lazy, s.skip = lazy, lazy
+    def keyboard(s, on):
+        s.asked += on
+        if on and s.skip: s.skip -= 1           # some phones drop a request now and then
+        else: s.up, s.skip = on, s.lazy
+    def keyboard_height(s): return 180 if s.up else 0
+
+
+@pytest.mark.parametrize('closed', ['button', 'back'])
+@pytest.mark.parametrize('page,name', [('chat', 'talk_words'), ('assistant', 'key')])
+def test_the_keyboard_opens_every_time(w, monkeypatch, page, name, closed):
+    import main; a, h = w.app, w.h; k = Keys(); old = Window.size; Window.size = PHONE; monkeypatch.setattr(main, 'platform', 'android'); [monkeypatch.setattr(main.android, n, getattr(k, n), raising=False) for n in ('keyboard', 'keyboard_height')]; a.open(page); h.go(.5); f = a.view.ids[name]
+    try:
+        for n in range(4):
+            h.tap(f); h.go(until=lambda: k.up and a.typing and f.focus, timeout=3); h.go(.8); assert k.up and f.focus and f.to_window(*f.pos)[1] >= 180, n
+            k.up = 0; closed == 'back' and Window._win.hide_keyboard()              # only Back tells SDL
+            h.go((.02, .1, .3, 1.)[n])                          # and tapped again at once, or later
+        h.tap(f); h.go(until=lambda: k.up and a.typing, timeout=3); h.go(.8); k.up = 0; h.go(until=lambda: a.view.height == Window.height and not f.focus, timeout=3)          # the page comes down again
+    finally: f.focus = False; h.go(.2); monkeypatch.undo(); a.keyboard = 0; a.page = 'drive'; Window.size = old; h.go(.3)
+
+
 def test_slow_frames_do_not_throw_a_page_away(w):
     a, h = w.app, w.h; old = Window.size; Window.size = PHONE; a.open('assistant'); h.go(.4); v = next(x for x in a.view.walk() if isinstance(x, ScrollView) and x.parent and x.to_window(*x.pos)[0] < Window.width and x.children and x.children[0].height > x.height > 100); e = v.effect_y; e.value = max(e.min, e.max) + 20; e.trigger_velocity_update(); seen = []
     try:

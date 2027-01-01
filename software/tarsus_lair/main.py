@@ -279,7 +279,7 @@ class Front(BoxLayout):
     def on_touch_down(s, t):
         """Stop comes first, whatever else is on the screen"""
         b = s.ids.stop; a = App.get_running_app(); f = a and a.field
-        if f and f.focus and not a.keyboard and platform == 'android' and f.collide_point(*f.to_widget(*t.pos)): android.keyboard(True)          # it has the focus already, so Kivy would not ask again
+        if f and platform == 'android' and not android.keyboard_height() and f.collide_point(*f.to_widget(*t.pos)): a.open_again(f, t); return True
         return b.on_touch_down(t) if b.collide_point(*t.pos) else super().on_touch_down(t)
 class Lair(Front): """for fingers: a phone, a tablet"""
 class Desk(Front): """for a mouse and a keyboard"""
@@ -311,7 +311,7 @@ class LairApp(MDApp):
     page = StringProperty('drive'); steering = BooleanProperty(False); connected = BooleanProperty(False); depth_on = BooleanProperty(True); blocked = BooleanProperty(False); low = BooleanProperty(False); old_picture = StringProperty(''); delay = StringProperty(''); alarm = BooleanProperty(False)
     video, depth = ObjectProperty(None, allownone=True), ObjectProperty(None, allownone=True); joining = BooleanProperty(True); links = StringProperty(); emote = StringProperty(); gait = StringProperty('robot setting'); router_text = StringProperty(); where = StringProperty()
 
-    def __init__(s, router='', port=PORT, desk=False, **k): super().__init__(**k); s.desk = desk; s.row = dp(34) if desk else dp(42); s.log = []; s.field = None; s.lifted = 0.; s.auto = None; s.fixed_router, s.port = router, port; s.jobs = 0; s.seen_jpeg = s.seen_depth = 0; s.keys = set(); s.trying = s.leaving = False; s.said = 0; s.motion = s.grip = None; s.follow_turn = 0.0; s.backed = -9.
+    def __init__(s, router='', port=PORT, desk=False, **k): super().__init__(**k); s.desk = desk; s.row = dp(34) if desk else dp(42); s.log = []; s.field = None; s.lifted = s.shown = s.up_since = s.settle = 0.; s.auto = None; s.fixed_router, s.port = router, port; s.jobs = 0; s.seen_jpeg = s.seen_depth = 0; s.keys = set(); s.trying = s.leaving = False; s.said = 0; s.motion = s.grip = None; s.follow_turn = 0.0; s.backed = -9.
 
     def build(s):
         try: s.store = json.loads(s.file().read_text())
@@ -348,7 +348,8 @@ class LairApp(MDApp):
         if platform == 'android':
             if field is not s.field: s.shown = 0.; android.keyboard(field is not None)
             s.keyboard = android.keyboard_height() if field else 0
-            if s.keyboard > 0: s.shown = now
+            s.up_since = (s.up_since or now) if s.keyboard > 0 else 0.
+            if s.up_since and now - s.up_since > .5: s.shown = now               # not a keyboard that only changes from one field to the next
             elif field and field is s.field and s.shown and now - s.shown > .4: field.focus = False          # the person closed it. Now a tap on the field opens it again
         if field is not s.field: s.settle = now + 3
         s.field = field; s.typing = field is not None and s.keyboard > 0; h = min(s.keyboard, Window.height * .75) if field else 0
@@ -358,6 +359,10 @@ class LairApp(MDApp):
         elif s.typing and now < s.settle:                # a slow phone takes a while to lay the page out again. After that the person may scroll it away
             y = field.to_window(*field.pos)[1]
             if y < h or y + field.height > s.view.ids.stop.to_window(*s.view.ids.stop.pos)[1]: s.into_view(field)
+    def open_again(s, field, touch):
+        """a tap on the field after its keyboard was closed. Kivy and SDL may not have noticed that, or have let go of the field a moment ago, before see_keyboard looked.
+        The touch ends here: the page is on its way down, and where the finger leaves it there may be something else"""
+        field.focus = False; field.focus = True; FocusBehavior.ignored_touch.append(touch); s.shown = s.up_since = 0.; s.settle = time.monotonic() + 3; android.keyboard(True)
     def into_view(s, field):
         p = field.parent
         while p and p is not s.view:

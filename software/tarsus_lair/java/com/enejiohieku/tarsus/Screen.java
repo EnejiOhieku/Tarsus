@@ -57,7 +57,7 @@ public class Screen {
     public static volatile int covered = 0;
     private static final Handler ui = new Handler(Looper.getMainLooper());
     private static volatile boolean wanted = false;
-    private static int tries = 0;
+    private static int tries = 0, up = 0;
     private static Runnable watch;
 
     /** wanted: asks for the keyboard until it is up, because Android drops a request that comes before the field has the focus. Then watches its height */
@@ -66,14 +66,15 @@ public class Screen {
             @Override public void run() {
                 if (watch != null) ui.removeCallbacks(watch);
                 wanted = on;
-                tries = 0;
+                tries = up = 0;
                 if (!on) { covered = 0; return; }
                 watch = new Runnable() {
                     @Override public void run() {
                         if (!wanted) return;
                         covered = height(activity);
-                        if (covered > 0) tries = 100;                   // it was up. If it goes, the person closed it
-                        else if (tries < 12 && tries++ % 2 == 1) {
+                        up = covered > 0 ? up + 1 : 0;
+                        if (up >= 5) tries = 100;           // it is up. If it goes from now on, the person closed it. Before, it may be the one of the last field on its way out
+                        else if (up == 0 && tries < 12 && tries++ % 2 == 1) {
                             View field = activity.getCurrentFocus();
                             if (field != null) ((InputMethodManager) activity.getSystemService(Context.INPUT_METHOD_SERVICE)).showSoftInput(field, 0);
                         }
