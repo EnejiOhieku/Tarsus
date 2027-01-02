@@ -70,7 +70,7 @@ The tilt is the newest one, so up to about 0.1 s younger than the picture. The t
 
 Asked for on 2 January 2027, after the stop was built. *Go*, *Inspect* and the other tasks plan on a map of their own, where everything more than 4 cm above the floor under the robot is an obstacle, and everything more than 5 cm below it is a hole. So they go around slopes that the stop now lets it walk, and getting free gives up before steps. The map gets the same rule:
 
-- Each direction follows the ground outwards, in pieces of 2 cm, up and **down** by at most the slope of the stop. What the map calls height is then the height above the ground at that place. The 4 cm, the 18 cm for walking under things and the 5 cm for holes stay as they are.
+- Each direction follows the ground outwards, in pieces of 2 cm, up and **down** by at most the slope of the stop. What the map calls height is then the height above the ground at that place. The 4 cm and the 18 cm for walking under things stay as they are. A hole is what lies more than about 4 cm lower at once, 5 cm right behind something it has to step over.
 - **Going up**, ground out of sight may have gone on rising for 10 cm, as in the stop.
 - **Going down**, only ground that is really seen counts. If lower ground comes into view behind a gap, it may be a slope or a hole. If a slope could explain it, the map calls it unknown, and the robot does not walk onto floor it has not seen. If not, it is a hole, as before.
 - **Such a place is looked at from near.** The robot goes up to 29 cm, turns to it and looks. Near enough, a slope shows its ground and a hole does not. The body keeps 19 cm away from it to the side as well.

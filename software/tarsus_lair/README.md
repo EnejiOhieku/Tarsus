@@ -97,7 +97,7 @@ The map follows the ground in every direction it sees, by the same rule as the r
 | Slope up or down, up to about 15° | Floor |
 | Step up or down, up to about 4 cm | Floor |
 | Anything that stands higher than that above the ground at its place | Obstacle |
-| Step down of 5 cm or more, close enough to see that it is one | Edge, like a wall |
+| Step down of more than that, close enough to see that it is one | Edge, like a wall |
 | Ground that goes down out of sight | Not floor. A way may lead there if there is no better one |
 
 - **From a distance the top of a ramp and the edge of a table look the same:** the floor ends, and lower ground comes into view behind it. The robot then walks up until the place is 29 cm ahead of its middle, turns to it and looks for about a second. If the ground goes on, it walks on. If not, the place becomes an edge on the map.
