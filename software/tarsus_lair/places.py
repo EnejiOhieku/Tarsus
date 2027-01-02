@@ -16,7 +16,7 @@ LOW, HIGH = .04, .18                # m above the ground: lower is stepped over,
 DROP = -.05                         # m: ground this much lower at once is a hole or stairs
 RISE, HIDDEN = math.tan(math.radians(13)), .10      # the ground may go up and down so steeply, as for the robot's obstacle stop, and may have gone on rising so many metres out of sight
 SECTORS, SPAN, PIECE, PIECES = 18, math.radians(32.5), .02, 120       # so many, up to SPAN to each side, follow their own ground in pieces of PIECE metres
-GAP, ROWS = .05, .48                # m and 1/m: level floor d metres from the lens shows again after ROWS d^2, more than twice the distance of two rows of pixels. If it is out of sight for GAP longer, and lower behind, something goes down there
+GAP, ROWS = .05, .48                # m and 1/m: level floor d metres from the lens shows again after ROWS d^2, more than twice the distance of two rows of pixels. If it is out of sight for GAP longer, something may go down there
 NEAR, FIRST = .30, .40              # m: nearer than NEAR the ground may begin to rise out of sight, and nearer than FIRST it must come into sight
 LOOK = .29                          # m: so near it goes to a place where the ground goes down out of sight, to see whether it is a slope
 EASY = .22                          # m beside the lowest line of a pipe: so far up its side it may walk
@@ -63,13 +63,14 @@ def above(p, roll=0., pitch=0.):
     seen to tell. roll, pitch: how the robot stands"""
     if not len(p): return np.zeros(0), np.zeros(0, int)
     z = p[:, 2]; r = np.hypot(p[:, 0], p[:, 1]); k = ((np.arctan2(p[:, 1], p[:, 0]) + SPAN) / (2 * SPAN) * SECTORS).astype(int).clip(0, SECTORS - 1); i = (r / PIECE).astype(int).clip(0, PIECES - 1); n = k * PIECES + i; count = np.bincount(n, minlength=SECTORS * PIECES)
-    begin = np.cumsum(count) - count; order = z[np.lexsort((z, n))]; low, lowest = (np.where(count > 2, order[(begin + c).clip(0, len(z) - 1)], np.nan).reshape(SECTORS, PIECES) for c in (count // 4, 1))           # the ground in each piece: a quarter of its points lie lower
+    begin = np.cumsum(count) - count; order = z[np.lexsort((z, n))]; low, lowest, highest = (np.where(count > 2, order[(begin + c).clip(0, len(z) - 1)], np.nan).reshape(SECTORS, PIECES) for c in (count // 4, 1, count - 2))           # the ground in each piece: a quarter of its points lie lower
     a = (np.arange(SECTORS) + .5) / SECTORS * 2 * SPAN - SPAN; lean = np.stack([np.cos(a), np.sin(a), 0 * a], 1) @ leaned(roll, pitch).T; lean = lean[:, 2] / np.hypot(lean[:, 0], lean[:, 1]); up, off = np.maximum(lean, 0.), np.minimum(lean, 0.)
     g, last, end = np.zeros(SECTORS), np.zeros(SECTORS), np.full(SECTORS, np.inf); what = np.zeros(SECTORS, int); least, most = np.zeros((2, SECTORS, PIECES)); past = np.zeros((SECTORS, PIECES), int)
     for j in range(PIECES):                     # g: the ground where it was last seen, at a distance of last. It begins under the robot and goes on as the robot stands
         x = (j + .5) * PIECE; new = low[:, j]; first = last == 0; gap = x - last; under = g + np.where(first, x * off, 0.); far = np.where(first, x > FIRST, gap > GAP + ROWS * (last - LENS[0]) ** 2)
         top = g + np.where(first, x * np.maximum(up, RISE if x < NEAR else 0.), np.where(what > 0, RISE * gap, RISE * np.minimum(gap, HIDDEN) + up * np.maximum(gap - HIDDEN, 0.))); down = g - RISE * gap; here = np.clip(new, down, top)
-        ok = np.isfinite(new) & (what == 0); gone = ok & ((new - under < DROP) | far & (lowest[:, j] - under < -.015)); ok &= ~gone; end[gone] = last[gone] + PIECE / 2; what[gone] = np.where(new - under < -RISE * gap - .02, 2, 1)[gone]
+        ok = np.isfinite(new) & (what == 0); gone = ok & ((new - under < DROP) | far & ((new - under < -.035) | (lowest[:, j] - under < -.015) & (highest[:, j] - lowest[:, j] > .015)))          # behind a gap: too low for a step, or the far wall of a ditch
+        ok &= ~gone; end[gone] = last[gone] + PIECE / 2; what[gone] = np.where(new - under < -RISE * gap - .02, 2, 1)[gone]
         g, last = np.where(ok, here, g), np.where(ok, x, last); least[:, j], most[:, j] = np.where(ok, here, down), np.where(ok, here, top); past[:, j] = np.where(far & ~ok, 3, 0)
     return z - np.clip(z, least[k, i], most[k, i]), np.where(r > end[k], what[k], past[k, i])
 
@@ -217,7 +218,7 @@ class Map:
         while d < most - .01:
             for y in (-.12, -.06, 0., .06, .12):
                 i, j = s.cell(*ahead((at[0], at[1], at[2] + angle), BODY + d + CELL, y))
-                if not (0 <= i < SIDE and 0 <= j < SIDE) or not s.trod[i, j] and not s.sure[i, j] < 0: return d
+                if not (0 <= i < SIDE and 0 <= j < SIDE) or s.down[i, j] or not s.trod[i, j] and not s.sure[i, j] < 0: return d
             d += CELL
         return min(d, most)
 

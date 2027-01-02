@@ -34,7 +34,7 @@ def _ground(kind, rng):
     elif kind == 'edge': bad = s > far; h = bad * -rng.choice([.06, .08, .12, .30])
     elif kind == 'ditch': bad = abs(s - far) < rng.uniform(.06, .14); h = bad * -rng.choice([.06, .08, .12, .25])
     elif kind == 'bank': bad = (abs(GX + rng.uniform(-.1, .1) + math.tan(t / 3) * GY) > .35) & (GY > .4) & (GY < 1.6); h = bad * -rng.choice([.06, .08, .12, .30])
-    elif kind == 'top': bad = s > far + top / tan + rng.uniform(.3, .6); h = np.where(bad, top - rng.choice([.06, .08, .12]), up)
+    elif kind == 'top': far, top = far - .2, top / 2; up = np.clip((s - far) * tan, 0, top); bad = s > far + top / tan + rng.uniform(.2, .4); h = np.where(bad, top - rng.choice([.06, .08, .12]), up)
     return h, bad
 
 

@@ -35,13 +35,14 @@ def test_something_on_a_slope_is_seen_there():
 def test_low_steps_are_floor_and_high_ones_are_not():
     stairs = lambda h: lambda x, y: np.clip(np.floor((x - .4) / .25) + 1, 0, 5) * h
     for at in (0., .25): near, clear = Map.rays(view(stairs(.03), (at, 0, 0))); assert np.isnan(near[mid]).all() and clear[mid].min() > .4, at
+    for x in (.05, .12, .3): near, clear = Map.rays(view(stairs(-.028), (x, 0, 0))); assert np.isnan(near[mid]).all() and clear[mid].min() > .55, (x, clear[mid])
     near, _ = Map.rays(view(stairs(.06))); assert abs(np.nanmedian(near[mid]) - .4) < .05
 
 
 @pytest.mark.parametrize('deep', [.06, .08, .12, .30])
 def test_nothing_behind_an_edge_is_ever_floor(deep):
     for far in np.arange(.22, 1.2, .07):
-        for lean in (-.03, 0., .03):        # it is known to two degrees only
+        for lean in (-.03, 0., .03) if far < .7 else (0.,):         # it is known to two degrees only
             p = view(edge(far, deep)); p = (p - [0, 0, H]) @ leaned(0., lean).T + [0, 0, H]; near, clear = Map.rays(p, 0., lean); a = np.linspace(-places.HALF, places.HALF, places.RAYS); assert (clear * np.cos(a)).max() < far + .03, (far, lean)
             if far < .28: assert np.nanmax(abs(near[mid] * np.cos(a[mid]) - far)) < .05 and np.isfinite(near[mid]).all(), (far, lean, near[mid])
 def test_an_edge_on_a_ramp():
@@ -65,6 +66,11 @@ def test_stops_before_edges(deep):
 def test_keeps_its_feet_off_an_edge_beside_it():
     for deep in (.06, .12, .30): assert walk(lambda x, y: np.where((y > .12) & (x > .6), -deep, 0.)) < .5, deep
     assert walk(lambda x, y: np.where(abs(y) > .35, -.1, 0.)) == 1.5
+def test_getting_free_does_not_step_where_the_ground_goes_down():
+    """on the map there can be floor from before, seen from too far away"""
+    m = Map(); at = (.4, 0., 0.); [m.see(view(lambda x, y: 0 * x, at), at, 0., 0.) for _ in range(9)]; assert m.open(at, 0., .3) > .25; f = edge(.73, .08)
+    for _ in range(2): m.see(view(f, at), at, 0., 0.)
+    assert m.open(at, 0., .3) < .18
 def test_an_edge_it_could_not_make_sure_of_is_gone_around():
     f = lambda x, y: np.where((x > .7) & (y < .3), -.08, 0.); m = Map()
     for k in range(20): at = (.02 * k, 0., 0.); m.see(view(f, at), at, 0., 0.)

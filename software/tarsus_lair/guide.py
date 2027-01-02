@@ -313,9 +313,14 @@ class Guide:
                 if tries > 4: raise Failed('Something is in the way')
                 seen = s.m.obstacle_distance; s.map.bump(at, (seen if seen == seen else .1) + places.LENS[0]); yield from s._back(.13); path = None; continue
             hole = s.map.unseen(path, at) if want[0] > 0 else None
+            if hole and s.map.down[s.map.cell(*hole)]:             # a slope or an edge: look at it from here
+                if not (yield from s._make_sure(hole)):
+                    tries += 1; s.map.shut(hole, s.pose)
+                    if tries > 6: raise Failed('It cannot see whether the ground goes on there')
+                path = None; continue
             if hole:                        # never onto floor it has not seen
                 unsure = unsure or now; yield 0., 0., 0.
-                if now - unsure > 1.2: unsure = 0.; tries += 1; s.map.shut(hole, at); path = None
+                if now - unsure > 1.2: unsure = 0.; tries += 1; s.map.bump((*hole, at[2]), 0.); path = None
                 if tries > 6: raise Failed('It cannot see the floor there')
                 continue
             unsure = 0.; yield want
@@ -323,6 +328,12 @@ class Guide:
         if face: yield from s._turn(wrap(math.atan2(face[1] - s.pose[1], face[0] - s.pose[0]) - s.pose[2]))
         yield 0., 0., 0.
         return True
+
+    def _make_sure(s, hole):
+        """faces a place where the ground goes down out of sight. True if it is floor after all"""
+        i, x, y = s.map.cell(*hole), *behind(s.pose, *hole); yield from s._turn(math.atan2(y, x)); end = s.clock() + 1.2
+        while s.map.down[i] and s.map.sure[i] <= .5 and s.clock() < end: yield 0., 0., 0.
+        return not s.map.down[i]
 
     def _go_to(s, x, y): yield from s._go(x, y); return 'Arrived'
     def _near(s, x, y, d=.5): yield from s._go(x, y, near=max(.3, d), face=(x, y)); return 'There'
