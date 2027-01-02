@@ -124,6 +124,18 @@ python3 stuck.py --fields 20 --kinds slope slope~ steps steps~
 - **Single things**, at the usual height and with the body raised: walls, thin posts, a shoe, bars from 60 to 200 mm and edges and pipes from 45 mm all stop it 27 to 30 cm away. With the body raised the old stop missed edges, pipes and bars of 45 to 70 mm.
 - Ramps of 18 to 20° are at the limit: it walks up in short pieces, or stops at their foot. From 22° it stays at the foot.
 
+### The app's map, on slopes and at edges
+
+The app's own map follows the ground since January 2027, [like the stop](../tarsus_lair/README.md#slopes-steps-and-edges), so *Go* and *Inspect* use slopes and steps. `ways.py` sends the robot to a place 2 m ahead, across ground it has to cross or must not:
+
+```bash
+python3 ways.py
+```
+
+**Simulated**, 12 new pieces of each kind, the same for both maps:
+
+@@TABLE@@
+
 **What is missing:**
 
 - **It gives up on some steps and steep slopes, because its map takes rising ground for an obstacle.** Before it pushes on, it wants to have seen floor ahead, and floor is only what lies less than 4 cm above the floor under it. That was the reason in 9 of the 10 runs that ended without getting free or being held. The obstacle stop follows the ground since January 2027, the map does not yet.

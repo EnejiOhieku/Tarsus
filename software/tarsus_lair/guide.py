@@ -298,7 +298,7 @@ class Guide:
             if until(): return True
             if d < near: break
             if now > end: raise Failed('It could not get there in time')
-            if path is None or now - planned > 3 or anew != s.anew or s.map.blocked(path):
+            if path is None or now - planned > 3 or anew != s.anew or now - planned > .5 and s.map.blocked(path):           # a new way may be blocked too, if it stands too close to something. Then it takes some steps before it plans again
                 anew = s.anew; new = yield from s._think(s.map.path, at, x, y, max(.35, near)); planned = s.clock()
                 if not new:
                     tries += 1

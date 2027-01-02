@@ -107,6 +107,12 @@ def test_does_not_back_up_over_unseen_floor(monkeypatch):
     """held from the very start: nothing behind it was ever seen"""
     r = Robot(monkeypatch, lambda how, a, at: a is not None); g = r.g; g.start('free'); assert r.run(60, lambda: not g.job) and 'stuck' in g.result and not any(f < 0 for f, *_ in r.did)
 
+def test_walks_away_from_something_it_stands_too_close_to(monkeypatch):
+    """every way out counts as blocked at first. Once it planned again and again and never took a step"""
+    r = Robot(monkeypatch, bumpy=False); g, plans = r.g, []; monkeypatch.setattr(g, '_think', lambda f, *a: (plans.append(1), len(plans) < 60 or pytest.fail('it only plans'), (yield from r.think(f, *a)))[2])
+    for x in np.arange(-.2, .21, .05): g.map.sure[g.map.cell(x, .06)] = g.map.sure[g.map.cell(x, -.06)] = 3.5
+    assert g.map.blocked(g.map.path(g.pose, 1., 0.)); g.start('go', 1., 0.); r.run(25, lambda: not g.job); assert g.ok and abs(r.at[0] - 1) < .15 and len(plans) < 30, (g.result, r.at, len(plans))
+
 def test_sideways_onto_unseen_floor_becomes_ahead(monkeypatch):
     r = Robot(monkeypatch); g = r.g; r.hand = (0., .08, 0.); r.run(.4); r.hand = (0., 0., 0.); assert g.toward[1] > 0; g.start('free'); assert r.run(20, lambda: not g.job) and g.ok and r.at[0] > .3 and all(l == 0 for _, l, *_ in r.did)
 
