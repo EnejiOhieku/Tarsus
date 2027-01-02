@@ -67,8 +67,8 @@ def test_high_steps_to_get_free(gait, period, duty):
     for _ in range(300): r.tick(.02, None); r.cmd(.12, **high); top = max(top, *(f.lift for f in r.r.gait.foot))
     assert top == pytest.approx(.05, abs=.002) and r.speed > .1 and r.r.gait.ik_errors < 10           # a pose held for a moment while the body rises
     r.cmd(.12, step_height=.2); r.tick(); assert r.r.command_limited
-    for _ in range(100): r.tick(.02); r.cmd(.05, height=.05, step_height=.05)          # too low for such steps: it gets lower ones
-    assert r.r.gait.step_height < .045
+    for _ in range(200): r.tick(.02); r.cmd(.05, height=.055, step_height=.05)          # too low for such steps: it gets lower ones, and walks
+    assert .03 < r.r.gait.step_height < .04 and r.speed == pytest.approx(.05, abs=.005)
 
 
 def test_stop_from_anyone_and_needs_stand_again():

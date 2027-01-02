@@ -209,6 +209,7 @@ static struct tc_motion resolve(struct tc_robot *r, bool may_walk)
     m.rx = limit(r, pick(c->rx, 0), -p->max_tilt_command, p->max_tilt_command);
     m.ry = limit(r, pick(c->ry, 0), -p->max_tilt_command, p->max_tilt_command);
     m.step_height = limit(r, pick(c->step_height, p->step_height), 0.010f, TC_STEP_MOST);
+    while (m.step_height > 0.035f && !tc_gait_pose_ok(&m, p->reach)) { m.step_height -= 0.002f; r->command_limited = true; }     /* the legs are too short for this body height and step */
 
     int id = c->gait == TC_GAIT_DEFAULT ? p->gait_type : c->gait;
     struct tc_gait_def d = tc_gait_presets[id == TC_GAIT_CUSTOM ? TC_GAIT_TRIPOD : id];
