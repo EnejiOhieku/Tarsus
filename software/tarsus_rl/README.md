@@ -15,7 +15,7 @@ Five times a second the network looks at the ground and chooses how to walk. The
 | Load on each foot | Body height, pitch and roll |
 | Speed you ask for, speed and height it has now, its last answer | Gait, step height, step time, share of time on the ground |
 
-It is trained with PPO against the firmware's own C code (`../tarsus_core`) in MuJoCo, on seven kinds of random ground: hills, rough, stones, steps, slope, ditches and rubble. Friction, weight, servo strength, sensor errors and delay change from run to run.
+It is trained with PPO against the firmware's own C code (`../tarsus_core`) in MuJoCo, on random ground: hills, rough, stones, steps, slope, ditches and rubble. Since January 2027 also over pipes that lie across the way and inside a pipe, and more often on the kinds where it does badly. Friction, weight, servo strength, sensor errors and delay change from run to run.
 
 ## Results
 
@@ -59,6 +59,13 @@ cp runs/walk/policy.npz ../tarsus_lair/                          # and in the ap
 ```
 
 The shipped network took 90 minutes on four processor cores: 1.7 million decisions, about four days of walking.
+
+A longer training with a larger network began on 1 January 2027. Its state is saved in `checkpoint/` every hour: the newest in `last.pt`, the best so far in `policy.npz`, and every lesson in `log.csv`. To go on from there on another computer:
+
+```bash
+mkdir -p runs && cp -r checkpoint runs/long
+python3 train.py --out runs/long --resume --sizes 256 128 --minutes 600
+```
 
 | File | What it is |
 |:---|:---|

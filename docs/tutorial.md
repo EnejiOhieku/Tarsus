@@ -187,7 +187,7 @@ ros2 run tarsus_bringup teleop                                # terminal 3: it l
 
 ```bash
 ros2 topic echo /guide/answer &
-ros2 topic pub --once /guide/ask std_msgs/msg/String "data: leak"         # or explore, home, find ball, report
+ros2 topic pub --once /guide/ask std_msgs/msg/String "data: leak"         # or inspect, explore, home, find ball, report
 ```
 
 **From your own program**: read the sensors, send speeds.
