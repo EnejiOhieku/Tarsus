@@ -6,3 +6,9 @@
 (rule "C_BAT3 tight placement"
   (constraint courtyard_clearance (min -0.7mm))
   (condition "A.Reference == 'C_BAT3' || B.Reference == 'C_BAT3'"))
+
+# J1 (USB-C): the two plastic locating pins sit 0.185 mm from the outer ground pads in KiCad's own
+# footprint. KiCad 10.0.9 reports this, 10.0.6 did not. Same part, same net on both sides of the pin.
+(rule "J1 locating pins"
+  (constraint hole_clearance (min 0.18mm))
+  (condition "A.Reference == 'J1' && B.Reference == 'J1'"))

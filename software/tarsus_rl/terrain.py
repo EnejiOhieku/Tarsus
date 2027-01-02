@@ -12,7 +12,7 @@ X, Y = (-1.6, 1.6), (-1.0, 3.8)                 # m, the field; the robot starts
 NX, NY = round((X[1] - X[0]) / CELL) + 1, round((Y[1] - Y[0]) / CELL) + 1
 GX, GY = np.meshgrid(np.linspace(*X, NX), np.linspace(*Y, NY))
 TOP = 1.0                                       # m, the largest height difference a field can hold
-KINDS = ('hills', 'rough', 'stones', 'steps', 'slope', 'ditches', 'rubble')
+KINDS = ('hills', 'rough', 'stones', 'steps', 'slope', 'ditches', 'rubble', 'pipes', 'tube')
 
 
 def _noise(rng, size):
@@ -39,10 +39,14 @@ def make(kind, level, rng):
     elif kind == 'ditches':
         for y in np.arange(.35, Y[1], rng.uniform(.22, .4)): w, t = rng.uniform(.02, .055) * (.4 + .6 * level), rng.uniform(-.3, .3); h[abs((GY - y) * math.cos(t) + GX * math.sin(t)) < w / 2] = -.035 * level
     elif kind == 'rubble': h = .6 * make('stones', level, rng) + .6 * make('rough', level, rng) + .5 * make('hills', level, rng)
-    elif kind == 'pipes':                       # pipes and cables across the way. Only for training on a graphics card
+    elif kind == 'pipes':                       # pipes and cables across the way
         for y in np.arange(.40, Y[1], rng.uniform(.22, .5)):
             r, t = rng.uniform(.006, .021) * (.3 + .7 * level), rng.uniform(-.5, .5); d = abs((GY - y) * math.cos(t) + GX * math.sin(t)); on = d < r; h[on] = np.maximum(h[on], (r + np.sqrt(np.maximum(0, r * r - d * d)))[on])
         h += .4 * make('rough', level * rng.uniform(0, 1), rng)
+    elif kind == 'tube':                        # inside a pipe: the way is a trough with weld seams and dirt. Narrow is hard
+        R, t, x0 = .75 - .25 * level * rng.uniform(.5, 1), rng.uniform(-.06, .06), rng.uniform(-.05, .05) * level; u = (GX - x0) * math.cos(t) - GY * math.sin(t); v = GX * math.sin(t) + GY * math.cos(t); u = np.clip(abs(u), 0, .8 * R); h = R - np.sqrt(R * R - u * u)
+        for y in np.arange(rng.uniform(.3, .8), Y[1], rng.uniform(.4, 1.2)): h[abs(v - y) < .009] += .007 * level
+        h += .006 * level * np.maximum(0, _noise(rng, .05)) + .004 * level * _noise(rng, .15)
     elif kind != 'flat': raise ValueError(kind)
     k = np.clip((np.hypot(GX, GY) - .24) / .10, 0, 1); start = h[round(-Y[0] / CELL), round(-X[0] / CELL)]       # the robot stands up on level ground
     return (h - start) * k

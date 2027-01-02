@@ -31,7 +31,7 @@ Two robots on linked networks need different ROS domains (`net.domain` on the ro
 
 ## Drive
 
-On a phone the side bar has five places: **Drive**, **Go**, **Body** (posture and emotes), **AI** (assistant, its model, and the walking network) and **Settings** (robot, camera and connection). State, battery and **Stop** are always at the top.
+On a phone the side bar has five places: **Drive**, **Go**, **Body** (posture and emotes), **AI** (assistant, its model, and the walking network) and **Settings** (robot, camera and connection). State, gas, battery and **Stop** are always at the top.
 
 1. **Switch servos on**, then **Stand up**. The orange button always offers the next step.
 2. Left stick walks, right stick turns. Let go and the robot stops. Keyboard: `W A S D`, `Q` and `E`, space to stop.
@@ -47,7 +47,8 @@ On a phone the side bar has five places: **Drive**, **Go**, **Body** (posture an
     - A file is checked first: if it does not fit this robot, the old weights stay. Weights are only numbers, nothing in the file is run. Even so, bad weights can make the robot walk badly, so use files you trust and try them in the simulator first. The robot's own limits always stay on.
     - Train your own: [tarsus_rl](../tarsus_rl/README.md#train-longer-on-a-graphics-card). Tested in simulation only.
 - **The Go page lets the robot go by itself**: see [below](#go-by-itself).
-- **The two buttons on the camera picture, on Drive and on Go, take a photo or record a video**, without sound. On a phone they go to the gallery, album *Tarsus* (Android 10 or newer). On a computer they go to `Pictures/Tarsus`; videos become MP4 if ffmpeg is installed, otherwise AVI. A video ends after 30 minutes, when the robot is gone or when you leave the app. Saving on a phone has not been tried yet.
+- **The buttons on the camera picture, on Drive and on Go, take a photo, record a video** without sound, **and switch the light**: auto, on, off. On a phone, photos and videos go to the gallery, album *Tarsus* (Android 10 or newer), on a computer to `Pictures/Tarsus`; videos become MP4 if ffmpeg is installed, otherwise AVI. A video ends after 30 minutes, when the robot is gone or when you leave the app. Saving on a phone has not been tried yet.
+- **Gas** stands beside the battery, in ppm, when the robot has its gas sensor. Red means alarm: the robot beeps too. It warms up for 1 to 4 minutes after switching on. See [Gas and inspections](#gas-and-inspections).
 - **Body > Emotes** has nine short moves and a dance, once the robot stands.
 - **On a phone the page ends above the keyboard**, so that you see what you write, and **Stop**. If you closed the keyboard, tap the field and it opens again. Hold a finger on a field to paste. Closing and opening was tried on an emulated Android 13 phone. The menu for pasting was seen there too, but pasting itself was only tried on a computer.
 - Android's **back** goes back inside the app. Twice in a row on Drive leaves it.
@@ -70,18 +71,37 @@ The phone or computer sees, maps, plans and steers, without internet or ROS. The
 | On the Go page | What it does |
 |:---|:---|
 | Touch the camera picture or the map | Walks to that spot, around obstacles |
-| **Explore** | Visits everything it can reach and draws the map |
-| **Find** | Searches for one of 80 everyday things until the camera sees it, and walks up to it |
-| **Follow a person** | Stays 1.4 m behind them. The robot is slow, 10 cm a second |
+| **Explore** | Visits everything it can reach within 4 m and draws the map. For more, send it farther and explore again |
+| **Find** | Searches for one of 67 everyday things until the camera sees it, and walks up to it |
+| **Follow > A person** | Stays 1.4 m behind them. The robot is slow, 10 cm a second |
+| **Follow > The gas to the leak** | Goes to where the gas comes from, [see below](#gas-and-inspections) |
+| **Report** | Inspects the place, makes the inspection report, or starts a new map and a new report |
 | **Come back** | Returns to where the map began |
 | Type a sentence | The assistant works out the steps, [see below](#the-assistant) |
 
 **Stop**, a stick or key, or leaving the app ends all of it.
 
-- **Position** comes from the commanded speed and the gyro, corrected by matching depth with the map. In two simulated walks of a minute it was at most 9 cm off. Real feet slip, so expect worse.
+- **Position** comes from the commanded speed and the gyro, corrected by matching depth with the map. In two simulated walks of a minute it was at most 9 cm off, in a simulated inspection of 9 minutes on gravel at most 24 cm. With the plain gait (**AI walking** off) its feet got caught on a cable once, and the map was 80 cm off. Real feet slip, so expect worse.
 - **It does not walk onto floor it has not seen**, and treats a drop as a wall. Real depth sensors miss dark, shiny and glass surfaces, so do not let it roam near stairs.
 - **It sees only forward, and up to 2 m.** Something that comes from the side or behind is not noticed.
+- **In a pipe** it counts the lower part of the rounded sides as floor. Switch on AI walking there: with the usual gait its feet slip, and the map with them.
 - **Recognition makes mistakes.** It was trained on photos, taken higher than 10 cm above the floor. In the simulator only the ball and the figure of a person are recognised well; other things often get a wrong name.
+
+### Gas and inspections
+
+The robot measures the gas at several places, compares them with what a small leak would give, and goes on to where there should be more. It ends as near to the leak as it gets, marks it on the map as *gas leak* and writes it into the report. Red spots on the map: the larger, the more gas.
+
+> [!WARNING]
+> **The robot is not made for explosive air, and its sensor cannot tell you that a place is safe.** The ppm values are estimates from a sensor that is not calibrated. Following gas, it goes no nearer above 5000 ppm, a tenth of what can explode, but nothing stops you from driving it there by hand.
+
+- **Tested in simulation only**, with an assumed gas cloud. In 60 trials of the calculation alone, half of the answers were within 25 cm of the leak. In a pipe it cannot tell on which side the leak is, and says so: "give or take 1 m". Real air moves in less orderly ways.
+- It takes 2 to 5 minutes. If it smells nothing, it explores first. If there is about the same everywhere, it says that it did not find the source.
+
+**Report > Inspect this place** needs no internet and no language model. The robot visits what it can reach, takes a photo every metre, follows gas if there is some, comes back, and the report opens. Allow 5 to 15 minutes.
+
+**Report > Inspect with the assistant** appears when you have [set up the assistant](#the-assistant). It is optional. The language model then coordinates: it can use the same round, goes to valves, gauges and damage for a closer look, reads signs, writes each finding with a photo and sums up. It takes longer and can be wrong, so check what it wrote.
+
+**The report** is one HTML file with the map, the robot's way, findings, photos, the gas over time and what it recognised. It opens in any browser, needs no internet, and prints on A4. It goes to `Documents/Tarsus` on a computer and to `Download/Tarsus` on a phone. In it are the leaks it found, every photo you took since the map was begun, and the findings that the assistant wrote down. A report from the simulated robot says so at the top.
 
 ### The assistant
 
@@ -89,7 +109,7 @@ Tell it what you want in **AI > Assistant** on a phone, or in the panel on the r
 
 - **Long jobs:** it writes a plan and ticks it off, shows each step, and asks you when something is unclear. Write to it while it works to change the job. After **Stop**, a lost connection or closing the app, **Go on** takes the job up again.
 - **It keeps going when the network or a model fails:** it tries again, then changes to another model. By itself it only changes to free ones. Choose yours under **AI > Model > If it fails, use**.
-- **33 tools:** look, scan, map, point at something in the picture to measure and enlarge it, walk, go near, turn to, find, explore, follow, posture, emotes, photo, video, wait for something to happen, do something later or every few minutes, save places, remember, and more.
+- **39 tools:** look, scan, smell, follow gas, light, an inspection round, note a finding, make the report, map, point at something in the picture to measure and enlarge it, walk, go near, turn to, find, explore, follow, posture, emotes, photo, video, wait for something to happen, do something later or every few minutes, save places, remember, and more.
 - **It measures with the depth sensor:** how far, wide and high things are, gaps it fits through, headroom, steps, holes and slopes.
 - **It writes its own programs** for what repeats, counts or measures. Each is tried without moving first, and its mistakes go back to the model. Ask it to save one, and call it by name later.
 
@@ -106,9 +126,9 @@ for side in range(4):
 return total
 ```
 
-The language looks like Python, but `script.py` runs it word by word: it has no files, no internet and no imports, only [43 functions of the robot](tools.py) and arithmetic. Angles are in degrees.
+The language looks like Python, but `script.py` runs it word by word: it has no files, no internet and no imports, only [49 functions of the robot](tools.py) and arithmetic. Angles are in degrees.
 
-**It cannot** move a single leg or joint, switch the servos on, or change settings. **Stop** ends everything at once. What it remembers, its programs and the talk are saved on the device.
+**It cannot** move a single leg or joint, switch the servos on, or change settings other than the light. **Stop** ends everything at once. What it remembers, its programs and the talk are saved on the device.
 
 1. Under **AI > Model**, choose your provider, enter your key and press **Save and test**, then choose a model from the list. [Token Harbor](https://tokenharbor.ai) comes with a free DeepSeek model that reads pictures.
     - Others with an OpenAI-style API: DeepSeek, OpenRouter, OpenAI, Google Gemini, Groq and Mistral are in the list. For any other, type a name, press **Add** and enter its address.
@@ -151,6 +171,8 @@ pytest tests_ros                  # message encoding against ROS 2, in a sourced
 | `pilot.py` | What the app knows and can ask. Usable from your own scripts |
 | `network.py`, `brain.py`, `policy.npz` | The walking network: weights, downloads, running it. The last two are copies from `tarsus_walk` |
 | `guide.py`, `places.py` | Going by itself: the tasks; position, map and paths. `tarsus_guide` runs the same files |
+| `nose.py` | The gas sensor: readings by place, and where the gas comes from |
+| `report.py` | The inspection report |
 | `sight.py`, `sight.onnx` | Recognising things: YOLOX-Tiny by Megvii, [Apache License 2.0](sight.LICENSE.txt), unchanged |
 | `agent.py`, `tools.py` | The assistant: the talk with the model, and what it can use. Add a tool with `@tool` |
 | `script.py` | The language of its programs |

@@ -334,6 +334,7 @@ void tc_robot_tick(struct tc_robot *r, const struct tc_inputs *in, uint32_t now)
     }
     watch_battery(r, in, dt);
     watch_obstacle(r, in, dt);
+    r->gas_alarm = in->gas_alarm && r->cfg.gas_buzzer;
 
     if (r->emote || r->emote_next) r->last_active_ms = now;     /* the dance is longer than the idle limit */
     const float quiet = (float)(now - r->last_command_ms) * 1e-3f, idle = (float)(now - r->last_active_ms) * 1e-3f;
@@ -398,6 +399,12 @@ void tc_robot_tick(struct tc_robot *r, const struct tc_inputs *in, uint32_t now)
     }
 }
 
+bool tc_robot_beep(const struct tc_robot *r, uint32_t now)
+{
+    const uint32_t t = now % 1000;
+    return r->gas_alarm ? t < 560 && t % 160 < 80 : r->buzzer && t < 100;
+}
+
 bool tc_robot_may_save(const struct tc_robot *r) { return r->mode == TC_DISARMED; }
 
 void tc_robot_config_defaults(struct tc_robot_config *c)
@@ -409,6 +416,6 @@ void tc_robot_config_defaults(struct tc_robot_config *c)
         .accel = 0.25f, .turn_accel = 3.0f, .stop_accel = 0.5f,
         .level = {true, 0.3f, 2.0f, 8 * TC_DEG},
         .command_timeout = 0.3f, .lost_timeout = 5, .idle_timeout = 30, .battery_warn = 7.0f, .battery_critical = 6.6f,
-        .tilt_fault = DEG30, .obstacle_stop = 0.30f, .require_vision = true,
+        .tilt_fault = DEG30, .obstacle_stop = 0.30f, .require_vision = true, .gas_buzzer = true,
     };
 }

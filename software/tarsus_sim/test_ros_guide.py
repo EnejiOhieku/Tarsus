@@ -5,13 +5,13 @@ pytest.importorskip('rclpy'); pytest.importorskip('onnxruntime')
 from test_ros_robot import HERE, Driver, Router, St, free_port, sys
 from geometry_msgs.msg import PoseStamped
 from nav_msgs.msg import OccupancyGrid
-from std_msgs.msg import String
+from std_msgs.msg import Float32, String
 
 
 def test_find_goal_and_stop(tmp_path):
     port = free_port(); router = Router(port); d = Driver(port); env = {**os.environ, 'ZENOH_CONFIG_OVERRIDE': f'connect/endpoints=["tcp/127.0.0.1:{port}"]', 'PYTHONUNBUFFERED': '1', 'HOME': str(tmp_path)}; env.pop('TOKENHARBOR_API_KEY', None); sim, log = tmp_path / 'sim', tmp_path / 'log'
     clean = {k: v for k, v in os.environ.items() if 'SIM_PYTHON' not in os.environ or k not in ('PYTHONPATH', 'LD_LIBRARY_PATH')}
-    p = [subprocess.Popen([os.environ.get('SIM_PYTHON', sys.executable), str(HERE / 'robot.py'), '--router', f'127.0.0.1:{port}', '--world', 'parlour', '--truth'], env=clean, stdout=open(sim, 'w'), stderr=subprocess.STDOUT),
+    p = [subprocess.Popen([os.environ.get('SIM_PYTHON', sys.executable), str(HERE / 'robot.py'), '--router', f'127.0.0.1:{port}', '--world', 'parlour', '--truth', '--leak', '-.5', '.6'], env=clean, stdout=open(sim, 'w'), stderr=subprocess.STDOUT),
          subprocess.Popen(['ros2', 'launch', 'tarsus_bringup', 'guide.launch.py', 'router:=false', 'rviz:=false'], env=env, start_new_session=True, stdout=open(log, 'w'), stderr=subprocess.STDOUT)]
     said, maps = [], []; d.listen(String, '/guide/answer', lambda m: said.append(m.data)); d.listen(OccupancyGrid, '/guide/map', maps.append); ask, goal = d.n.create_publisher(String, '/guide/ask', 1), d.n.create_publisher(PoseStamped, '/goal_pose', 1); at = lambda: tuple(map(float, re.findall(r'^truth (\S+) (\S+)', sim.read_text(), re.M)[-1]))
     try:
@@ -21,4 +21,6 @@ def test_find_goal_and_stop(tmp_path):
         g = PoseStamped(); g.header.frame_id = 'map'; goal.publish(g); d.spin(until=lambda: len(said) > 3, timeout=5); assert 'guide_map' in said[-1]
         g.header.frame_id = 'guide_map'; goal.publish(g); d.spin(until=lambda: said[-1] == 'Arrived', timeout=40); assert math.hypot(*at()) < .3
         ask.publish(String(data='explore')); d.spin(3); assert d.st.mode == St.WALKING; ask.publish(String(data='stop')); d.spin(1.5); assert d.st.vx == d.st.wz == 0
+        state = []; d.listen(String, '/guide/state', lambda m: state.append(m.data)); d.listen(Float32, '/camera/light'); ask.publish(String(data='leak')); d.spin(until=lambda: state and state[-1].startswith('Follow the gas'), timeout=5); ask.publish(String(data='light on')); d.spin(until=lambda: '/camera/light' in d.last and d.last['/camera/light'].data == 1 and 'The light is set to on' in said, timeout=5); ask.publish(String(data='stop')); d.spin(1)
+        ask.publish(String(data='report')); d.spin(until=lambda: said[-1].startswith('Saved in'), timeout=5); f, = (tmp_path / 'Documents/Tarsus').glob('*.html'); t = f.read_text(); assert '<b>simulated</b>' in t and 'Gas along the way' in t and 'Things it recognised' in t
     finally: print(log.read_text()[-3000:]); p[0].terminate(); os.killpg(p[1].pid, signal.SIGINT); [q.wait(15) for q in p]; d.close(); router.stop()

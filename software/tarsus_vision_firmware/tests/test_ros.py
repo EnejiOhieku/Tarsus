@@ -9,6 +9,8 @@ pytest.importorskip('rclpy')
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / 'tarsus_firmware/tests'))
 from ros_robot import Driver, Router, free_port
 from sensor_msgs.msg import CompressedImage, Image
+from std_msgs.msg import Float32
+from tarsus_msgs.msg import Gas
 from rcl_interfaces.srv import ListParameters
 
 EXE = os.environ.get('VISION_HOST')
@@ -21,6 +23,7 @@ def w(tmp_path_factory):
     class World: pass
     x = World(); port = free_port(); x.router = Router(port); x.d = Driver(port); x.log = tmp_path_factory.mktemp('v') / 'log'
     x.seen = {VIDEO: [], DEPTH: []}; x.d.listen(CompressedImage, VIDEO, lambda m: x.seen[VIDEO].append(m.data[2])); x.d.listen(Image, DEPTH, lambda m: x.seen[DEPTH].append(m.data[0]))        # the counter in each
+    x.d.listen(Gas, '/gas'); x.d.listen(Float32, '/camera/light')
     x.p = subprocess.Popen([EXE, f'127.0.0.1:{port}'], stdout=open(x.log, 'w'), stderr=subprocess.STDOUT)
     x.d.spin(until=lambda: VIDEO in x.d.last and DEPTH in x.d.last); yield x
     assert x.p.poll() is None, 'the program crashed'; x.p.kill(); x.d.close(); x.router.stop()
@@ -46,6 +49,13 @@ def test_parameters(w):
     r = w.d.set('depth.binning', 3, NODE); assert not r.successful and r.reason
     assert w.d.set('camera.size', 'SVGA', NODE).successful or w.d.set('camera.size', '800x600', NODE).successful
     assert 'changed 1' in w.log.read_text()
+
+
+def test_gas_and_light(w):
+    w.d.spin(until=lambda: '/gas' in w.d.last and w.d.last['/gas'].state == Gas.ALARM and '/camera/light' in w.d.last, timeout=15); g = w.d.last['/gas']
+    assert g.ppm == 1500 and g.alarm == 1000 and g.header.frame_id == 'gas_link' and abs(g.header.stamp.sec - time.time()) < 3 and w.d.last['/camera/light'].data == .25
+    assert w.d.get('light.mode', NODE).string_value == 'auto' and w.d.set('light.mode', 'on', NODE).successful and not w.d.set('light.mode', 'disco', NODE).successful
+    assert w.d.set('gas.alarm', 2000., NODE).successful; w.d.spin(.5); assert w.d.last['/gas'].alarm == 2000 and w.d.set('gas.alarm', 1000., NODE).successful
 
 
 def test_ros2_tools_see_the_node(w):

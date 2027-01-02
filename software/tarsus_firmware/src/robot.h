@@ -2,6 +2,7 @@
 #pragma once
 #include <zephyr/kernel.h>
 #include "tarsus/tc_config.h"
+#include "tarsus/tc_gas.h"
 #include "tarsus/tc_link.h"
 #include "tarsus/tc_msgs.h"
 
@@ -28,6 +29,9 @@ struct app {
     bool params_dirty, cal_dirty, saving;
     int64_t obstacle_ms;        /* uptime of the last obstacle message, 0: never */
     bool link_version_ok;
+    int64_t gas_ms;             /* uptime of the last gas message, 0: never */
+    uint8_t gas_state;          /* enum tc_gas_state */
+    uint16_t gas_ppm;
     uint32_t late_ticks;        /* motion steps that started more than 5 ms late */
     int test_joint;             /* bench test: this joint alone is powered, -1: none */
     float test_angle;

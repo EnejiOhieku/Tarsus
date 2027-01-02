@@ -7,6 +7,7 @@
 #define KP 1.0f             /* 1/s, how fast gravity corrects the gyro */
 #define KI 0.05f
 #define MAX_BIAS 0.1f       /* rad/s */
+#define REST 0.03f          /* rad/s, less than this is no movement. Steps shake the robot ten times as much */
 #define OUT_RATE (15 * TC_DEG)
 
 static void normalise(float *v, int n)
@@ -42,6 +43,13 @@ void tc_attitude_update(struct tc_attitude *a, float dt, const float gyro[3], co
     for (int i = 0; i < 3; i++) {
         a->bias[i] = tc_clamp(a->bias[i] - KI * e[i] * dt, -MAX_BIAS, MAX_BIAS);
         w[i] = (gyro[i] - a->bias[i] + KP * e[i]) * dt / 2;
+    }
+    a->turn += (gyro[2] - a->turn) * tc_clamp(dt / 0.25f, 0, 1);
+    bool rest = fabsf(gyro[0] - a->bias[0]) < REST && fabsf(gyro[1] - a->bias[1]) < REST && fabsf(gyro[2] - a->turn) < REST && fabsf(a->turn) < MAX_BIAS;
+    a->still = rest ? a->still + dt : 0;
+    if (a->still > 0.5f) {                          /* the mean of all rest so far, later of the last 5 s */
+        a->learned = tc_clamp(a->learned + dt, dt, 5);
+        a->bias[2] += (gyro[2] - a->bias[2]) * dt / a->learned;
     }
     float d[4] = {-q[1] * w[0] - q[2] * w[1] - q[3] * w[2], q[0] * w[0] + q[2] * w[2] - q[3] * w[1],
                   q[0] * w[1] - q[1] * w[2] + q[3] * w[0], q[0] * w[2] + q[1] * w[1] - q[2] * w[0]};

@@ -30,15 +30,19 @@ ROT = [
     (r"^SOT-223", 180), (r"^SOT-23", 180), (r"^SOT-353", 180), (r"^SOT-363", 180),
     (r"^QFN-", 270), (r"^VQFN-", 270), (r"^Texas_RGE", 270), (r"^Texas_RNN", 270),
     (r"^LQFP-", 270), (r"^TQFP-", 270), (r"^MSOP-", 270),
-    (r"^SOIC-", 270), (r"^DFN-", 270),
+    (r"^SOIC-", 270), (r"^DFN-", 270), (r"^AO_DFN-", 270),
     (r"^PinHeader_", 90), (r"^AMASS_XT30PW-M", 180),
 ]
 # LCSC code -> offset for parts whose JLCPCB model is turned differently from the
-# footprint rule above. Checked in the JLCPCB placement preview, December 2026.
+# footprint rule above. The first three were checked in the JLCPCB placement preview, December 2026,
+# all of them against JLCPCB's own footprints by check_order.py.
 ROT_PART = {
     "C7519": 270,    # USBLC6-2SC6, SOT-23-6
     "C157928": 180,  # JST S3B-XH-A, balance connector
     "C202112": 180,  # Hirose FH12-24S, camera connector
+    "C13417": 270,   # SPX3819, SOT-23-5, gas sensor supply
+    "C131339": 180,  # JST B3B-PH-K, gas sensor. Turned wrongly, its plug would swap the pins
+    "C131337": 180,  # JST B2B-PH-K, camera light and power switch
 }
 # LCSC code -> (x, y) shift in mm from the pad centre, in the footprint frame (y down),
 # for parts whose JLCPCB model is not centred on the pads

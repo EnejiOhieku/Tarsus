@@ -4,6 +4,7 @@
 /* Safety entries: the default is the loosest value allowed. Do not widen a range without review. */
 
 static const char *const gaits[] = {"tripod", "ripple", "wave", "custom", NULL};
+static const char *const lights[] = {"off", "on", "auto", NULL};
 static const char *const sizes[] = {"320x240", "640x480", "800x600", "1024x768", NULL};
 
 #define M(field) offsetof(struct tc_main_config, field)
@@ -44,6 +45,7 @@ static const struct tc_param main_params[] = {
     REAL("safety.tilt_fault", R(tilt_fault), 15, 30, TC_DEG, "deg, treated as falling"),
     REAL("safety.obstacle_stop", R(obstacle_stop), 0.30f, 1.5f, 0, "m, no walking forward below this"),
     FLAG("safety.require_vision", R(require_vision), "Block walking forward when the vision MCU is silent"),
+    FLAG("gas.buzzer", R(gas_buzzer), "Beep while the gas sensor reports an alarm"),
     WHOLE("telemetry.motion_rate", M(motion_rate), 1, 50, "Hz: joints, IMU, feet"),
     WHOLE("telemetry.status_rate", M(status_rate), 1, 50, "Hz: status"),
     NET(M),
@@ -65,6 +67,10 @@ static const struct tc_param vision_params[] = {
     WHOLE("obstacle.left", V(left), 0, 100, "Obstacle region, percent of the image"),
     WHOLE("obstacle.right", V(right), 0, 100, "Obstacle region, percent of the image"),
     WHOLE("obstacle.min_pixels", V(min_pixels), 1, 200, "Pixels that must agree, counted at 100x100"),
+    CHOICE("light.mode", V(light_mode), lights, TC_LIGHT_OFF, "Camera light. auto: as bright as the picture needs"),
+    WHOLE("light.brightness", V(light_percent), 1, 100, "Percent, when on. In auto: the most"),
+    REAL("gas.alarm", V(gas.alarm), 300, 10000, 0, "ppm of methane, estimated. Above this: alarm"),
+    REAL("gas.clean", V(gas.clean), 0, 1000, 0, "kohm of the gas sensor in clean air. 0: learned each time it has warmed up"),
     NET(V),
 };
 
@@ -119,5 +125,6 @@ void tc_vision_config_init(struct tc_param_table *t, struct tc_vision_config *c,
     c->depth_on = true; c->depth_binning = 1; c->depth_fps = 15; c->depth_baud = 2000000; c->depth_unit = 9;
     /* The floor enters below about 60 %. It is about 1 m away there, calculated for a level sensor 0.1 m up. */
     c->top = 25; c->bottom = 60; c->left = 25; c->right = 75; c->min_pixels = 12;
+    c->light_mode = TC_LIGHT_AUTO; c->light_percent = 100; c->gas.alarm = 1000;
     *t = (struct tc_param_table){vision_params, sizeof vision_params / sizeof *vision_params, c, backup, sizeof *c, check_vision};
 }

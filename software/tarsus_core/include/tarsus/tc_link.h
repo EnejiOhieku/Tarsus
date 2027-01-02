@@ -6,11 +6,11 @@
 #include <stdint.h>
 
 #define TC_LINK_BAUD 921600
-#define TC_LINK_VERSION 1
+#define TC_LINK_VERSION 2
 #define TC_LINK_MAX_PAYLOAD 32
 #define TC_LINK_MAX_FRAME (TC_LINK_MAX_PAYLOAD + 5 + 2)     /* encoded, with the zero */
 
-enum tc_link_type { TC_LINK_HELLO = 1, TC_LINK_OBSTACLE = 2, TC_LINK_VISION_STATUS = 3 };
+enum tc_link_type { TC_LINK_HELLO = 1, TC_LINK_OBSTACLE = 2, TC_LINK_VISION_STATUS = 3, TC_LINK_GAS = 4 };
 
 struct tc_link_message {
     uint8_t type, seq;
@@ -18,6 +18,7 @@ struct tc_link_message {
         struct { uint16_t version; bool answer; } hello;            /* answer: please send yours too */
         struct { bool seen; uint16_t mm; } obstacle;
         struct { bool camera_ok, depth_ok, network_ok; uint8_t camera_fps, depth_fps; } status;
+        struct { uint8_t state; uint16_t ppm; } gas;                /* enum tc_gas_state */
     } u;
 };
 

@@ -21,6 +21,7 @@ size_t tc_link_encode(const struct tc_link_message *m, uint8_t out[TC_LINK_MAX_F
         *p++ = (uint8_t)(m->u.status.camera_ok | m->u.status.depth_ok << 1 | m->u.status.network_ok << 2);
         *p++ = m->u.status.camera_fps; *p++ = m->u.status.depth_fps;
         break;
+    case TC_LINK_GAS: *p++ = m->u.gas.state; *p++ = (uint8_t)m->u.gas.ppm; *p++ = (uint8_t)(m->u.gas.ppm >> 8); break;
     default: return 0;
     }
     f[2] = (uint8_t)(p - f - 3);
@@ -59,6 +60,7 @@ static bool unpack(const uint8_t *in, size_t n, struct tc_link_message *m)
         m->u.status.camera_ok = p[0] & 1; m->u.status.depth_ok = p[0] >> 1 & 1; m->u.status.network_ok = p[0] >> 2 & 1;
         m->u.status.camera_fps = p[1]; m->u.status.depth_fps = p[2];
         return true;
+    case TC_LINK_GAS: m->u.gas.state = p[0]; m->u.gas.ppm = (uint16_t)(p[1] | p[2] << 8); return true;
     default: return false;
     }
 }

@@ -1,5 +1,7 @@
 /* The parameters of the two nodes, with defaults and ranges. */
 #pragma once
+#include "tarsus/tc_gas.h"
+#include "tarsus/tc_light.h"
 #include "tarsus/tc_params.h"
 #include "tarsus/tc_robot.h"
 
@@ -21,6 +23,8 @@ struct tc_vision_config {   /* node /tarsus_vision */
     bool depth_on; int32_t depth_binning, depth_fps, depth_baud, depth_unit;
     int32_t top, bottom, left, right;       /* obstacle region, percent of the depth image */
     int32_t min_pixels;
+    int32_t light_mode, light_percent;      /* enum tc_light_mode */
+    struct tc_gas_config gas;
     struct tc_net_config net;
 };
 enum tc_camera_size { TC_CAM_QVGA, TC_CAM_VGA, TC_CAM_SVGA, TC_CAM_XGA };

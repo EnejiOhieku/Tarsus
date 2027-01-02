@@ -3,6 +3,7 @@
  * Every encoder returns the number of bytes, or 0 if the buffer is too small. */
 #pragma once
 #include "tarsus/tc_cdr.h"
+#include "tarsus/tc_gas.h"
 #include "tarsus/tc_robot.h"
 
 struct tc_stamp { int32_t sec; uint32_t nanosec; };
@@ -24,6 +25,8 @@ size_t tc_msg_imu(uint8_t *buf, size_t cap, struct tc_stamp t, const struct tc_t
 size_t tc_msg_battery(uint8_t *buf, size_t cap, struct tc_stamp t, float volts);
 size_t tc_msg_foot_loads(uint8_t *buf, size_t cap, struct tc_stamp t, const float load[TC_LEGS]);
 size_t tc_msg_status(uint8_t *buf, size_t cap, struct tc_stamp t, const struct tc_robot *r, const struct tc_telemetry *m);
+size_t tc_msg_gas(uint8_t *buf, size_t cap, struct tc_stamp t, const struct tc_gas *g, float alarm);
+size_t tc_msg_float(uint8_t *buf, size_t cap, float v);
 /* Only the part before the pixels: send the JPEG or the depth pixels straight after it, uncopied. */
 size_t tc_msg_compressed_image_head(uint8_t *buf, size_t cap, struct tc_stamp t, const char *frame, uint32_t jpeg_size);
 size_t tc_msg_depth_image_head(uint8_t *buf, size_t cap, struct tc_stamp t, const char *frame, uint32_t rows, uint32_t cols);

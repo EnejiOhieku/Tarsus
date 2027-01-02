@@ -143,6 +143,16 @@ def test_too_much_talk_is_summed_up(tmp_path):
 def test_going_in_circles(tmp_path):
     v, g, a = make(tmp_path, [use('go_to', x=1, y=1)] * 9 + ['I give up.']); assert a.ask('x') == 'I give up.' and g.did.count(('go', 1., 1.)) == agent.SAME[1] - 1; r = [q['messages'][-1]['content'] for q in v.asked[1:]]; assert 'third time' in r[2] and 'third time' not in r[1] and r[7].startswith('Not done')
 
+def test_an_inspection_ends_in_a_report(tmp_path, monkeypatch):
+    """also when the model forgets it, or runs out of steps"""
+    made = []; report = lambda title, summary: made.append((title, summary)) or 'report.html'; g = FakeGuide(); g.note = lambda *k: 1; g.newest = lambda: None; finding = use('note', title='Rust', details='On the flange.')
+    v, g, a = make(tmp_path, [finding, 'There is rust.', use('finish_report', title='Yard', summary='Rust.'), 'Done.'], guide=g, report=report); assert a.ask('inspect') == 'Done.' and made == [('Yard', 'Rust.')] and 'no report' in v.asked[2]['messages'][-1]['content']
+    v, g, a = make(tmp_path, [finding, 'Noted.', 'Noted.'], guide=g, report=report); assert a.ask('write that down') == 'Noted.' and len(made) == 1
+    monkeypatch.setattr(agent, 'LONG', 0); v, g, a = make(tmp_path, [finding, use('finish_report', title='Yard', summary='Rust.'), 'Done.'], guide=g, report=report); a.ask('inspect'); assert 'the battery empties' in v.asked[1]['messages'][-1]['content']; made.pop()
+    monkeypatch.setattr(agent, 'STEPS', 9); v, g, a = make(tmp_path, [finding] + [use('look_around')] * 8, guide=g, report=report); r = a.ask('inspect'); assert 'more than 9 steps' in r and 'report.html' in r and len(made) == 2
+    assert any('8 steps left' in str(m.get('content')) for m in v.asked[1]['messages'])
+
+
 def test_a_plan_is_finished(tmp_path):
     heard = []; v, g, a = make(tmp_path, [use('plan', steps=['Go home', 'Wave']), use('come_back'), use('step_done', number=1), 'I am home.', use('emote', name='hello'), use('step_done', number=2), 'Home, and waved.'], told=lambda t, kind: kind == 'plan' and heard.append(t), emote=lambda n: (True, '')); assert a.ask('x') == 'Home, and waved.'
     assert 'open steps: Wave' in v.asked[4]['messages'][-1]['content'] and heard[-1] == '[x] 1. Go home\n[x] 2. Wave'

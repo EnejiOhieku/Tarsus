@@ -1,5 +1,7 @@
 # Getting started
 
+Only want to use the simulated robot and the app? Follow the [tutorial](tutorial.md) instead.
+
 Install only what you need. Run commands from the repository root unless a step says otherwise.
 
 ```bash
@@ -9,13 +11,13 @@ cd Tarsus
 
 | To work on | You need |
 |:---|:---|
-| Simulation | Python 3, `mujoco`, `numpy`. For the simulated robot also gcc, `pillow`, `cffi`, `eclipse-zenoh` |
+| Simulation | Python 3, `mujoco`, `numpy`. For the simulated robot also gcc and `software/tarsus_sim/requirements.txt` |
 | CAD | SolidCraft **0.25.1**, no other version |
 | Main board | KiCad 10 |
 | Main firmware | Zephyr with `west`, and the Zephyr SDK |
 | Vision firmware | ESP-IDF 5.4 or newer |
 | ROS 2 | ROS 2 Lyrical with `rmw_zenoh_cpp`, `colcon`, `xacro`, `rviz2`, `joint_state_publisher_gui` |
-| App | Python 3, `kivy`, `eclipse-zenoh` |
+| App | Python 3 and `software/tarsus_lair/requirements.txt` |
 
 ## Simulation
 
@@ -28,7 +30,7 @@ python3 software/tarsus_sim/walk.py --view    # watch it walk
 
 The first two end with `All checks passed`.
 
-For a robot you can drive, see [the simulated robot](../software/tarsus_sim/README.md#the-simulated-robot).
+For a robot you can drive, follow the [tutorial](tutorial.md).
 
 ## Main firmware
 
@@ -105,8 +107,8 @@ python3 main.py
 
 | Part | Checked | Not checked |
 |:---|:---|:---|
-| Simulation | Both check scripts, and the simulated robot with ROS 2 and the app, MuJoCo 4.2.0 | The `--view` window of `robot.py` |
+| Simulation | Both check scripts, and the simulated robot with ROS 2 and the app, MuJoCo 4.2.0 | A computer with a screen and sound: the window was only opened on a virtual one |
 | Main firmware | Builds with Zephyr 4.4.2; tested with ROS 2 Lyrical as a Linux program | Flashing, and everything on the board |
 | ROS 2 | Workspace builds on ROS 2 Lyrical; launch files, depth, teleop, RViz and mapping work with the simulated robot | Mapping with real sensors; Jazzy and Humble |
 | Vision firmware | Builds with ESP-IDF 5.5.7; network half tested with ROS 2 as a Linux program | Fetching `esp32-camera` from Espressif's registry (its GitHub copy was used), flashing, and everything on the board |
-| App | Runs on Linux and drives the simulated robot; opens on a phone | Driving from a phone, Windows and macOS |
+| App | Runs on Linux and drives the simulated robot; a clean install from the two requirement files with Python 3.13 | Driving from a phone without interruptions, Windows and macOS |

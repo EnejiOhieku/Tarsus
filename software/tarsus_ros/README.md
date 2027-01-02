@@ -5,7 +5,7 @@ ROS 2 workspace for Tarsus.
 | Package | State | What it does |
 |:---|:---|:---|
 | `tarsus_description` | Working | Robot model generated from the CAD, and an RViz launch file |
-| `tarsus_msgs` | Working | `BodyCommand`, `FootLoads`, `RobotStatus`, `Emote` |
+| `tarsus_msgs` | Working | `BodyCommand`, `FootLoads`, `Gas`, `RobotStatus`, `Emote` |
 | `tarsus_depth` | Working | Raw depth to metres and a point cloud |
 | `tarsus_slam` | Works in simulation | Odometry, a level scan from the depth image, and settings for slam_toolbox |
 | `tarsus_walk` | Works in simulation | A trained network that picks speed, posture and gait for the ground ahead |
@@ -107,7 +107,7 @@ ros2 launch tarsus_bringup guide.launch.py              # network:=true lets the
 ros2 topic pub --once /guide/ask std_msgs/msg/String "data: find ball"
 ```
 
-- Arm and stand the robot first. Then set a goal in RViz, or send `/guide/ask` one of: `explore`, `follow`, `find ball`, `go 1.2 0.5`, `home`, `around`, `new map`, `stop`.
+- Arm and stand the robot first. Then set a goal in RViz, or send `/guide/ask` one of: `explore`, `follow`, `find ball`, `go 1.2 0.5`, `home`, `around`, `leak` (follow the gas), `inspect`, `light auto`, `report`, `new map`, `stop`.
 - Any other sentence goes to the assistant, if `TOKENHARBOR_API_KEY` is set. For another provider, add `address:=` and `model:=`; its key goes in the same variable. Answers, its plan and its questions arrive on `/guide/answer`. Send another sentence while it works to correct or answer it, and `continue` to take up a job that was stopped. It has the same [tools and programs](../tarsus_lair/README.md#the-assistant) as in the app, except photos and videos.
 - It publishes `/guide/map`, `/guide/path` and `/guide/things`, in the frame `guide_map`. It makes this map itself, apart from slam_toolbox.
 - **Tested in simulation only.**

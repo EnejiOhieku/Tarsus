@@ -11,7 +11,7 @@ import mujoco, numpy as np
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / 'tarsus_core'))
 from tarsus_core import C, ffi
-import worlds
+import gas, worlds
 
 LEGS = ('rf', 'rm', 'rr', 'lf', 'lm', 'lr')
 ACCEL_NOISE, ACCEL_BIAS = 0.02, 0.10        # m/s2, ASSUMED
@@ -24,11 +24,12 @@ BOXES = [((0, .85, .09), (.12, .05, .09), (.85, .3, .25, 1)), ((-.45, .6, .05), 
 # a 2.6 x 2.8 m room with a partition and two boxes: centre x y, half size x y. ROOM is also what the map test compares with
 ROOM = [((0, 2.0), (1.32, .02)), ((0, -.8), (1.32, .02)), ((1.3, .6), (.02, 1.42)), ((-1.3, .6), (.02, 1.42)), ((-.45, 1.45), (.02, .55)), ((.75, 1.1), (.12, .12)), ((-.85, .1), (.10, .15))]
 WALL = 0.15                                 # m, half height
+EXPOSED, LONGEST, GAINS = .42, 4., 8.        # ASSUMED: how bright the camera makes a picture on average, how much more light its longest exposure catches than an ordinary one, and how much it can amplify
 SIZES = [(320, 240), (640, 480), (800, 600), (1024, 768)]
 
 
-def world(kind='flat', slope=0.0, change=None, seed=0):
-    """change(spec) may alter the world before it is built. flat; obstacles: four boxes; room: walls to map; and those of worlds.py. slope in degrees, uphill to the front"""
+def world(kind='flat', slope=0.0, change=None, seed=0, dark=None):
+    """change(spec) may alter the world before it is built. dark: how much of the light is left, 0 to 1; None: dark in the pipe only. flat; obstacles: four boxes; room: walls to map; and those of worlds.py. slope in degrees, uphill to the front"""
     s = mujoco.MjSpec.from_file(str(HERE / 'tarsus.xml')); a = math.radians(slope) / 2
     s.geom('floor').quat = [math.cos(a), math.sin(a), 0, 0]
     if kind == 'obstacles':
@@ -38,6 +39,9 @@ def world(kind='flat', slope=0.0, change=None, seed=0):
     elif kind in worlds.NAMES: worlds.add(s, kind, seed)
     elif kind != 'flat': raise ValueError(kind)
     if change: change(s)
+    k = worlds.LIGHT.get(kind, 1) if dark is None else dark
+    if k < 1: worlds.darken(s, k)
+    s.visual.quality.numquads = 12               # the camera light draws smooth spots on large faces
     s.visual.global_.offwidth, s.visual.global_.offheight = SIZES[-1]
     return s.compile()
 
@@ -52,10 +56,22 @@ class Eyes:
     def _look(s, camera, w, h, depth):
         with s.sim.lock: s.d.qpos[:] = s.sim.d.qpos; s.d.mocap_pos[:], s.d.mocap_quat[:] = s.sim.d.mocap_pos, s.sim.d.mocap_quat
         mujoco.mj_kinematics(s.sim.m, s.d); mujoco.mj_comPos(s.sim.m, s.d); mujoco.mj_camlight(s.sim.m, s.d)
-        r = s._renderer(w, h, depth); r.update_scene(s.d, camera); return r.render()
+        r, head, k = s._renderer(w, h, depth), s.sim.m.vis.headlight, s.sim.dim
+        if depth or k == 1: r.update_scene(s.d, camera)
+        else:
+            with s.sim.lock:                # darker than in the window
+                was = head.ambient.copy(), head.diffuse.copy(); head.ambient[:], head.diffuse[:] = was[0] * k, was[1] * k; r.update_scene(s.d, camera); head.ambient[:], head.diffuse[:] = was
+        return r.render()
 
     def picture(s):
-        v = s.sim.vision; w, h = SIZES[v.camera_size]; p = s._look('ov2640', w, h, False); return p[::-1, ::-1] if v.camera_flip else p
+        v = s.sim.vision; w, h = SIZES[v.camera_size]; p = s._expose(s._look('ov2640', w, h, False)); return p[::-1, ::-1] if v.camera_flip else p
+
+    def _expose(s, p):
+        """the camera's automatic exposure: it brightens dark pictures, with noise, and tells the light how hard that was"""
+        mean = max(.004, float(p[::8, ::8].mean()) / 255) ** 2.2; want = math.log(min(LONGEST * GAINS, max(.05, EXPOSED ** 2.2 / mean))); s.boost = getattr(s, 'boost', want) + .5 * (want - getattr(s, 'boost', want)); a = math.exp(s.boost) / LONGEST
+        s.sim.exposure = min(1., a), max(1., min(GAINS, a))
+        if a * LONGEST <= 1.05: return p
+        noise = 1.2 * math.sqrt(s.sim.exposure[1]); k = (a * LONGEST) ** (1 / 2.2); return np.clip(p * np.float32(k) + np.float32(noise) * s.sim.rng2.standard_normal(p.shape, np.float32), 0, 255).astype(np.uint8)
 
     def jpeg(s):
         import io
@@ -72,8 +88,9 @@ class Eyes:
 
 
 class SimRobot:
-    def __init__(s, kind='flat', slope=0.0, seed=0, change=None):
-        s.m, s.lock, s.rng, s.rng2 = world(kind, slope, change, seed), threading.RLock(), np.random.default_rng(seed), np.random.default_rng(seed + 1)
+    def __init__(s, kind='flat', slope=0.0, seed=0, change=None, dark=None, leaks=None, cold=False):
+        s.kind = kind; """leaks: [(place, ppm at 1 m, wind)], None: the world's own. cold: the gas sensor has just been switched on"""
+        s.m, s.lock, s.rng, s.rng2 = world(kind, slope, change, seed, dark), threading.RLock(), np.random.default_rng(seed), np.random.default_rng(seed + 1)
         s.d = mujoco.MjData(s.m); s.slope = math.radians(slope)
         # the two microcontrollers' settings, and their parameter tables
         s.main, s._b1, s.main_table = ffi.new('struct tc_main_config *'), ffi.new('struct tc_main_config *'), ffi.new('struct tc_param_table *')
@@ -84,6 +101,10 @@ class SimRobot:
         s.a010, s._buf, s.link = ffi.new('struct tc_a010 *'), ffi.new('uint8_t[]', 10022), ffi.new('struct tc_link_decoder *'); s.a010.buf = s._buf
         s.seen_ms, s.step_n, s.charge, s.volts_forced, s.volts, s.vision_alive, s.keep = None, 0, 1.0, None, float('nan'), True, None
         s.accel_bias, s.gyro_bias = s.rng.normal(0, ACCEL_BIAS / 2, 3), s.rng.normal(0, GYRO_BIAS / 2, 3); s.acc_sum, s.gyr_sum = np.zeros(3), np.zeros(3)
+        k = worlds.LIGHT.get(kind, 1) if dark is None else dark; s.dim = k / max(k, worlds.WATCH) if k < 1 else 1
+        s.air, s.mq4, s.gas = gas.Air([gas.LEAKS[kind]] if leaks is None and kind in gas.LEAKS else leaks or [], np.random.default_rng(seed + 2)), gas.MQ4(np.random.default_rng(seed + 3)), ffi.new('struct tc_gas *')
+        s.gas_ms, s.gas_state, s.light, s.exposure = None, 0, 0., None; s.lamp = s.m.light('camera_light').id; s.glow = s.m.light_diffuse[s.lamp].copy(); s.m.light_diffuse[s.lamp] = 0; s.nose = s.m.body('gas_link').id
+        for _ in range(0 if cold else 1000): C.tc_gas_update(s.gas, ffi.addressof(s.vision.gas), .1, s.mq4.volts(0, .1))          # it has been on for a while
         s.kp = s.m.actuator_gainprm[:, 0].copy(); s.fsr = [s.m.sensor(f'fsr_{l}').adr[0] for l in LEGS]; s.acc, s.gyr = s.m.sensor('accel').adr[0], s.m.sensor('gyro').adr[0]
         seated = [0, math.radians(75), math.radians(-45)] * 6; q = [math.cos(s.slope / 2), math.sin(s.slope / 2), 0, 0]
         s.d.qpos[:7] = [0, -math.sin(s.slope) * .0375, math.cos(s.slope) * .0375, *q]; s.d.qpos[7:25] = seated; s.d.ctrl[:] = seated; s._servos(0)
@@ -100,6 +121,8 @@ class SimRobot:
         mujoco.mj_step(s.m, s.d); s.step_n += 1; x = s.d.sensordata; s.acc_sum += x[s.acc:s.acc + 3]; s.gyr_sum += x[s.gyr:s.gyr + 3]
         if s.step_n % 5 == 0: s._sense()
         if s.step_n % 20 == 0: s._tick()
+        if s.step_n % 50 == 0: s._light()
+        if s.step_n % 100 == 0: s._smell()
 
     def run(s, seconds, each=None):
         """each is called every 20 ms"""
@@ -116,9 +139,26 @@ class SimRobot:
             amps = IDLE_A + STALL_A * float(np.sum(np.abs(s.d.actuator_force) / s.m.actuator_forcerange[:, 1])); s.charge = max(0, s.charge - amps * .1 / 3600 / PACK_AH)
             v = s.volts_forced or 2 * (CELL_EMPTY + (CELL_FULL - CELL_EMPTY) * s.charge) - PACK_OHM * amps; s.volts = v if math.isnan(s.volts) else s.volts + .2 * (v - s.volts); t.battery = s.volts
 
+    def _smell(s):
+        """the vision firmware's part: gas sensor to state, and the message to the main MCU"""
+        C.tc_gas_update(s.gas, ffi.addressof(s.vision.gas), .1, s.mq4.volts(s.air.ppm(s.d.xpos[s.nose], .1), .1)); m, wire, got = ffi.new('struct tc_link_message *', dict(type=C.TC_LINK_GAS)), ffi.new('uint8_t[]', 64), ffi.new('struct tc_link_message *'); m.u.gas.state = s.gas.state; m.u.gas.ppm = 0 if math.isnan(s.gas.ppm) else int(s.gas.ppm)
+        for b in wire[0:C.tc_link_encode(m, wire)]:
+            if s.vision_alive and C.tc_link_decode(s.link, b, got): s.gas_ms, s.gas_state = s.ms(), got.u.gas.state
+
+    def _light(s):
+        """the camera light, as the vision firmware dims it."""
+        v = s.vision; e = ffi.new('struct tc_exposure *')
+        if s.exposure: e.known, e.time, e.gain = True, *s.exposure
+        if v.light_mode == C.TC_LIGHT_AUTO and not v.camera_on: s.light = 0.
+        s.light = C.tc_light_update(s.light, v.light_mode, v.light_percent / 100, e, .05); s.m.light_active[s.lamp] = s.light > 0; s.m.light_diffuse[s.lamp] = s.glow * s.light
+
+    def noise(s):
+        """for sounds.py: whether the buzzer is on, how fast the servos turn together (rad/s), the load on each foot (N)"""
+        return bool(C.tc_robot_beep(s.robot, s.ms())), float(np.abs(s.d.qvel[6:24]).sum()), [float(s.d.sensordata[a]) for a in s.fsr]
+
     def _tick(s):
         t, r = s.tele, s.robot; i = ffi.new('struct tc_inputs *', dict(dt=.02, imu_ok=t.imu_ok, servo_ok=True, battery_ok=not math.isnan(t.battery), battery=t.battery))
-        t.vision_ok = s.seen_ms is not None and s.ms() - s.seen_ms < 500; i.vision_ok, i.obstacle_seen, i.obstacle = t.vision_ok, t.obstacle_seen, t.obstacle
+        t.vision_ok = s.seen_ms is not None and s.ms() - s.seen_ms < 500; i.vision_ok, i.obstacle_seen, i.obstacle = t.vision_ok, t.obstacle_seen, t.obstacle; i.gas_alarm = s.gas_state == C.TC_GAS_ALARM and s.ms() - s.gas_ms < 3000
         a, b = ffi.new('float *'), ffi.new('float *'); C.tc_attitude_tilt(s.att, a, b); i.rx, i.ry = a[0], b[0]
         C.tc_robot_tick(r, i, s.ms()); s.d.ctrl[:] = list(r.q); s._servos(r.legs_on if r.outputs_on else 0)
 

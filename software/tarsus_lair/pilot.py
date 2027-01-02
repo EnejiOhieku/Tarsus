@@ -33,13 +33,14 @@ class Pilot:
     def __init__(s, link, domain=0):
         s.node = Node(link, 'tarsus_lair', domain); s.closed = threading.Event(); s.lock = threading.Lock()
         s.status, s.seen, s.battery, s.feet, s.imu, s.jpeg, s.depth = None, 0.0, NAN, [0.0] * 6, None, None, None      # the newest of each
-        s.joints = None; s.jpeg_n = s.depth_n = 0; s.want = SimpleNamespace(forward=0.0, left=0.0, turn=0.0, height=NAN, pitch=0.0, roll=0.0, gait=0); s.heading = s.north = s.imu_seen = 0.0; s.auto, s.smart, s.chose = None, False, None; s.guide = s.camera = None; s.scaled = False; s.limits = dict(forward=.12, sideways=.10, turn=.8)
+        s.joints = None; s.jpeg_n = s.depth_n = 0; s.want = SimpleNamespace(forward=0.0, left=0.0, turn=0.0, height=NAN, pitch=0.0, roll=0.0, gait=0); s.heading = s.north = s.imu_seen = 0.0; s.auto, s.smart, s.chose = None, False, None; s.guide = s.camera = None; s.scaled = s.simulated = False; s.gas = s.light = None; s.limits = dict(forward=.12, sideways=.10, turn=.8)
         def on(topic, type_, use, keep=4): s.node.subscribe(topic, type_, lambda d: use(decode(type_.split('/')[1], d)), keep)
         s.heard = s.jpeg_at = 0.0; s.late_depth, s.late_video, s.late = Late(), Late(), Late()
         on('tarsus/status', 'tarsus_msgs/RobotStatus', s._status); on('foot_loads', 'tarsus_msgs/FootLoads', s._feet)
         on('imu', 'sensor_msgs/Imu', s._imu)
         on('joint_states', 'sensor_msgs/JointState', lambda m: setattr(s, 'joints', m.position), 1)
         on('camera/image/compressed', 'sensor_msgs/CompressedImage', s._jpeg, 1); on('depth/image_raw', 'sensor_msgs/Image', s._depth, 1)          # of pictures only the newest: an old one is worse than none
+        on('gas', 'tarsus_msgs/Gas', s._gas); on('camera/light', 'std_msgs/Float32', lambda m: setattr(s, 'light', m.data), 1); on('simulated', 'std_msgs/Bool', s._simulated, 1)
         s._body = s.node.publish('tarsus/app/body_command', 'tarsus_msgs/BodyCommand', first=True)
         s._ask = {k: s.node.client(f'tarsus/{"" if k == "stop" else "app/"}{k}', 'std_srvs/Trigger') for k in ('arm', 'stand', 'sit', 'clear_fault', 'stop')}
         s._ask['emote'] = s.node.client('tarsus/app/emote', 'tarsus_msgs/Emote')
@@ -67,6 +68,11 @@ class Pilot:
 
     def _jpeg(s, m): s.jpeg = bytes(m.data); s.jpeg_n += 1; late = s.late_video(m.header.stamp); s.jpeg_at = time.monotonic() - late; s.guide and s.guide.picture(s.jpeg, late); s.camera and s.camera.show(s.jpeg)
     def _depth(s, m): s.depth = (m.width, m.height, bytes(m.data)); s.depth_n += 1; s.auto and s.auto.depth(*s.depth); late = s.late_depth(m.header.stamp); s.guide and s.guide.depth(*s.depth, late)
+
+    def _gas(s, m): s.gas = m; s.guide and s.guide.gas(m)
+    def _simulated(s, m):
+        s.simulated = m.data
+        if s.guide: s.guide.notes.simulated = m.data
 
     @property
     def connected(s): return s.status is not None and time.monotonic() - s.heard < GONE
@@ -155,6 +161,14 @@ class Pilot:
         if r.successful and name == 'depth.unit_mm': s._scale(value)
         if r.successful and name.startswith('limits.') and name[7:] in s.limits: s.limits[name[7:]] = value
         return r.successful, r.reason
+
+    def lamp(s, mode=None, percent=None):
+        """the camera light: auto, on or off, and the most it may use. Waits; returns (done, reason)"""
+        r = True, ''
+        if percent is not None: r = s.change('tarsus_vision', 'light.brightness', INT, round(percent))
+        return s.change('tarsus_vision', 'light.mode', STRING, mode) if r[0] and mode else r
+
+    def lamp_mode(s): return s._call('tarsus_vision', 'GetParameters', names=['light.mode']).values[0].string_value
 
     def learn_scale(s):
         """asks the robot how many millimetres one step of its depth picture is. Waits"""

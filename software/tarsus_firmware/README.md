@@ -10,6 +10,7 @@ Loop timing under Wi-Fi load, memory use at run time, and every pin are still to
 - Walks with tripod, ripple, wave or custom gaits, from `/cmd_vel` or `/tarsus/body_command`.
 - Keeps the body level with the IMU.
 - Reports commanded joint angles, IMU, foot loads, battery and status.
+- Beeps: once a second when the battery is low, four quick ones a second when the vision MCU reports gas. `gas.buzzer` turns the gas one off.
 - Offers every setting as a ROS 2 parameter, and saves it.
 - Stops and sits by itself when commands stop, the battery is low or the connection drops. No message can command a single joint.
 

@@ -17,6 +17,7 @@ TYPES = {k: [tuple(f.split(':')) for f in v.split()] for k, v in {
     'CompressedImage': 'header:Header format:s data:B[]',
     'Image': 'header:Header height:I width:I encoding:s is_bigendian:B step:I data:B[]',
     'BodyCommand': 'vx:f vy:f wz:f height:f roll:f pitch:f gait:B step_height:f period:f duty:f phase:f[6]',
+    'Float32': 'data:f', 'Bool': 'data:?', 'Gas': 'header:Header state:B voltage:f ratio:f ppm:f alarm:f',
     'FootLoads': 'header:Header load:f[6]',
     'RobotStatus': 'header:Header mode:B owner:B faults:I stop_reason:s gait:B vx:f vy:f wz:f height:f roll:f pitch:f battery_voltage:f obstacle_distance:f '
                    'command_limited:? gait_rejected:? forward_blocked:? stabilise_enabled:? vision_ok:? clock_synchronised:? servo_errors:I ik_errors:I emote:s',

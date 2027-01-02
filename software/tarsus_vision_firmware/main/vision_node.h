@@ -3,8 +3,6 @@
 #include <pthread.h>
 #include "tarsus/tc_config.h"
 
-#define VISION_TYPE(kind, name) "sensor_msgs::" #kind "::dds_::" #name "_"
-
 extern struct tc_vision_config vision_config;       /* read and write only with the lock held */
 extern pthread_mutex_t vision_lock;
 
@@ -19,3 +17,5 @@ bool vision_node_connect(const char *const *others, int count, bool multicast);
 /* Both return false if nothing was sent. The buffers can be reused at once. */
 bool vision_send_jpeg(const uint8_t *jpeg, size_t size);
 bool vision_send_depth(const uint8_t *pixels, uint32_t rows, uint32_t cols);
+bool vision_send_gas(const struct tc_gas *g, float alarm);
+bool vision_send_light(float level);         /* 0..1 */

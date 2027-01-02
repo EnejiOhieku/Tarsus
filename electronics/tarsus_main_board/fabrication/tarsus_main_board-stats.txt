@@ -1,6 +1,6 @@
 PCB statistics report
 =====================
-- Date: Wed 23 Dec 2026 10:39:15 PM WAT
+- Date: Fri Jan  1 23:49:42 2027
 - Project: tarsus_main_board
 - Board name: tarsus_main_board
 
@@ -9,21 +9,21 @@ Board
 - Width: 86.0000 mm
 - Height: 68.0000 mm
 - Area: 5848.00 mm²
-- Front copper area: 3873.987 mm²
-- Back copper area: 4058.412 mm²
+- Front copper area: 3838.748 mm²
+- Back copper area: 3897.931 mm²
 - Min track clearance: 0.1499 mm
 - Min track width: 0.1500 mm
 - Min drill diameter: 0.3000 mm
 - Board stackup thickness: 1.6000 mm
 
-- Front footprint area: 3609.121 mm²
-- Back footprint area: 375.327 mm²
-- Front component density: 61.72 %
-- Back component density: 6.42 %
+- Front footprint area: 3801.05 mm²
+- Back footprint area: 378.469 mm²
+- Front component density: 65.00 %
+- Back component density: 6.47 %
 Pads
 ----
-- Through hole: 122
-- SMD: 575
+- Through hole: 127
+- SMD: 668
 - Connector: 0
 - NPTH: 8
 - Castellated: 0
@@ -31,7 +31,7 @@ Pads
 
 Vias
 ----
-- Through vias: 409
+- Through vias: 459
 - Blind vias: 0
 - Buried vias: 0
 - Micro vias: 0
@@ -41,20 +41,21 @@ Components
 
 |              | Front Side | Back Side | Total |
 |--------------|------------|-----------|-------|
-|THT:          |         26 |         0 |    26 |
-|SMD:          |        141 |         0 |   141 |
+|THT:          |         28 |         0 |    28 |
+|SMD:          |        174 |         0 |   174 |
 |Unspecified:  |          4 |         0 |     4 |
-|Total:        |        171 |         0 |   171 |
+|Total:        |        206 |         0 |   206 |
 
 Drill holes
 -----------
 
 | Count | Shape |    X Size |    Y Size | Plated | Via/Pad | Start Layer | Stop Layer |
 |-------|-------|-----------|-----------|--------|---------|-------------|------------|
-|   399 | Round | 0.3000 mm | 0.3000 mm |    PTH |     Via |        F.Cu |       B.Cu |
+|   449 | Round | 0.3000 mm | 0.3000 mm |    PTH |     Via |        F.Cu |       B.Cu |
 |    78 | Round | 1.0000 mm | 1.0000 mm |    PTH |     Pad |        F.Cu |       B.Cu |
 |    33 | Round | 0.3000 mm | 0.3000 mm |    PTH |     Pad |        F.Cu |       B.Cu |
 |    10 | Round | 0.4000 mm | 0.4000 mm |    PTH |     Via |        F.Cu |       B.Cu |
+|     7 | Round | 0.7500 mm | 0.7500 mm |    PTH |     Pad |        F.Cu |       B.Cu |
 |     4 | Round | 3.2000 mm | 3.2000 mm |   NPTH |     Pad |        F.Cu |       B.Cu |
 |     3 | Round | 0.9500 mm | 0.9500 mm |    PTH |     Pad |        F.Cu |       B.Cu |
 |     2 | Round | 1.9000 mm | 1.9000 mm |    PTH |     Pad |        F.Cu |       B.Cu |
@@ -62,4 +63,3 @@ Drill holes
 |     2 | Round | 0.6500 mm | 0.6500 mm |   NPTH |     Pad |         N/A |        N/A |
 |     2 |  Slot | 0.6000 mm | 1.7000 mm |    PTH |     Pad |        F.Cu |       B.Cu |
 |     2 |  Slot | 0.6000 mm | 1.2000 mm |    PTH |     Pad |        F.Cu |       B.Cu |
-|     2 | Round | 1.7000 mm | 1.7000 mm |    PTH |     Pad |        F.Cu |       B.Cu |

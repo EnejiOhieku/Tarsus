@@ -29,12 +29,15 @@ BOARD = 40.0            # g, ASSUMED: assembled main board
 WIRING = 18.0           # g, ASSUMED: body screws, nuts, leads, switch, spread over the body
 CAMERA = 1.0            # g, ASSUMED: OV2640 module with its flex
 ANTENNA = 8.0           # g each, ASSUMED: 108 mm 2.4 GHz stick antenna, bulkhead and lead
+MQ4 = 6.0               # g, ASSUMED: gas sensor with its wires
+LIGHT = 6.0             # g, ASSUMED: LED on its star board, heat sink and wires
 BOXES = [  # name, mass, min corner, max corner (mm, body frame)
     ('main_board', BOARD, (-43, -34, -4), (43, 34, 0)),               # outline from the PCB, placed as in the assembly
     ('wiring', WIRING, (-45, -60, -36.2), (45, 60, 14.4)),
 ]
 PART_MASS = {'mg90s_ref': MG90S, 'mg92b_ref': MG92B, 'horn_ref': HORN, 'a010_ref': A010,
-             'camera_ref': CAMERA, 'antenna_ref': ANTENNA, 'battery_ref': BATTERY}
+             'camera_ref': CAMERA, 'antenna_ref': ANTENNA, 'battery_ref': BATTERY,
+             'mq4_ref': MQ4, 'led_ref': LIGHT}
 OPENS = {'lid': 'lid', 'lower_body': 'shell', 'upper_body': 'shell', 'battery_door': 'shell'}    # meshes a viewer can hide
 BOARD_COLORS = {'green': (80, 124, 105), 'black': (34, 34, 36), 'grey': (125, 125, 125), 'silver': (205, 203, 190),
                 'gold': (220, 182, 120), 'yellow': (255, 206, 129), 'white': (250, 250, 250)}     # main board meshes
@@ -123,7 +126,7 @@ def main():
             visuals[link].append((name, rgb))
 
     base_parts = ['lower_body', 'upper_body', 'lid', 'battery_door', 'head', 'camera_plate', 'a010_ref', 'camera', 'camera_cover',
-                  'antenna_r', 'antenna_l', 'battery'] + \
+                  'antenna_r', 'antenna_l', 'battery', 'mq4', 'light'] + \
         [f'{l}_{k}' for l in LEGS for k in ('servo_yaw', 'bush_yaw')]
     b, look = build(base_parts, np.eye(4))
     for name, rgb in BOARD_COLORS.items():      # looks only, its mass is in BOXES

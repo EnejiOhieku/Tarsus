@@ -6,21 +6,21 @@ from tarsus_core import C, ffi
 
 def link(t, **kw):
     m = ffi.new('struct tc_link_message *', dict(type=t, seq=7))
-    for k, v in kw.items(): setattr(getattr(m.u, {1: 'hello', 2: 'obstacle', 3: 'status'}[t]), k, v)
+    for k, v in kw.items(): setattr(getattr(m.u, {1: 'hello', 2: 'obstacle', 3: 'status', 4: 'gas'}[t]), k, v)
     b = ffi.new('uint8_t[]', 39); n = C.tc_link_encode(m, b); return bytes(b[0:n])
 
 
 def decode(d, data):
     out = []; m = ffi.new('struct tc_link_message *')
     for x in data:
-        if C.tc_link_decode(d, x, m): out.append((m.type, m.u.obstacle.seen, m.u.obstacle.mm) if m.type == 2 else (m.type, m.u.hello.version) if m.type == 1 else (m.type, m.u.status.camera_ok, m.u.status.depth_ok, m.u.status.network_ok, m.u.status.camera_fps, m.u.status.depth_fps))
+        if C.tc_link_decode(d, x, m): out.append((m.type, m.u.obstacle.seen, m.u.obstacle.mm) if m.type == 2 else (m.type, m.u.hello.version) if m.type == 1 else (m.type, m.u.gas.state, m.u.gas.ppm) if m.type == 4 else (m.type, m.u.status.camera_ok, m.u.status.depth_ok, m.u.status.network_ok, m.u.status.camera_fps, m.u.status.depth_fps))
     return out
 
 
 def test_link_round_trip_and_recovery():
     d = ffi.new('struct tc_link_decoder *'); rng = random.Random(1)
-    a, b, h = link(2, seen=True, mm=0), link(3, camera_ok=True, network_ok=True, camera_fps=12, depth_fps=15), link(1, version=1)
-    assert decode(d, a + b + h) == [(2, True, 0), (3, True, False, True, 12, 15), (1, 1)]
+    a, b, h = link(2, seen=True, mm=0), link(3, camera_ok=True, network_ok=True, camera_fps=12, depth_fps=15), link(1, version=1); g = link(4, state=3, ppm=9999)
+    assert decode(d, a + b + h + g) == [(2, True, 0), (3, True, False, True, 12, 15), (1, 1), (4, 3, 9999)]
     boot = b'ESP-ROM:esp32s3-20210327\r\nBuild:Mar 27 2021\r\n' * 5
     assert decode(d, boot + b'\0' + a) == [(2, True, 0)] and decode(d, boot + a + a) == [(2, True, 0)]
     for i in range(len(a) - 1):                 # every single-bit error is caught

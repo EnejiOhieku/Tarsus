@@ -1,4 +1,5 @@
-/* vision_host <ip:port | search>: sends 40 kB "pictures" at camera.fps and depth frames at depth.fps. Both carry a counter. */
+/* vision_host <ip:port | search>: sends 40 kB "pictures" at camera.fps and depth frames at depth.fps. Both carry a counter.
+ * Also a made-up gas reading and light level. */
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
@@ -29,6 +30,21 @@ static void *depth_task(void *arg)
     return arg;
 }
 
+/* The gas sensor reads clean air, then gas */
+static void *gas_task(void *arg)
+{
+    struct tc_gas g = {.state = TC_GAS_CLEAR, .volts = 0.7f, .ratio = 1, .ppm = 0};
+    for (int i = 0; ; i++) {
+        usleep(100000);
+        if (i == 30) g = (struct tc_gas){.state = TC_GAS_ALARM, .volts = 2.2f, .ratio = 0.2f, .ppm = 1500};
+        pthread_mutex_lock(&vision_lock);
+        const float alarm = vision_config.gas.alarm;
+        pthread_mutex_unlock(&vision_lock);
+        if (up) { vision_send_gas(&g, alarm); vision_send_light(0.25f); }
+    }
+    return arg;
+}
+
 int main(int argc, char **argv)
 {
     const char *const routers[] = {argc > 1 ? argv[1] : "127.0.0.1:7447"};
@@ -37,6 +53,7 @@ int main(int argc, char **argv)
     vision_node_init();
     vision_on_change = changed;
     pthread_create(&t, NULL, depth_task, NULL);
+    pthread_create(&t, NULL, gas_task, NULL);
     for (uint32_t i = 0;;) {
         if (!up) {
             if (!vision_node_connect(routers, search ? 0 : 1, search)) { usleep(200000); continue; }

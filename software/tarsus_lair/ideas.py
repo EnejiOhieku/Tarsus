@@ -1,6 +1,7 @@
 """Things to ask the assistant for. The places are the simulator's worlds; the first list fits any room. The app offers them, and
 robot.py prints those of its world."""
 ANYWHERE = 'Any room'
+INSPECT = 'Inspect this place: see what is here, look closely at valves, gauges, joints, pipes, signs and damage, measure the gas and follow it if there is some. Write down what you find with photos, come back, and make the report.'
 IDEAS = {
     ANYWHERE: [
         'Look around and tell me what you see.',
@@ -21,6 +22,8 @@ IDEAS = {
         'Which is wider, the sofa or the television? Measure both with the depth sensor.',
         'Visit the sofa, the plant and the television in the shortest order. Save each as a place.'],
     'pipeline': [
+        'Inspect this station: the three valves, the gauge and the gas. Write down what you find and make the report.',
+        'It smells of gas here. Follow it to the leak, and tell me where that is.',
         'Read the pressure gauge at the front right.',
         'Inspect the valves V1, V2 and V3: go near each one, take a photo and describe its hand wheel.',
         'One flange leaks. Find it, photograph the puddle and tell me where it is.',
@@ -29,6 +32,8 @@ IDEAS = {
         'Go to the grey cabinet and tell me which lamps are on it.',
         'Make an inspection round of three stops, photograph each, and write a short report.'],
     'pipe': [
+        'Inspect this pipe up to the bend: seams, cracks, side pipes and gas. Make a report with photos.',
+        'Does gas come from somewhere? Measure it every half metre, then go to where it is strongest.',
         'Walk two metres into the pipe and report every weld seam you cross.',
         'There is a crack in the wall. Find it, tell me at which metre it is, and take a photo.',
         'Measure the inner width of the pipe every half metre.',

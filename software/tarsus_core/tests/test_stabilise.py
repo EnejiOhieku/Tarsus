@@ -29,6 +29,16 @@ def test_gyro_signs_and_bias():
     assert max(map(abs, tilt(a))) < math.radians(.5)
 
 
+def test_learns_at_rest_how_far_the_gyro_is_off_in_heading():
+    """gravity does not show it. Left alone, 0.02 rad/s would be 69 degrees in a minute"""
+    yaw = lambda a: 2 * math.atan2(a.q[3], a.q[0]); rng = random.Random(1); a = ffi.new('struct tc_attitude *'); noisy = lambda x, y, z: [x + rng.gauss(0, .003), y + rng.gauss(0, .003), .02 + z + rng.gauss(0, .003)]
+    for k in range(200 * 4): C.tc_attitude_update(a, .005, noisy(0, 0, 0), (0, 0, G))
+    assert abs(a.bias[2] - .02) < .001
+    h = yaw(a)
+    for k in range(200 * 20): C.tc_attitude_update(a, .005, noisy(.3 * math.sin(k / 8 + 1), .3 * math.sin(k / 8 + 1), .05), (0, 0, G))      # walks and turns slowly: that is no error of the gyro
+    assert abs(a.bias[2] - .02) < .001 and abs(yaw(a) - h - 1.) < .03
+
+
 def test_rejects_garbage():
     a = ffi.new('struct tc_attitude *'); C.tc_attitude_update(a, .005, (0, 0, 0), (0, 0, G))
     C.tc_attitude_update(a, .005, (math.nan, 0, 0), (0, 0, G)); C.tc_attitude_update(a, .005, (0, 0, 0), (0, math.inf, G))

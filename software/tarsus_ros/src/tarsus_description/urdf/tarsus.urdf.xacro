@@ -21,7 +21,7 @@
   Speed     same interpolation: MG90S 0.088 s/60 deg (11.9 rad/s), MG92B 0.103 s/60 deg (10.2 rad/s).
   Damping   stall torque / no-load speed (linear torque-speed line). Friction unknown, left at 0.
   Collision primitives sized from the part extents. The foot is a sphere touching the ground plane of the cap.
-  Unverified MG92B, camera and antenna dimensions, printed fill, battery, board, camera, antenna and wiring masses, IMU height (board top assumed).
+  Unverified MG92B, camera, antenna, gas sensor and light dimensions, printed fill, battery, board, camera, antenna, gas sensor, light and wiring masses, IMU height (board top assumed).
 -->
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="tarsus">
   <xacro:include filename="cad_properties.xacro"/>
@@ -76,6 +76,9 @@
     <xacro:box_collision x0="-45.3" x1="45.3" y0="-37" y1="37" z0="-6.6" z1="18"/>
     <xacro:box_collision x0="-20.3" x1="20.3" y0="-56" y1="56" z0="-6.6" z1="18"/>
     <xacro:box_collision x0="-20.2" x1="20.2" y0="36.6" y1="56" z0="18" z1="48.2"/>
+    <!-- Camera light on the left of the head, gas sensor on the right -->
+    <xacro:box_collision x0="-40.1" x1="-13.9" y0="43" y1="56.6" z0="18" z1="42.4"/>
+    <xacro:box_collision x0="13.9" x1="43" y0="43" y1="66" z0="18" z1="41.2"/>
     <!-- Stick antennas on the lid -->
     <xacro:antenna_collision x="34"/>
     <xacro:antenna_collision x="-34"/>
@@ -111,6 +114,18 @@
   <joint name="depth_to_optical" type="fixed">
     <parent link="depth_link"/><child link="depth_optical_frame"/>
     <origin xyz="0 0 0" rpy="${-pi/2} 0 ${-pi/2}"/>
+  </joint>
+
+  <!-- MQ-4 gas sensor, centre of its mesh front, and the camera light, centre of its LED. +X is where they point. -->
+  <link name="gas_link"/>
+  <joint name="base_to_gas" type="fixed">
+    <parent link="base_link"/><child link="gas_link"/>
+    <origin xyz="0.0261 0.066 0.0295" rpy="0 0 ${pi/2}"/>
+  </joint>
+  <link name="light_link"/>
+  <joint name="base_to_light" type="fixed">
+    <parent link="base_link"/><child link="light_link"/>
+    <origin xyz="-0.02725 0.0566 0.0295" rpy="0 0 ${pi/2}"/>
   </joint>
 
   <!-- base_link turned to the ROS convention: +X forward, +Y left. The IMU, status and commands use it. -->

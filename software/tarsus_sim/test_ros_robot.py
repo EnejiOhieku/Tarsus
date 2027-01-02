@@ -9,7 +9,8 @@ HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / 'tarsus_firmware/tests'))
 from ros_robot import BodyCommand, Driver, Router, St, free_port
 from sensor_msgs.msg import BatteryState, CompressedImage, Image, Imu, JointState
-from tarsus_msgs.msg import FootLoads
+from std_msgs.msg import Float32
+from tarsus_msgs.msg import FootLoads, Gas
 from tarsus_msgs.srv import Emote
 VIDEO, DEPTH = '/camera/image/compressed', '/depth/image_raw'
 
@@ -18,8 +19,8 @@ VIDEO, DEPTH = '/camera/image/compressed', '/depth/image_raw'
 def w(tmp_path_factory):
     class World: pass
     x = World(); port = free_port(); x.router = Router(port); x.d = Driver(port); log = tmp_path_factory.mktemp('sim') / 'log'
-    x.p = subprocess.Popen([os.environ.get('SIM_PYTHON', sys.executable), str(HERE / 'robot.py'), '--router', f'127.0.0.1:{port}'], env={k: v for k, v in os.environ.items() if 'SIM_PYTHON' not in os.environ or k not in ('PYTHONPATH', 'LD_LIBRARY_PATH')}, stdout=open(log, 'w'), stderr=subprocess.STDOUT)
-    for t, c in (('/joint_states', JointState), ('/foot_loads', FootLoads), ('/battery', BatteryState), (VIDEO, CompressedImage), (DEPTH, Image)): x.d.listen(c, t)
+    x.p = subprocess.Popen([os.environ.get('SIM_PYTHON', sys.executable), str(HERE / 'robot.py'), '--router', f'127.0.0.1:{port}', '--leak', '.5', '.1'], env={k: v for k, v in os.environ.items() if 'SIM_PYTHON' not in os.environ or k not in ('PYTHONPATH', 'LD_LIBRARY_PATH')}, stdout=open(log, 'w'), stderr=subprocess.STDOUT)
+    for t, c in (('/joint_states', JointState), ('/foot_loads', FootLoads), ('/battery', BatteryState), (VIDEO, CompressedImage), (DEPTH, Image), ('/gas', Gas), ('/camera/light', Float32)): x.d.listen(c, t)
     x.gyro = []; x.d.listen(Imu, '/imu', lambda m: x.gyro.append(m.angular_velocity.z))
     try: x.d.spin(until=lambda: x.d.st and VIDEO in x.d.last and DEPTH in x.d.last and x.d.st.vision_ok, timeout=30); yield x
     finally: print(log.read_text()); x.p.terminate(); x.p.wait(); x.d.close(); x.router.stop()
@@ -47,6 +48,14 @@ def test_parameters_of_both_nodes(w):
     d = w.d; assert d.set('gait.type', 'wave').successful and d.get('gait.type').string_value == 'wave' and d.set('gait.type', 'tripod').successful
     assert d.set('camera.size', '320x240', '/tarsus_vision').successful and d.set('depth.binning', 2, '/tarsus_vision').successful; d.spin(1.5); assert d.last[DEPTH].width == 50
     assert d.set('depth.binning', 1, '/tarsus_vision').successful
+
+
+def test_gas_and_light(w):
+    """gas half a metre beside it. The light obeys its parameters"""
+    d = w.d; d.count.clear(); d.spin(3); assert 4 <= d.count['/gas'] <= 9 and 4 <= d.count['/camera/light'] <= 9; d.spin(until=lambda: d.last['/gas'].state == Gas.ALARM, timeout=20); g = d.last['/gas']
+    assert 1000 < g.ppm < 5000 and g.alarm == 1000 and 0 < g.ratio < .9 and 1 < g.voltage < 5 and d.last['/camera/light'].data < .05; v = '/tarsus_vision'
+    assert d.set('light.mode', 'on', v).successful and d.set('light.brightness', 40, v).successful; d.spin(until=lambda: abs(d.last['/camera/light'].data - .4) < .01, timeout=3)
+    assert d.set('light.mode', 'off', v).successful; d.spin(until=lambda: d.last['/camera/light'].data == 0, timeout=3); assert d.set('gas.alarm', 9000., v).successful; d.spin(until=lambda: d.last['/gas'].state == Gas.CLEAR, timeout=8)
 
 
 def test_emotes(w):

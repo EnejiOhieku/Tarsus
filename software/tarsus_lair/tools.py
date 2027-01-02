@@ -1,5 +1,6 @@
 """What the assistant can do: its tools, and the functions its own programs may call (class Hands). Body-level only, like everything
-outside the robot: where to walk, how high to stand, which fixed move to play. Never a joint, never the servo power, no settings.
+outside the robot: where to walk, how high to stand, which fixed move to play, how bright its light is. Never a joint, never the
+servo power, no other settings.
 
 To give it another ability, add a function with @tool, or a method to Hands for its programs. a is the agent.Agent.
 """
@@ -8,11 +9,11 @@ import guide, places, script, shapes, sight
 from script import Failed, Halt, Mistake, Program
 
 TOOLS = {}
-SAME = {'go_to': 'go', 'come_back': 'home', 'follow_person': 'follow', 'take_photo': 'photo', 'where_is': 'nearest'}          # tools that have another name in programs
+SAME = {'smell': 'gas', 'finish_report': 'report', 'go_to': 'go', 'come_back': 'home', 'follow_person': 'follow', 'take_photo': 'photo', 'where_is': 'nearest'}          # tools that have another name in programs
 KINDS = {'number': float, 'whole': int, 'string': str, 'boolean': bool, 'list': list, 'object': dict}
 EMOTES = 'hello, bow, wiggle, pushups, threat, ripple, hula, twist, stomp or dance'
-QUICK = {'look', 'point', 'scan', 'map', 'status', 'plan', 'step_done', 'remember', 'forget', 'save_place', 'read_program', 'learn_routine', 'later', 'say', 'body', 'take_photo', 'video', 'ask_person', 'read_routine', 'history'}          # over in a moment, or they talk to the person themselves
-AGAIN = {'look', 'point', 'scan', 'status', 'wait', 'wait_until', 'step_done', 'say', 'map', 'take_photo'}              # may be called again and again
+QUICK = {'smell', 'light', 'note', 'finish_report', 'look', 'point', 'scan', 'map', 'status', 'plan', 'step_done', 'remember', 'forget', 'save_place', 'read_program', 'learn_routine', 'later', 'say', 'body', 'take_photo', 'video', 'ask_person', 'read_routine', 'history'}          # over in a moment, or they talk to the person themselves
+AGAIN = {'smell', 'look', 'point', 'scan', 'status', 'wait', 'wait_until', 'step_done', 'say', 'map', 'take_photo'}              # may be called again and again
 
 
 def tool(text, /, **needs):
@@ -45,6 +46,8 @@ def map(a):
     left = a.guide.map.edges(at)[:4]; return shapes.sketch(sure, at, g.known(), g.names) + ('\nNot yet explored, nearest first: ' + '; '.join(f'x {x:.1f}, y {y:.1f}' for _, x, y, _ in left) if left else '\nNothing reachable is left to explore.')
 @tool('Turn around once to look at everything nearby, then report what is there.')
 def look_around(a): return f"{a.run('around')}\n{a.guide.scene()}"
+@tool('Read the gas sensor at the front of the robot (methane, natural gas): how much here, rising or falling, and where the most was. It needs some seconds to react and longer to recover. An estimate, never proof that a place is safe.')
+def smell(a): return a.guide.smells()
 @tool('Battery, posture, tilt, faults and time of the robot.')
 def status(a):
     m = a.guide.m
@@ -66,6 +69,10 @@ def find(a, thing): return a.run('find', thing if thing in a.guide.names else si
 def explore(a): return a.run('explore')
 @tool('Follow the nearest person. Ends when it loses them, or after the given time.', seconds_=('number', '5 to 1800, normally 60'))
 def follow_person(a, seconds=60.): return a.run('follow', 'person', max(5., min(1800., seconds)))
+@tool('Follow the gas to where it comes from. The robot measures at several places, compares them, goes to the leak as near as it can, saves it on the map as gas leak and writes it into the report. Takes 2 to 6 minutes. Explores first if it smells nothing.')
+def find_leak(a): return a.run('leak')
+@tool('The robot\'s own inspection round: it visits everything it can reach, takes a photo every metre for the report, follows gas to its leak and comes back. Takes 5 to 15 minutes. Good as the first step of an inspection: afterwards go to what deserves a closer look, write findings with note, and call finish_report.', minutes_=('number', 'most minutes for looking around, 1 to 20, normally 5'))
+def inspection_round(a, minutes=5.): return f"{a.run('inspect', max(1., min(20., minutes)))}\n{a.guide.scene()}"
 @tool('Walk back to where the robot started.')
 def come_back(a): return a.run('home')
 
@@ -86,7 +93,12 @@ def body(a, height=None, nose_up=None, lean_right=None, gait=None, speed=None):
     keep = lambda v, lo, hi: None if v is None else max(lo, min(hi, v)); h = keep(height, 50, 100); a.body(height=h and h / 1000, pitch=keep(nose_up, -12, 12), roll=keep(lean_right, -12, 12), gait=gait); a.moved = True
     if speed is not None: a.guide.speed = keep(speed, 3, 12) / 100
     a.rest(1.); return 'Done'
-@tool('Take a photo with the camera and save it for the person.')
+@tool('The light beside the camera. Normally auto: as bright as the picture needs.', mode=('string', 'auto, on or off'), brightness_=('number', 'percent, 1 to 100: how bright when on, the most in auto'))
+def light(a, mode, brightness=None):
+    if not a.light: return 'The light cannot be changed from here'
+    if mode not in ('auto', 'on', 'off'): return 'mode must be auto, on or off'
+    ok, why = a.light(mode, None if brightness is None else max(1, min(100, brightness))); return 'Done' if ok else f'Not possible: {why}'
+@tool('Take a photo with the camera and save it for the person. It also goes into the inspection report.')
 def take_photo(a): return f'Saved in {a.camera.photo()}' if a.camera else 'Photos can only be taken from the app'
 @tool('Start or stop recording a video for the person. It goes on while you do other things; stop it when the job is done.', what=('string', 'start or stop'))
 def video(a, what):
@@ -94,13 +106,23 @@ def video(a, what):
     if what not in ('start', 'stop'): return 'what must be start or stop'
     r = getattr(a.camera, what)(); return 'Recording' if what == 'start' else f'Saved in {r}'
 
+# the inspection report
+@tool('Write a finding into the inspection report: what it is, and the place where the robot stands or the given one. A photo of what the camera sees now is added, so look at the thing first. Use it for every defect, leak or reading the person should know of.', title=('string', 'a few words, such as Crack in the wall'), details_=('string', 'one to three sentences: size, state, numbers you read or measured, and how sure you are'), grade_=('string', 'urgent (act now), watch (keep an eye on it) or info'), x_=('number', 'metres, if it is not where the robot stands'), y_=('number', 'metres'), photo_=('boolean', 'false: without a photo'))
+def note(a, title, details='', grade='info', x=None, y=None, photo=True):
+    if grade not in ('urgent', 'watch', 'info'): return 'grade must be urgent, watch or info'
+    n = a.guide.note(title, details, grade, a.guide.newest() if photo else None, None if x is None or y is None else (x, y)); a.unreported |= n > 0; return f'Number {n} in the report' if n else 'The report is full. Finish it'
+@tool('Make the inspection report at the end of an inspection: a file with your findings, photos, the map and the gas readings. Only what note, take_photo and find_leak have written down is in it.', title=('string', 'such as Gas station 7, north side'), summary=('string', 'two to five sentences for the person who reads only this: what was inspected, what was found, what could not be checked'))
+def finish_report(a, title, summary):
+    if not a.report: return 'Reports can only be made from the app'
+    at = a.report(title[:120], summary[:2000]); a.unreported = False; return f'Saved in {at}'
+
 # time
 @tool('Wait before the next step.', seconds=('number', '1 to 3600'))
 def wait(a, seconds): a.rest(max(1, min(3600, seconds))); return 'Waited'
-@tool('Stand still until something happens, then go on. Better than looking again and again.', what=('string', 'a thing it can recognise such as person or cat, or: way free, way blocked, something moves, battery low'), seconds_=('number', 'give up after this many, 5 to 3600, normally 300'))
+@tool('Stand still until something happens, then go on. Better than looking again and again.', what=('string', 'a thing it can recognise such as person or cat, or: gas, way free, way blocked, something moves, battery low'), seconds_=('number', 'give up after this many, 5 to 3600, normally 300'))
 def wait_until(a, what, seconds=300.):
     test = until(a, what)
-    if not test: return f'It cannot watch for {what}. Use a thing it recognises, way free, way blocked, something moves or battery low'
+    if not test: return f'It cannot watch for {what}. Use a thing it recognises, gas, way free, way blocked, something moves or battery low'
     began = time.monotonic(); seconds = max(5., min(3600., seconds))
     while time.monotonic() - began < seconds:
         if r := test(): return f'{r}, after {time.monotonic() - began:.0f} seconds'
@@ -115,6 +137,7 @@ def until(a, what):
             return n[1] >= 2 and f'It sees a {thing}'
         return seen
     if w == 'battery low': return lambda: g.m and getattr(g.m, 'faults', 0) & 24 and 'The battery is low'
+    if w == 'gas': return lambda: g.air.ppm is not None and g.air.ppm > 100 and f'It smells gas, about {guide.nose.about(g.air.ppm)} ppm'
     if w in ('way free', 'way blocked'): want = w == 'way free'; return lambda: g.fresh('depth') and (g.map.room() > 1.) == want and (f'Ahead it is now {"free" if want else "blocked"}')
     if w == 'something moves':
         first = [None]
@@ -187,6 +210,7 @@ class Hands:
     def explore(s): "see everything reachable, takes minutes"; return s._do('explore')
     def look_around(s): "turn once"; s._do('around'); return s.things()
     def find(s, thing): "search a thing and walk up to it"; return s._do('find', str(thing) if thing in s._g.names else sight.known(str(thing)) or str(thing))
+    def find_leak(s): "follow the gas to where it comes from, then it is place('gas leak')"; return s._do('leak')
     def follow(s, seconds=60): "follow a person"; return s._do('follow', 'person', max(5., min(1800., _n(seconds))))
     def x(s): "metres forward of the start"; return s._g.pose[0]
     def y(s): "metres left of the start"; return s._g.pose[1]
@@ -204,6 +228,8 @@ class Hands:
     def way(s, x, y): "metres to walk to a place, or None if there is no way"; p = s._g.map.path(s._g.pose, _n(x), _n(y)); return p and sum(math.dist(a, b) for a, b in zip(p, p[1:]))
     def unexplored(s): "places at the edge of the unknown, nearest first: .x .y"; return [dict(x=x, y=y) for _, x, y, _ in s._g.map.edges(s._g.pose)]
     def battery(s): "volts, full is 8.4"; return float(getattr(s._g.m, 'battery_voltage', math.nan))
+    def gas(s): "ppm of methane, estimated; waits for a steady reading, up to 15 s. Fails without a sensor"; return s._do('sniff') and s._g.air.ppm
+    def gas_now(s): "the same at once, without waiting, or None"; return s._g.air.ppm
     def tilt(s): "degrees: .nose_up .right_down"; m = s._g.m; return dict(nose_up=-math.degrees(m.pitch), right_down=math.degrees(m.roll))
     def clock(s): "seconds since the program began"; return time.monotonic() - s._began
     def time_now(s): "text like 14:05"; return time.strftime('%H:%M')
@@ -222,6 +248,9 @@ class Hands:
     def photo(s): "saves one, returns where"; return s._a.camera.photo() if s._a.camera else _no('No camera here')
     def video(s, what): "'start' or 'stop'"; return TOOLS['video'][0](s._a, what)
     def body(s, height=None, nose_up=None, lean_right=None, gait=None, speed=None): "as the tool body"; r = TOOLS['body'][0](s._a, height, nose_up, lean_right, gait, speed); return r == 'Done' or _no(r)
+    def light(s, mode, brightness=None): "'auto', 'on' or 'off'; brightness 1 to 100"; r = TOOLS['light'][0](s._a, mode, brightness); return r == 'Done' or _no(r)
+    def note(s, title, details='', grade='info', photo=True): "a finding for the inspection report, here; grade urgent, watch or info"; r = TOOLS['note'][0](s._a, script._text(title), script._text(details), grade, photo=photo); return r.startswith('Number') or _no(r)
+    def report(s, title, summary): "make the inspection report, returns where it is"; return s._a.report(str(title)[:120], str(summary)[:2000]) if s._a.report else _no('No reports here')
     def save_place(s, name, x=None, y=None): "name a place on the map"; TOOLS['save_place'][0](s._a, str(name), x, y); return True
     def place(s, name): "a named place: .x .y, or None"; p = s._g.names.get(name); return p and dict(x=p[0], y=p[1])
     def keep(s, name, value): "a number, text or list for later programs and days"; m = s._a.memory(); m['kept'][str(name)[:40]] = json.loads(json.dumps(value)) if len(json.dumps(value)) < 4000 else _no('Too much to keep'); m['kept'] = dict(list(m['kept'].items())[-60:]); s._a.save(m); return True
@@ -240,6 +269,7 @@ class Ghost(Hands):
         elif task == 'move': s._at[2] = places.wrap(s._at[2] + math.radians(a[1])); s._at[0] += a[0] * math.cos(s._at[2]); s._at[1] += a[0] * math.sin(s._at[2])
         elif task == 'face': s._at[2] = math.radians(a[0])
         elif task == 'home': s._at[:] = 0., 0., 0.
+        elif task == 'leak': s.save_place('gas leak')
         elif task == 'find': s._more.append(dict(name=a[0], x=s._at[0] + .4, y=s._at[1]))
         return 'Done'
     def x(s): return s._at[0]
@@ -254,6 +284,11 @@ class Ghost(Hands):
     def describe(s, question): return 'yes'
     def emote(s, name): return name in EMOTES.replace(' or', ',').replace(',', '').split() or _no(f'There is no emote {name}. There are {EMOTES}')
     def photo(s): return 'photo.jpg'
+    def gas(s): return s._g.air.ppm or 0.
+    def gas_now(s): return s._g.air.ppm or 0.
+    def light(s, mode, brightness=None): return mode in ('auto', 'on', 'off') or _no('light takes auto, on or off')
+    def note(s, title, details='', grade='info', photo=True): return grade in ('urgent', 'watch', 'info') or _no('grade must be urgent, watch or info')
+    def report(s, title, summary): return 'report.html'
     def video(s, what): return what in ('start', 'stop') or _no("video takes 'start' or 'stop'")
     def body(s, height=None, nose_up=None, lean_right=None, gait=None, speed=None): return True
     def save_place(s, name, x=None, y=None): s._names = {**getattr(s, '_names', {}), name: dict(x=s._at[0] if x is None else x, y=s._at[1] if y is None else y)}; return True

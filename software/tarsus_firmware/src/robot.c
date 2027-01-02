@@ -40,6 +40,7 @@ static void motion_thread(void *a, void *b, void *c)
         struct tc_inputs in = {
             .dt = (now - last) * 1e-3f, .imu_ok = t->imu_ok, .battery_ok = isfinite(t->battery), .battery = t->battery,
             .servo_ok = servo_ok, .vision_ok = t->vision_ok, .obstacle_seen = t->obstacle_seen, .obstacle = t->obstacle,
+            .gas_alarm = app.gas_state == TC_GAS_ALARM && now - app.gas_ms < 3000,
         };
         tc_attitude_tilt(&att, &in.rx, &in.ry);
         r->cfg.level.enabled = app.config.robot.level.enabled && app.cal.imu_done;
@@ -53,7 +54,7 @@ static void motion_thread(void *a, void *b, void *c)
             app.test_joint = -1;
             for (int i = 0; i < TC_JOINTS; i++) if (r->legs_on >> (i / 3) & 1) us[i] = pulse(i, r->q[i]);
         }
-        const bool buzz = r->buzzer && now % 1000 < 100, led = r->mode == TC_FAULT ? now % 200 < 100 : r->mode != TC_DISARMED || now % 2000 < 50;
+        const bool buzz = tc_robot_beep(r, (uint32_t)now), led = r->mode == TC_FAULT ? now % 200 < 100 : r->mode != TC_DISARMED || now % 2000 < 50;
         k_mutex_unlock(&app.lock);
 
         servo_ok = board_servos(on, us);
@@ -154,6 +155,10 @@ void robot_link_message(const struct tc_link_message *m)
         app.obstacle_ms = k_uptime_get();
         app.telemetry.obstacle_seen = m->u.obstacle.seen;
         app.telemetry.obstacle = m->u.obstacle.mm * 1e-3f;
+    } else if (m->type == TC_LINK_GAS) {
+        app.gas_ms = k_uptime_get();
+        app.gas_state = m->u.gas.state;
+        app.gas_ppm = m->u.gas.ppm;
     }
     k_mutex_unlock(&app.lock);
 }

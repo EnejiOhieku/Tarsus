@@ -35,6 +35,24 @@ def test_floor_stays_floor_when_leaning(roll, pitch):
 
 def test_left_is_left(): near, _ = Map.rays(places.points(100, 100, look((0, 0, 0), [((.8, .2), (.8, .6))]), 9, 0, 0, H)); assert np.isfinite(near[60:]).any() and np.isnan(near[:50]).all()
 
+def test_notices_that_its_feet_slip():
+    """the legs walk for 5 s at 12 cm/s against something too low to see, and the robot stays where it is"""
+    m = room(); at = (.2, .3, .4); seen(m, at)
+    for k in range(25): d = .024 * (k + 1); seen(m, at, track=(at[0] + d * math.cos(at[2]), at[1] + d * math.sin(at[2]), at[2]), times=1)
+    x, y, a = m.pose((at[0] + d * math.cos(at[2]), at[1] + d * math.sin(at[2]), at[2])); print(x, y, a); assert math.hypot(x - at[0], y - at[1]) < .12 and abs(a - at[2]) < .03
+
+
+def test_the_border_of_the_view_does_not_hold_it_back():
+    """with its lean known only to 2 degrees, the floor at the far end of the view seems to rise, always equally far ahead, as if the robot stood still"""
+    m = Map(); see = lambda at: m.see(places.points(100, 100, look(at, [], pitch=.03), 9, 0, 0, H), at); [see((0, 0, 0)) for _ in range(12)]
+    for k in range(100): at = (.012 * k, 0, 0); see(at); assert math.dist(m.pose(at)[:2], at[:2]) < .03, k
+
+
+def test_something_coming_in_from_the_side_does_not_move_it():
+    m = Map(); walls = [((.5, 1.2), (1.5, 1.2))]; seen(m, (0, 0, 0), walls=walls, times=12)
+    for k in range(120): at = (0, 0, .025 * k); seen(m, at, walls=walls, times=1); x, y, a = m.pose(at); assert math.hypot(x, y) < .03 and abs(a - at[2]) < .03, k
+
+
 def test_a_hole_is_a_wall():
     m = Map(); seen(m, (0, 0, 0), walls=[], hole=.38, times=5); i, j = m.cell(.38, 0); assert m.wall[i - 1:i + 2, j].any() and not m.wall[i + 3:, j].any()
     m = Map(); seen(m, (0, 0, 0), walls=[], hole=.8, times=5); assert m.unseen([(.6, 0), (.75, 0), (.95, 0)], (.65, 0, 0)) == (.95, 0) and m.unseen([(.5, 0)], (.2, 0, 0)) is None
@@ -60,6 +78,17 @@ def test_track_and_drift():
     go(15, 0)
     for _ in range(4): go(5, .1); go(math.pi, 0., .5)
     assert math.hypot(t.x, t.y) < .02 and abs(t.yaw) < .03; x = t.x; t.v = (.1, 0, 0); t.gyro(now + 9, 0); assert t.x == x
+
+def test_counts_turns_the_robot_does_not_report():
+    """its feet move before it reports a speed and after, and it can slide while it stands"""
+    t = Track(); h = now = 0.
+    def go(sec, told, real):
+        nonlocal now, h; t.v = (0., 0., told)
+        for _ in range(round(sec * 50)): now += .02; h += real * .02; t.gyro(now, real, places.wrap(h))
+    go(3, 0., 0.)
+    for _ in range(10): go(.1, 0., .8); go(1, .8, .8); go(.1, 0., .8); go(.3, 0., .02); go(2, 0., 0.)
+    assert abs(places.wrap(t.yaw - h)) < .02 and abs(t.bias) < .001
+
 
 def test_steer(): f, l, t = places.steer([(0, 0), (.1, 0), (.5, 0)], (0, 0, 0)); assert f == pytest.approx(.1) and t == 0; f, _, t = places.steer([(0, 0), (0, .3)], (0, 0, 0)); assert f == 0 and t > .5
 

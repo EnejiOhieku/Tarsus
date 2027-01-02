@@ -10,7 +10,7 @@ pthread_mutex_t vision_lock = PTHREAD_MUTEX_INITIALIZER;
 void (*vision_on_change)(int what);
 static struct tc_vision_config backup;
 static struct tc_param_table table;
-static int video = -1, depth = -1;
+static int video = -1, depth = -1, gas = -1, light = -1;
 
 void vision_node_init(void) { tc_vision_config_init(&table, &vision_config, &backup); }
 struct tc_param_table *vision_params(void) { return &table; }
@@ -33,9 +33,11 @@ static size_t on_param(const uint8_t *req, size_t len, uint8_t *resp, size_t cap
 static bool declare(void)
 {
     char name[48], type[64];
-    video = ros_advertise("camera/image/compressed", VISION_TYPE(msg, CompressedImage));
-    depth = ros_advertise("depth/image_raw", VISION_TYPE(msg, Image));
-    bool ok = video >= 0 && depth >= 0;
+    video = ros_advertise("camera/image/compressed", "sensor_msgs::msg::dds_::CompressedImage_");
+    depth = ros_advertise("depth/image_raw", "sensor_msgs::msg::dds_::Image_");
+    gas = ros_advertise("gas", "tarsus_msgs::msg::dds_::Gas_");
+    light = ros_advertise("camera/light", "std_msgs::msg::dds_::Float32_");
+    bool ok = video >= 0 && depth >= 0 && gas >= 0 && light >= 0;
     for (int i = 0; ok && i < TC_PARAM_SERVICES; i++) {
         snprintf(name, sizeof name, "tarsus_vision/%s", tc_param_service_names[i]);
         snprintf(type, sizeof type, "rcl_interfaces::srv::dds_::%s_", tc_param_service_types[i]);
@@ -83,4 +85,16 @@ bool vision_send_depth(const uint8_t *pixels, uint32_t rows, uint32_t cols)
     uint8_t head[96];
     size_t n = tc_msg_depth_image_head(head, sizeof head, stamp(), "depth_optical_frame", rows, cols);
     return ros_publish(depth, head, n, pixels, rows * cols);
+}
+
+bool vision_send_gas(const struct tc_gas *g, float alarm)
+{
+    uint8_t m[96];
+    return ros_publish(gas, m, tc_msg_gas(m, sizeof m, stamp(), g, alarm), NULL, 0);
+}
+
+bool vision_send_light(float level)
+{
+    uint8_t m[16];
+    return ros_publish(light, m, tc_msg_float(m, sizeof m, level), NULL, 0);
 }

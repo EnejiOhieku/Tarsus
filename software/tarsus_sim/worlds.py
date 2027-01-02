@@ -14,6 +14,7 @@ import math
 import mujoco, numpy as np
 import looks
 
+LIGHT = {'pipe': .12}            # share of the light left in places that are dark
 NAMES = ('pipeline', 'pipe', 'construction', 'parlour', 'warehouse', 'garden')
 G, TEX, MARK, BUILTIN = mujoco.mjtGeom, mujoco.mjtTexture, mujoco.mjtMark, mujoco.mjtBuiltin
 YELLOW, RED, GREY, STEEL, WOOD, WHITE, DARK, ORANGE = (.93, .73, .12), (.75, .16, .13), (.50, .52, .54), (.66, .69, .72), (.58, .40, .24), (.92, .91, .88), (.16, .17, .19), (.95, .42, .10)
@@ -95,6 +96,8 @@ class Place:
         k = np.clip((np.hypot(GX, GY) - .26) / .14, 0, 1); h = (h - h[len(AXIS) // 2, len(AXIS) // 2]) * k; f = s.floor(material); s.h = h
         s.spec.add_hfield(name='place', nrow=len(AXIS), ncol=len(AXIS), userdata=np.clip(h + .5, 0, 1).ravel(), size=[HALF, HALF, 1., .1]); f.type, f.hfieldname, f.pos = G.mjGEOM_HFIELD, 'place', [0, 0, -.5]; k0 = np.clip(h + .5, 0, 1); low, high = k0.min(), k0.max()
         if high - low < 1: s.spec.hfield('place').size = [HALF, HALF, max(1e-3, high - low), .1]; f.pos = [0, 0, low - .5]           # MuJoCo stretches the data to 0..1
+        edge = float(np.median(np.concatenate([h[0], h[-1], h[:, 0], h[:, -1]]))); far = 4.; name = f.material
+        for x, y, a, b in ((0, 1, HALF + far, far / 2), (0, -1, HALF + far, far / 2), (1, 0, far / 2, HALF), (-1, 0, far / 2, HALF)): s.box([x * (HALF + far / 2), y * (HALF + far / 2), edge - .5], [a, b, .5], (1, 1, 1), material=name)          # the ground goes on. At its end the robot would fall out of the world
     def at(s, x, y): return float(s.h[round((y + HALF) / CELL), round((x + HALF) / CELL)])
     def noise(s, size):
         n = math.ceil(2 * HALF / size) + 3; g = s.rng.uniform(-1, 1, (n, n)); u, v = (GX + HALF) / size, (GY + HALF) / size; i, j = u.astype(int), v.astype(int); a, b = u - i, v - j; a, b = a * a * (3 - 2 * a), b * b * (3 - 2 * b)
@@ -401,9 +404,19 @@ def stroll(t, radius=1.7, speed=.06):
     a = max(0., t - 8) * speed / radius; return -radius * math.sin(a), radius * math.cos(a), a
 
 
+WATCH = .35                      # dark places are at least this bright in the window, so that a person can see what happens
+
+
+def darken(spec, k):
+    """k: the share of the light that is left. The robot's camera dims the headlight further, see Eyes in core.py"""
+    v, h = spec.visual.headlight, max(k, WATCH); v.ambient, v.diffuse, v.specular = [c * h for c in v.ambient], [c * h for c in v.diffuse], [c * h for c in v.specular]; t = spec.texture('sky'); t.rgb1, t.rgb2 = [c * k for c in t.rgb1], [c * k for c in t.rgb2]
+    for l in spec.lights:
+        if l.name != 'camera_light': l.diffuse, l.specular, l.ambient = [c * k for c in l.diffuse], [c * k for c in l.specular], [c * k for c in l.ambient]
+
+
 def add(spec, name, seed=0):
     p = Place(spec, seed); {'pipeline': pipeline, 'pipe': pipe, 'construction': construction, 'parlour': parlour, 'warehouse': warehouse, 'garden': garden}[name](p)
     if name != 'pipe':
-        light = spec.lights[0] if len(spec.lights) else spec.worldbody.add_light(); light.type, light.pos, light.dir, light.diffuse = mujoco.mjtLightType.mjLIGHT_DIRECTIONAL, [1, -1, 4], [-.35, .45, -.82], [.62, .60, .56]
+        light = next((l for l in spec.lights if l.name != 'camera_light'), None) or spec.worldbody.add_light(); light.type, light.pos, light.dir, light.diffuse = mujoco.mjtLightType.mjLIGHT_DIRECTIONAL, [1, -1, 4], [-.35, .45, -.82], [.62, .60, .56]
         spec.worldbody.add_light(type=mujoco.mjtLightType.mjLIGHT_DIRECTIONAL, pos=[-1, 2, 4], dir=[.4, -.3, -.87], diffuse=[.22, .23, .26], castshadow=False)
     spec.visual.quality.shadowsize = 4096; spec.visual.map.shadowclip = 1.6; spec.stat.extent = 2.2; spec.stat.center = [0, .6, .2]; spec.visual.map.znear = .008; spec.visual.map.zfar = 12

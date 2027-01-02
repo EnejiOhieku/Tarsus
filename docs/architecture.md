@@ -1,6 +1,6 @@
 # Architecture
 
-Tarsus has two microcontrollers on one board. The **main MCU** moves the robot. The **vision MCU** handles the camera and depth sensor. A laptop running ROS 2 and a phone app are optional clients.
+Tarsus has two microcontrollers on one board. The **main MCU** moves the robot. The **vision MCU** handles the camera and its light, the depth sensor and the gas sensor. A laptop running ROS 2 and a phone app are optional clients.
 
 ```mermaid
 flowchart LR
@@ -14,6 +14,8 @@ flowchart LR
         VIS <-->|"UART + sync line"| MAIN
         CAM["Camera"] --> VIS
         TOF["Depth sensor"] -->|UART| VIS
+        GAS["Gas sensor"] -->|ADC| VIS
+        VIS -->|PWM| LIGHT["Camera light"]
     end
     RT["Zenoh routers<br/>in the app, on the laptop, or both linked"]
     MAIN <-.->|"Wi-Fi"| RT
@@ -30,10 +32,10 @@ Solid lines are wired on the board. Dotted lines are Wi-Fi.
 |:---|:---|
 | Kinematics, three gaits, balance, safety | [`tarsus_core`](../software/tarsus_core/README.md), tested in simulation |
 | Robot model for ROS 2 and MuJoCo | Working, generated from the CAD |
-| Servo output, IMU, foot sensors, camera, depth sensor, link between MCUs | Drivers written and built, **never run on hardware** |
+| Servo output, IMU, foot sensors, camera and light, depth sensor, gas sensor, link between MCUs | Drivers written and built, **never run on hardware** |
 | ROS 2 link | Both firmwares tested against ROS 2 as Linux programs |
-| App | Drives the simulated robot from a computer. Opens on a phone, but has not driven a robot from one |
-| Simulated robot | Runs `tarsus_core` in MuJoCo, looks like the robot on the network |
+| App | Drives the simulated robot from a computer, lets it go by itself, follow gas and inspect. From a phone it has steered the simulated robot, with a connection that broke; the repair has not been tried on a phone yet |
+| Simulated robot | Runs `tarsus_core` in MuJoCo, looks like the robot on the network. Gas, light and sounds are assumed |
 
 ## Software design
 

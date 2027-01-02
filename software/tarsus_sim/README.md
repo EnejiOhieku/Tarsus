@@ -27,9 +27,11 @@ pip install -r requirements.txt                        # and gcc. Needs MuJoCo 4
 ros2 launch tarsus_bringup tarsus.launch.py            # a router and RViz; or start Lair, which is a router too
 python3 robot.py                # with four boxes to walk up to. --world room (walls to map), --world flat, --slope 5
 python3 robot.py --world parlour --view    # a place to play in, see below
-python3 robot.py --world steps  # rough ground: hills, rough, stones, steps, slope, ditches or rubble. --level 0.5 is easier, --seed 2 another piece
+python3 robot.py --world steps  # rough ground: hills, rough, stones, steps, slope, ditches, rubble, pipes (across the way) or tube (inside one). --level 0.5 is easier, --seed 2 another piece
 python3 robot.py --view         # with a window. --truth prints where it really is
 python3 robot.py --volts 6.9    # as if the battery were nearly empty
+python3 robot.py --world warehouse --dark  # at night, to see the camera light
+python3 robot.py --leak 0.5 1.5 # gas comes out 0.5 m to the right and 1.5 m ahead. pipeline and pipe have a leak of their own
 python3 robot.py --world flat --person    # a figure walks around slowly, to be followed
 python3 film.py                # a video: finds the ball, with camera and map beside it. --ball -0.95 2.35 hides it
 ```
@@ -37,8 +39,8 @@ python3 film.py                # a video: finds the ball, with camera and map be
 | `--world` | What is there |
 |:---|:---|
 | `parlour` | A green sofa to walk under, rug, coffee table, television, clock, toys, a cat, and a kitchen through the doorway |
-| `pipeline` | A gas station: big pipes, three numbered valves, a gauge that can be read, a leak, a tank, a pump, low pipes to climb, gravel, a fence with a gap |
-| `pipe` | Inside a gas pipe of 107 cm: weld seams, metre marks, rust, a crack, dirt, a puddle and a bend. The usual 18 mm steps slip here: use the network, or a step height of 30 mm |
+| `pipeline` | A gas station: big pipes, three numbered valves, a gauge that can be read, a leak (oil to see, gas to smell), a tank, a pump, low pipes to climb, gravel, a fence with a gap |
+| `pipe` | Inside a gas pipe of 107 cm: weld seams, metre marks, rust, a crack, dirt, a puddle, a bend, and gas from a side pipe. It is dark, so the robot lights its way. The usual 18 mm steps slip here: use the network, or a step height of 30 mm |
 | `construction` | Soil heaps, a trench with planks over it, bricks, steel bars, scaffolding, an excavator, a mixer, a site office, cones, signs |
 | `warehouse` | Racks A1 to B3 with numbered boxes, pallets, a ramp, a forklift, drums, a charging place |
 | `garden` | Uneven grass, stepping stones, a hose, logs, pots, a pond, a tree, a shed, vegetables with labels, a hedgehog |
@@ -67,7 +69,11 @@ Then drive it like the robot, see the [firmware README](../tarsus_firmware/READM
 | Video | Rendered from the camera's place, as JPEG |
 | Depth | Rendered from the A010's place, 70° × 60°, packed as the sensor does, read by the firmware's parser |
 | IMU, foot loads, battery | From the physics, with **assumed** noise, sensor curve and discharge |
+| Gas | A cloud that thins out with distance, drifts with the wind and comes in puffs, then an MQ-4 that notices it within seconds and forgets it slowly. All **assumed**, see `gas.py`. Walls do not stop it |
+| Camera light | A lamp in the picture, dimmed by the robot's own code. How the camera brightens a dark picture is **assumed** |
+| Sound | Buzzer, servos and steps on your speakers, made up. `--no-sound` turns them off. Uses `sounddevice` if it is installed, else `pw-cat`, `pacat` or `aplay` |
 
+- The gas sensor counts as warmed up at the start. `--cold` shows the warm-up, which takes a minute or more.
 - Not simulated: Wi-Fi delay and loss, lens distortion, servo calibration, saved settings. The A010 is taken as upright, with distance measured along its view direction.
 - Without a graphics card video drops to a few frames per second. `--no-video` helps.
 - In a script, use `core.py` directly. It needs no network and runs faster than real time.
@@ -77,6 +83,7 @@ Then drive it like the robot, see the [firmware README](../tarsus_firmware/READM
 | `pytest test_core_walk.py -n auto` | Every gait within 10 % of the commanded speed, level within 1° on a 5° slope, stops for boxes and when commands or vision stop, and every emote stays balanced |
 | `pytest test_ros_robot.py test_ros_tools.py` | Real ROS 2, the launch file and teleop drive it. Set `SIM_PYTHON` if MuJoCo is in another Python |
 | `pytest test_worlds.py -n auto` | Every place loads, nothing in it falls over by itself, the robot can walk there, and what the suggested tasks name can be seen |
+| `pytest test_senses.py -n auto` | Gas is strongest at the leak and raises the alarm there, the light comes on in the dark, and buzzer, servos and steps can be heard |
 | `pytest test_ros_walk.py` | The trained network walks over rough ground and steps through real ROS 2, from rendered depth |
 | `pytest test_ros_guide.py` | The guide node finds the ball in the parlour by camera and depth, and goes to a goal, through real ROS 2. Needs onnxruntime |
 
@@ -85,6 +92,7 @@ Then drive it like the robot, see the [firmware README](../tarsus_firmware/READM
 | File | What it is |
 |---|---|
 | `robot.py`, `core.py` | the simulated robot, with and without a network |
+| `gas.py`, `sounds.py` | the gas cloud and its sensor, and the sounds |
 | `worlds.py`, `looks.py` | the places, and their surfaces, signs and dials, all drawn by the program |
 | `tarsus.xml` | the model, **generated**, do not edit |
 | `build_model.py` | URDF to `tarsus.xml`: adds floor, servos, foot and IMU sensors, `stand` pose |
@@ -149,7 +157,7 @@ Commands are vx (right), vy (forward) in m/s and wz (counter-clockwise) in rad/s
 
 ## Assumptions to replace with measurements
 
-- Printed parts 100 % filled; battery 120 g, board 40 g, antennas 8 g each, camera 1 g, wiring and screws 18 g (all in `build_from_cad.py`). Total 853 g.
+- Printed parts 100 % filled; battery 120 g, board 40 g, antennas 8 g each, gas sensor 6 g, light 6 g, camera 1 g, wiring and screws 18 g (all in `build_from_cad.py`). Total 872 g.
 - Servo torque and speed from seller data, interpolated to the 5.54 V rail. Stall torque is a peak, not a continuous rating.
 - Servo stiffness (stall torque at 3 deg error), rotor inertia, foot friction 0.8 (in `build_model.py`).
 - Not modelled: gear backlash and friction, printed-part flex, voltage sag, servo heating, PWM delay.

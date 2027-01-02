@@ -34,6 +34,9 @@ static int cmd_status(const struct shell *sh, size_t argc, char **argv)
     const struct tc_robot r = app.robot;
     const struct tc_telemetry t = app.telemetry;
     const uint32_t late = app.late_ticks;
+    const bool gas_ms = app.gas_ms != 0;
+    const uint8_t gas_state = app.gas_state;
+    const uint16_t gas_ppm = app.gas_ppm;
     k_mutex_unlock(&app.lock);
     float rx, ry;
     const struct tc_attitude a = {.q = {t.quat[0], t.quat[1], t.quat[2], t.quat[3]}, .started = t.imu_ok};
@@ -42,6 +45,8 @@ static int cmd_status(const struct shell *sh, size_t argc, char **argv)
     shell_print(sh, "battery %.2f V, front up %.1f deg, right side down %.1f deg", (double)t.battery, (double)(rx / TC_DEG), (double)(ry / TC_DEG));
     shell_print(sh, "feet %.2f %.2f %.2f  %.2f %.2f %.2f", (double)t.foot[0], (double)t.foot[1], (double)t.foot[2], (double)t.foot[3], (double)t.foot[4], (double)t.foot[5]);
     shell_print(sh, "vision %s, obstacle %s %.2f m", t.vision_ok ? "ok" : "silent", t.obstacle_seen ? "at" : "none, last", (double)t.obstacle);
+    static const char *const gas[] = {"no sensor", "warming up", "clear", "ALARM"};
+    shell_print(sh, "gas %s, about %u ppm", gas_ms && gas_state < 4 ? gas[gas_state] : "unknown", gas_ppm);
     shell_print(sh, "late motion steps %u, servo bus errors %u, held poses %u", late, t.servo_errors, r.gait.ik_errors);
     shell_print(sh, "calibrated: servos %s, IMU %s", app.cal.servos_done ? "yes" : "NO", app.cal.imu_done ? "yes" : "NO");
     return 0;

@@ -10,11 +10,11 @@ Stop at any step that fails. No board has been through this list yet, so treat t
 - [ ] Polarity is right on the electrolytic capacitors, LEDs and `D_TVS1`.
 - [ ] XT30: pin 1 is GND, pin 2 is battery positive. Compare with the marks on the connector.
 - [ ] No solder bridges on the USB-C or camera connectors.
-- [ ] None of these is shorted to GND: `VBAT`, `VBAT_SW`, `V_SERVO`, `+3V3`, `+3V3_VIS`, `+5V_TOF`, `CAM_AVDD`, `CAM_DVDD`, `VBUS`.
+- [ ] None of these is shorted to GND: `VBAT`, `VBAT_SW`, `V_SERVO`, `+3V3`, `+3V3_VIS`, `+5V_TOF`, `+5V_GAS`, `CAM_AVDD`, `CAM_DVDD`, `VBUS`.
 
 ## 1. Power
 
-- [ ] Set 7.4 V with a 100 mA limit on `J_BAT1`, switch open. Current is close to zero.
+- [ ] Set 7.4 V with a 100 mA limit on `J_BAT1`, switch open. Current is close to zero and `VBAT_SW` is 0 V. If not, `Q_SW1` is placed or soldered wrongly: stop.
 - [ ] Close `J_SW_EXT1`. If the supply hits its limit only briefly at start-up, raise the limit slightly and retry.
 - [ ] Measure the rails:
 
@@ -23,6 +23,7 @@ Stop at any step that fails. No board has been through this list yet, so treat t
 | `V_SERVO` | 5.54 V ± 0.1 |
 | `+3V3`, `+3V3_VIS` | 3.3 V |
 | `+5V_TOF` | about 5 V |
+| `+5V_GAS` | 5.0 V |
 | `CAM_AVDD` | 2.8 V |
 | `CAM_DVDD` | 1.2 V |
 
@@ -53,16 +54,19 @@ Stop at any step that fails. No board has been through this list yet, so treat t
 - [ ] Drive `SERVO_OE` (GPIO14) low. Sweep driver 0x40, channel 8 from 1.0 to 2.0 ms at 50 Hz.
 - [ ] Test all 18 headers one at a time against the [channel table](hardware.md#servo-channels).
 - [ ] Load several servos. Watch `V_SERVO` on an oscilloscope and check converter temperature. Its stability is only calculated, so also do a load-step test.
+- [ ] Raise the load in steps towards 12 A, and stay above 10 A from the battery for a minute at most. At each step measure the voltage across `Q_SW1` and feel for heat at `Q_SW1`, `F1`, the inductor and the battery plug.
 
 ## 6. Vision
 
 - [ ] Check which way the camera cable's contacts face, then capture a frame.
 - [ ] Check the depth sensor's plug size and wire order **before** connecting it, then read a frame.
 - [ ] Send data both ways between the MCUs and pulse `VISION_SYNC`.
+- [ ] Camera light: connect the LED to `J_LIGHT1`, drive GPIO42 high and measure the LED current. Expect about 0.18 A. It is off while the vision MCU is in reset.
 
 ## 7. Sensors
 
 - [ ] Each foot sensor reads near full scale with no load and drops when pressed.
 - [ ] `VBAT_SENSE` reads about 2.08 V with 8.4 V on the battery input.
+- [ ] Gas sensor: with nothing on `J_GAS1`, GPIO8 reads about 0 V. Connect the MQ-4, check that `+5V_GAS` stays at 5 V, and wait until the reading settles. Note that value as clean air. Then hold a **damp alcohol wipe** near the sensor: the reading rises. Do not test with open gas.
 
 Record the measurements, then replace the calculated values in these docs.

@@ -14,6 +14,8 @@ Both firmwares and the simulator compile these same files.
 | `tc_cdr`, `tc_msgs` | ROS 2 messages, and the only conversion between the CAD and ROS frames |
 | `tc_link` | UART messages between the two MCUs |
 | `tc_a010` | Depth sensor packets and the obstacle distance |
+| `tc_gas` | MQ-4 voltage to ppm, warm-up, clean-air value and alarm |
+| `tc_light` | How bright the camera light is, from the camera's own exposure |
 | `tc_ros_types.h` | ROS type hashes, **generated** by `tools/gen_ros_types.py` |
 
 ## Test

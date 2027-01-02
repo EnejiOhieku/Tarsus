@@ -14,6 +14,7 @@ FOVY = math.radians(92.2)                   # of the 4:3 picture
 NAMES = ('person,bicycle,car,motorcycle,airplane,bus,train,truck,boat,traffic light,fire hydrant,stop sign,parking meter,bench,bird,cat,dog,horse,sheep,cow,elephant,bear,zebra,giraffe,backpack,umbrella,handbag,tie,suitcase,'
          'frisbee,skis,snowboard,ball,kite,baseball bat,baseball glove,skateboard,surfboard,tennis racket,bottle,wine glass,cup,fork,knife,spoon,bowl,banana,apple,sandwich,orange,broccoli,carrot,hot dog,pizza,donut,cake,'
          'chair,sofa,potted plant,bed,table,toilet,tv,laptop,mouse,remote,keyboard,phone,microwave,oven,toaster,sink,fridge,book,clock,vase,scissors,teddy bear,hair dryer,toothbrush').split(',')
+NEVER = set('airplane,bus,train,boat,elephant,bear,zebra,giraffe,kite,skis,snowboard,surfboard,umbrella'.split(','))      # a robot of this size hardly ever stands before these, but the network takes pipes, fences and the wheels of valves for them
 SAME = {'couch': 'sofa', 'plant': 'potted plant', 'dining table': 'table', 'desk': 'table', 'television': 'tv', 'football': 'ball', 'sports ball': 'ball', 'human': 'person', 'man': 'person', 'woman': 'person', 'child': 'person', 'people': 'person',
         'cell phone': 'phone', 'mobile': 'phone', 'mug': 'cup', 'glass': 'wine glass', 'refrigerator': 'fridge', 'bag': 'handbag', 'bike': 'bicycle', 'motorbike': 'motorcycle', 'teddy': 'teddy bear', 'armchair': 'chair', 'screen': 'tv'}
 
@@ -23,7 +24,7 @@ def known(word):
     w = ' '.join(word.lower().replace('_', ' ').split())
     for a in ('the ', 'a ', 'an ', 'my '): w = w.removeprefix(a)
     for v in (w, w.removesuffix('s'), w.removesuffix('es')):
-        if v in NAMES: return v
+        if v in NAMES: return None if v in NEVER else v
         if v in SAME: return SAME[v]
 
 
@@ -40,7 +41,7 @@ class Detector:
         """[(name, how sure, (left, top, right, bottom) as shares of the picture)], surest first"""
         im = pixels(jpeg); h, w = im.shape[:2]; k = min(SIZE / w, SIZE / h); im = smaller(im, round(h * k), round(w * k))
         a = np.full((SIZE, SIZE, 3), 114, np.float32); a[:im.shape[0], :im.shape[1]] = im[:, :, ::-1]; p = s.run(np.ascontiguousarray(a.transpose(2, 0, 1)[None]))
-        sure = p[:, 4:5] * p[:, 5:]; what, sure = sure.argmax(1), sure.max(1); ok = np.nonzero(sure > least)[0]; ok = ok[np.argsort(-sure[ok])]; mid = (p[ok, :2] + s.grid[ok]) * s.stride[ok]; half = np.exp(np.minimum(p[ok, 2:4], 10)) * s.stride[ok] / 2
+        sure = p[:, 4:5] * p[:, 5:]; sure[:, [NAMES.index(n) for n in NEVER]] = 0.; what, sure = sure.argmax(1), sure.max(1); ok = np.nonzero(sure > least)[0]; ok = ok[np.argsort(-sure[ok])]; mid = (p[ok, :2] + s.grid[ok]) * s.stride[ok]; half = np.exp(np.minimum(p[ok, 2:4], 10)) * s.stride[ok] / 2
         box = np.concatenate([mid - half, mid + half], 1) / k; out = []
         for i, b in zip(ok, box):
             if not any(what[i] == j and _overlap(b, c) > .45 for j, _, c in out): out.append((what[i], float(sure[i]), b))

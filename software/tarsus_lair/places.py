@@ -14,7 +14,10 @@ FOV = math.radians(70), math.radians(60)
 RAYS, HALF = 90, math.radians(35)
 LOW, HIGH = .04, .18                # m above the floor: lower is stepped over, higher is walked under
 DROP = -.05                         # m: floor this much lower is a hole or stairs
+EASY = .22                          # m beside the lowest line of a pipe: so far up its side it may walk
 FAR = 2.0                           # m, what is seen farther away is not used
+INNER = .85 * FAR, math.radians(30) # m and to each side: only what is seen inside this tells where the robot is. At the border of its view things come in and floor seems to rise, and that border goes along with it
+REST = .03                          # rad/s: a robot that stands still turns less than this. The gyro's own error is smaller
 MOVED = .10                         # how much better a shifted position must fit before it is believed
 BODY, ROOM = .17, .32               # m from the middle: nothing may be closer; closer than this costs extra
 HIT, MISS, MOST = .9, -.35, 3.5     # how fast a cell turns into wall or floor, and how sure it can get
@@ -36,18 +39,28 @@ def points(rows, cols, raw, unit_mm, roll, pitch, height):
     p = np.stack([z, -x * z, -y * z], 1)[~own] + LENS; return p @ leaned(roll, pitch).T + [0, 0, height]
 
 
+def in_pipe(p):
+    """Inside a pipe the floor rises on both sides, and the robot can walk on that. Takes the curve out of the heights up to EASY from
+    the lowest line, so that only the steep part counts as a wall. Anywhere else it changes nothing"""
+    q = p[(p[:, 2] < .16) & (p[:, 0] < 1.2) & (abs(p[:, 1]) < .45)]; q = q[::max(1, len(q) // 600)]
+    if len(q) < 150: return p
+    x, y, z = q.T; A = np.stack([x * x, x * y, y * y, x, y, np.ones_like(x)], 1); c, *_ = np.linalg.lstsq(A, z, rcond=None); w, v = np.linalg.eigh([[c[0], c[1] / 2], [c[1] / 2, c[2]]]); k, across = w[1], v[:, 1]
+    if not .6 < k < 4 or abs(w[0]) > .3 * k or abs(across[1]) < .8 or np.quantile(abs(A @ c - z), .9) > .012: return p          # not round, or not lying along its way
+    low = -float(across @ c[3:5]) / (2 * k); side = (q[:, :2] @ across) - low
+    if np.subtract(*np.quantile(side, (.97, .03))) < .3: return p           # too narrow a strip to tell
+    out = p.copy(); out[:, 2] -= k * np.minimum(abs(p[:, :2] @ across - low), EASY) ** 2; return out
+
+
 class Track:
     """x, y, yaw from the speeds the robot reports and the gyro. Its drift is learned while the robot stands still"""
     def __init__(s): s.x = s.y = s.yaw = s.bias = s.still = 0.; s.v = (0., 0., 0.); s.last = s.told = None
     def gyro(s, t, z, heading=None):
-        """heading is the robot's own sum of its gyro. It is better than one made here from messages that come late or not at all"""
+        """heading is the robot's own sum of its gyro, whose error it has already taken out. It is better than one made here from messages that come late or not at all"""
         dt = t - s.last if s.last is not None else 0; s.last = t; turned = wrap(heading - s.told) if None not in (heading, s.told) else None; s.told = heading
         if not 0 < dt < .5: return              # lost messages: no guess
-        if s.v == (0, 0, 0):
-            s.still += dt
-            if s.still > 1 and abs(z) < .1: s.bias += (z - s.bias) * min(1, dt / 3)
-            return
-        s.still = 0.; w = (z if turned is None else turned / dt) - s.bias; m = s.yaw + w * dt / 2; vx, vy, _ = s.v
+        s.still = s.still + dt if s.v == (0, 0, 0) and abs(z - s.bias) < REST else 0.           # a turn begins before the robot reports a speed, and ends after
+        if s.still > 1: s.bias += (z - s.bias) * min(1, dt / 3); return
+        w = z - s.bias if turned is None else turned / dt; m = s.yaw + w * dt / 2; vx, vy, _ = s.v
         s.x += (vx * math.cos(m) - vy * math.sin(m)) * dt; s.y += (vx * math.sin(m) + vy * math.cos(m)) * dt; s.yaw = wrap(s.yaw + w * dt)
     @property
     def pose(s): return s.x, s.y, s.yaw
@@ -63,7 +76,7 @@ def spread(a, r):
 
 
 class Map:
-    def __init__(s): s.sure = np.zeros((SIDE, SIDE), np.float32); s.fix = (0., 0., 0.); s.sweeps = 0; s.ranges = np.full(RAYS, np.nan); s.clear = np.zeros(RAYS)          # sure[x, y]: above 0 is an obstacle, below 0 floor; fix takes Track's pose onto the map
+    def __init__(s): s.sure, s.marks = np.zeros((2, SIDE, SIDE), np.float32); s.fix = (0., 0., 0.); s.sweeps = 0; s.ranges = np.full(RAYS, np.nan); s.clear = np.zeros(RAYS)          # sure[x, y]: above 0 is an obstacle, below 0 floor; marks: everything that stands out, also what it walks under, to know the place again; fix takes Track's pose onto the map
     wall = property(lambda s: s.sure > .5)
     floor = property(lambda s: s.sure < -.3)
     @staticmethod
@@ -75,7 +88,7 @@ class Map:
     @staticmethod
     def rays(p):
         """nearest obstacle in each of RAYS directions, right to left, or NaN; and how far the floor is seen"""
-        r, a = np.hypot(p[:, 0], p[:, 1]), np.arctan2(p[:, 1], p[:, 0]); i = np.rint((a + HALF) / (2 * HALF) * (RAYS - 1)).astype(int); ok = (i >= 0) & (i < RAYS) & (r < FAR); r, i, z = r[ok], i[ok], p[ok, 2]
+        p = in_pipe(p); r, a = np.hypot(p[:, 0], p[:, 1]), np.arctan2(p[:, 1], p[:, 0]); i = np.rint((a + HALF) / (2 * HALF) * (RAYS - 1)).astype(int); ok = (i >= 0) & (i < RAYS) & (r < FAR); r, i, z = r[ok], i[ok], p[ok, 2]
         hit = (z > LOW) & (z < HIGH); near = np.full(RAYS, np.nan); far = np.zeros(RAYS)
         for k in np.unique(i[hit]):
             d = np.sort(r[hit & (i == k)]); d = d[d < d[0] * 1.08 + .02]
@@ -89,26 +102,34 @@ class Map:
 
     def see(s, p, track):
         """one depth picture, taken at Track's pose"""
-        near, clear = s.ranges, s.clear = s.rays(p); angle = np.linspace(-HALF, HALF, RAYS); at = s.pose(track); hit = np.isfinite(near)
-        if hit.sum() > 15 and s.sweeps > 10: at = s._match(near[hit], angle[hit], at, track)
+        near, clear = s.ranges, s.clear = s.rays(p); angle = np.linspace(-HALF, HALF, RAYS); at = s.pose(track); hit = np.isfinite(near); seen = s.outstanding(p)
+        inner = seen[(np.hypot(*seen.T) < INNER[0]) & (abs(np.arctan2(seen[:, 1], seen[:, 0])) < INNER[1])]
+        if len(inner) > 15 and s.sweeps > 10: at = s._match(inner[::max(1, len(inner) // 150)], at, track)
         s.sweeps += 1; change = np.zeros_like(s.sure); d = np.arange(.12, FAR, CELL * .8)[:, None]; a = at[2] + angle; i, j = (np.floor((c + d * f) / CELL).astype(int) + SIDE // 2 for c, f in ((at[0], np.cos(a)), (at[1], np.sin(a))))
         ok = (d < clear) & (i >= 0) & (i < SIDE) & (j >= 0) & (j < SIDE); change[i[ok], j[ok]] = MISS
         i, j = (np.floor((c + near[hit] * f) / CELL).astype(int) + SIDE // 2 for c, f in ((at[0], np.cos(a[hit])), (at[1], np.sin(a[hit])))); ok = (i >= 0) & (i < SIDE) & (j >= 0) & (j < SIDE); change[i[ok], j[ok]] = HIT
-        s.sure = np.clip(s.sure + change, -MOST, MOST); s.stand(at); return at
+        s.sure = np.clip(s.sure + change, -MOST, MOST); s.stand(at)
+        i, j = (np.floor(c / CELL).astype(int) + SIDE // 2 for c in ahead(at, *seen.T)); ok = (i >= 0) & (i < SIDE) & (j >= 0) & (j < SIDE); i, j = np.unique(np.stack([i[ok], j[ok]]), axis=1)
+        x, y = behind(at, *((g - SIDE // 2 + .5) * CELL for g in np.ogrid[:SIDE, :SIDE])); s.marks[(x > .15) & (abs(y) < .6 * x) & (x < .9 * FAR)] *= .96; s.marks[i, j] = np.minimum(s.marks[i, j] + HIT, MOST); return at
+
+    @staticmethod
+    def outstanding(p):
+        """where something rises from the floor, at any height, as N x 2 seen from the robot, every place once"""
+        q = p[(p[:, 2] > LOW) & (np.hypot(p[:, 0], p[:, 1]) < FAR), :2]; cells, first, n = np.unique(np.floor(q / (CELL / 2)).astype(int), axis=0, return_index=True, return_counts=True); return q[first[n > 1]]
 
     def stand(s, at):
         """where the robot is there is floor"""
         i, j = s.cell(*at[:2]); r = 3
         if r <= i < SIDE - r and r <= j < SIDE - r: q = s.sure[i - r:i + r + 1, j - r:j + r + 1]; q[q == 0] = -1
 
-    def _match(s, r, a, at, track):
-        """tries small shifts and turns, and keeps the one where the walls lie best on those of the map"""
-        w = np.clip(s.sure, 0, 2); w = (w + .6 * (np.roll(w, 1, 0) + np.roll(w, -1, 0) + np.roll(w, 1, 1) + np.roll(w, -1, 1))) / 3.4
-        t = np.arange(-4, 5) * .012; m = np.arange(-3, 4) * .02; T, X, Y = np.meshgrid(t, m, m, indexing='ij'); T, X, Y = T.ravel(), X.ravel(), Y.ravel(); b = at[2] + T[:, None] + a
+    def _match(s, seen, at, track):
+        """tries small shifts and turns, and keeps the one where what it sees lies best on what it knows. That also shows when the feet slip or the robot is held up"""
+        r, a = np.hypot(*seen.T), np.arctan2(seen[:, 1], seen[:, 0]); w = np.clip(s.marks, 0, 2); w = (w + .6 * (np.roll(w, 1, 0) + np.roll(w, -1, 0) + np.roll(w, 1, 1) + np.roll(w, -1, 1))) / 3.4
+        t = np.arange(-4, 5) * .012; m = np.arange(-4, 5) * .02; T, X, Y = np.meshgrid(t, m, m, indexing='ij'); T, X, Y = T.ravel(), X.ravel(), Y.ravel(); b = at[2] + T[:, None] + a
         x, y = ((c + D[:, None] + r * f(b)) / CELL + SIDE // 2 - .5 for c, D, f in ((at[0], X, np.cos), (at[1], Y, np.sin))); i, j = np.floor(x).astype(int), np.floor(y).astype(int); fx, fy = x - i, y - j; i, j = np.clip(i, 0, SIDE - 2), np.clip(j, 0, SIDE - 2)
         v = (w[i, j] * (1 - fx) * (1 - fy) + w[i + 1, j] * fx * (1 - fy) + w[i, j + 1] * (1 - fx) * fy + w[i + 1, j + 1] * fx * fy).mean(1); v = v - MOVED * (np.hypot(X, Y) / .06 + abs(T) / .05); best = int(v.argmax())
         if v[best] < .25: return at                 # nothing it knows
-        k = .4; new = at[0] + k * X[best], at[1] + k * Y[best], wrap(at[2] + k * T[best]); f = wrap(new[2] - track[2]); c, q = math.cos(f), math.sin(f); s.fix = new[0] - c * track[0] + q * track[1], new[1] - q * track[0] - c * track[1], f; return new
+        k = .5; new = at[0] + k * X[best], at[1] + k * Y[best], wrap(at[2] + k * T[best]); f = wrap(new[2] - track[2]); c, q = math.cos(f), math.sin(f); s.fix = new[0] - c * track[0] + q * track[1], new[1] - q * track[0] - c * track[1], f; return new
 
     def bump(s, at, d):
         """the robot itself refused to walk on: remember what is there"""
@@ -136,14 +157,19 @@ class Map:
                 if e < dist[k]: dist[k] = e; came[k] = n; heapq.heappush(heap, (e, k))
         return np.array(dist).reshape(SIDE, SIDE), came
 
+    def no_place(s, dist):
+        """where it should not end up: out of reach, or nearer to something than its body allows. It may walk out of such a place, never into one"""
+        return ~np.isfinite(dist) | spread(s.wall, round(BODY / CELL))
+
     def path(s, at, x, y, slack=.35):
         """points from the robot to x, y, or to the nearest place within slack that can be reached; None if there is no way"""
         g = s.cell(x, y)
         if not (0 < g[0] < SIDE - 1 and 0 < g[1] < SIDE - 1): return None
         dist, came = s.reach(at, g)
         if dist is None: return None
-        if not np.isfinite(dist[g]):
-            I, J = np.ogrid[:SIDE, :SIDE]; off = np.hypot(I - g[0], J - g[1]) * CELL; off[~np.isfinite(dist)] = np.inf; g = np.unravel_index(off.argmin(), off.shape)
+        no = s.no_place(dist)
+        if no[g]:
+            I, J = np.ogrid[:SIDE, :SIDE]; off = np.hypot(I - g[0], J - g[1]) * CELL; off[no] = np.inf; g = np.unravel_index(off.argmin(), off.shape)
             if off[g] > slack: return None
         return s.trail(came, g)
 

@@ -11,7 +11,7 @@ from core import C, SimRobot, ffi
 import mujoco, numpy as np
 import brain, terrain
 
-LEVELS = (.1, 1.2)
+LEVELS = (.1, 1.2); EASY = .7                   # difficulty: from, to, and where the hard half begins
 RAYS = 33                                       # each way: a third of the sensor's pixels is enough for the map
 EXTRA = 6 + 1 + 1 + 6
 _u = np.linspace(-1, 1, RAYS); RAY = np.stack([a.ravel() for a in np.meshgrid(_u * math.tan(math.radians(35)), _u * math.tan(math.radians(30)))] + [np.ones(RAYS ** 2)], 1)      # optical frame
@@ -33,7 +33,7 @@ class RoughRobot(SimRobot):
 
 class Env:
     def __init__(s, seed=0, coarse=True, randomise=True):
-        s.rng = np.random.default_rng(seed); s.r = RoughRobot(seed=seed, change=terrain.add_field); s.randomise = randomise; r = s.r; r.COARSE = coarse
+        s.rng = np.random.default_rng(seed); s.r = RoughRobot(seed=seed, change=terrain.add_field); s.randomise = randomise; s.odds = None; r = s.r; r.COARSE = coarse
         terrain.fill(r.m, np.zeros((terrain.NY, terrain.NX)))
         r.m.opt.timestep = .0025 if coarse else .001; mujoco.mj_forward(r.m, r.d)
         while r.step_n < 600: r.clear(); r.twenty()
@@ -47,11 +47,12 @@ class Env:
 
     def reset(s, kind=None, level=None, want=None, seconds=16.0, seed=None):
         r, g = s.r, s.rng if seed is None else np.random.default_rng(seed); s.g = g
-        s.kind = kind or g.choice(terrain.KINDS); s.level = g.uniform(*LEVELS) if level is None else level; s.h = terrain.make(s.kind, s.level, g); terrain.fill(r.m, s.h)
+        cell = None if kind or s.odds is None else int(g.choice(len(s.odds), p=s.odds))
+        s.kind = kind or (terrain.KINDS[cell // 2] if cell is not None else g.choice(terrain.KINDS)); s.level = level if level is not None else g.uniform(*LEVELS) if cell is None else g.uniform(*((LEVELS[0], EASY), (EASY, LEVELS[1]))[cell % 2]); s.h = terrain.make(s.kind, s.level, g); terrain.fill(r.m, s.h)
         for k, v in s.nominal.items(): getattr(r.m, k)[:] = v
         r.kp[:] = s.kp; s.late, s.noise, s.lost, s.blind = 0, .01, 0.0, False
         if s.randomise:
-            m = g.uniform(.9, 1.2); r.m.body_mass[s.base] *= m; r.m.body_inertia[s.base] *= m; r.m.geom_friction[:, 0] = g.uniform(.5, 1.1)
+            m = g.uniform(.9, 1.2); r.m.body_mass[s.base] *= m; r.m.body_inertia[s.base] *= m; r.m.geom_friction[:, 0] = g.uniform(.4, 1.1)
             r.kp *= g.uniform(.75, 1.1); r.m.actuator_forcerange[:] = s.nominal['actuator_forcerange'] * g.uniform(.8, 1.0)
             r.accel_bias, r.gyro_bias = g.normal(0, .05, 3), g.normal(0, .005, 3); s.late = int(g.integers(0, 4)); s.noise, s.lost = g.uniform(.005, .02), g.uniform(0, .3); s.blind = g.random() < .04
         mujoco.mj_setState(r.m, r.d, s.state, mujoco.mjtState.mjSTATE_INTEGRATION); r.step_n = s.step0

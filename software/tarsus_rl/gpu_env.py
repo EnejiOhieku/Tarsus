@@ -12,8 +12,8 @@ import cffi, tarsus_core, mujoco, mujoco_warp as mjw, warp as wp
 HERE = pathlib.Path(__file__).resolve().parent
 SIDE = 8                                        # the ground is SIDE x SIDE pieces of terrain.py
 CONTACTS, ROWS = 96, 160                        # room for each robot: pairs that may touch, and lines in the contact solver
-KINDS = (*terrain.KINDS, 'pipes')
-VALID = [(k, l) for k in terrain.KINDS for l in (.5, .8, 1.0, 1.1)]      # the first 28 pieces: only to judge the network
+KINDS = terrain.KINDS
+VALID = [(k, l) for k in terrain.KINDS for l in (.5, .8, 1.0, 1.1)]      # the first pieces: only to judge the network
 FIELDS = ('body_mass', 'body_inertia', 'geom_friction', 'actuator_gainprm', 'actuator_biasprm', 'actuator_forcerange')
 
 
@@ -103,7 +103,7 @@ class Many:
         e = one.Env(seed, coarse=True, randomise=False); e.reset('flat', 0., (0, 0, 0), seed=1); r = e.r; s.nx, s.ny = terrain.NX, terrain.NY; W, L = terrain.X[1] - terrain.X[0], terrain.Y[1] - terrain.Y[0]          # one ordinary robot, standing: every episode starts as it
         def ground(spec):
             f = spec.geom('floor'); w, l = SIDE * s.nx * terrain.CELL, SIDE * s.ny * terrain.CELL; spec.add_hfield(name='ground', nrow=SIDE * s.ny, ncol=SIDE * s.nx, userdata=np.zeros(SIDE * SIDE * s.nx * s.ny), size=[(w - terrain.CELL) / 2, (l - terrain.CELL) / 2, terrain.TOP, .1]); f.type, f.hfieldname, f.pos = mujoco.mjtGeom.mjGEOM_HFIELD, 'ground', [0, 0, -terrain.TOP / 2]
-        m = one.sys.modules['core'].world('flat', 0., ground); m.opt.timestep = .0025; s.low = torch.tensor([-(SIDE * s.nx - 1) * terrain.CELL / 2, -(SIDE * s.ny - 1) * terrain.CELL / 2], device=s.dev, dtype=torch.float32)       # the corner of the ground
+        m = one.sys.modules['core'].world('flat', 0., ground); m.opt.timestep, m.opt.noslip_iterations = .0025, 0; s.low = torch.tensor([-(SIDE * s.nx - 1) * terrain.CELL / 2, -(SIDE * s.ny - 1) * terrain.CELL / 2], device=s.dev, dtype=torch.float32)       # the corner of the ground
         s.kind, s.level = [None] * SIDE ** 2, torch.zeros(SIDE ** 2, device=s.dev); s.score = torch.full((SIDE ** 2,), .5, device=s.dev); H = np.full((SIDE * s.ny, SIDE * s.nx), .5, np.float32)
         for i in range(SIDE ** 2): H[s._where(i)] = s._piece(i)
         m.hfield_data[:] = H.ravel(); d = mujoco.MjData(m); d.qpos[:], d.qvel[:], d.ctrl[:] = r.d.qpos, r.d.qvel, r.d.ctrl; d.qpos[:2] += [float(s.low[0]) - terrain.X[0], float(s.low[1]) - terrain.Y[0]]; mujoco.mj_forward(m, d)

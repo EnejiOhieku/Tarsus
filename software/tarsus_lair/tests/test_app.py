@@ -157,6 +157,19 @@ def test_record_on_the_drive_page(w, tmp_path):
     finally: a.end_film(); a.camera_.folder = old
 
 
+def test_gas_light_and_report(w, tmp_path, monkeypatch):
+    """the reading, the alarm, the light's button, and a report with a photo"""
+    a, h = w.app, w.h; a.page = 'drive'; h.go(until=lambda: a.gas.endswith(' ppm') and a.lamp); assert not a.gas_alarm and a.lamp_mode == 'auto' and 'Simulated robot' in a.detail
+    button = lambda *icons: next(b for b in a.view.walk() if getattr(b, 'icon', '') in icons and 0 < b.to_window(*b.center)[0] < Window.width and b.width > 1)
+    h.tap(button('lightbulb-auto')); h.go(until=lambda: a.lamp_mode == 'on' and w.sim.light == 1); h.shot('10_light'); h.tap(button('lightbulb-on')); h.go(until=lambda: a.lamp_mode == 'off' and w.sim.light == 0); h.tap(button('lightbulb-off')); h.go(until=lambda: a.lamp_mode == 'auto')
+    x, y, _ = w.sim.position(); w.sim.air.leaks = [((x + .1, y + .3, .1), 1200., (0., 0.))]; h.go(until=lambda: a.gas_alarm, timeout=25); h.shot('10_gas'); assert 'Gas!' in a.detail
+    opened = []; import webbrowser; monkeypatch.setattr(webbrowser, 'open', opened.append); monkeypatch.setattr(a, 'reports', tmp_path); old, a.camera_.folder = a.camera_.folder, tmp_path / 'photos'
+    try:
+        h.tap(button('camera')); h.go(until=lambda: 'Photo saved' in a.message); a.page = 'guide'; h.go(.4); h.shot('10_map'); h.tap(h.find('Report')); h.go(.5); h.shot('10_report_menu'); next(m for m in Window.children if hasattr(m, 'dismiss')).dismiss(); h.go(.4); a.more('Make the report now'); h.go(until=lambda: opened)
+        f, = tmp_path.glob('*.html'); t = f.read_text(encoding='utf-8'); assert opened == [f.as_uri()] and '<b>simulated</b>' in t and 'Gas along the way' in t and t.count('data:image/jpeg') >= 1; n = len(a.guide.notes.items); assert n; a.more('Start a new map and report'); assert not a.guide.notes.items
+    finally: a.camera_.folder = old; w.sim.air.leaks = []; a.page = 'drive'
+
+
 def test_robot_disappears(w):
     a, h = w.app, w.h; w.net.stop.set(); h.go(until=lambda: not a.connected); h.go(.2); assert a.headline == 'No robot' and a.video is None and not a.action; h.shot('8_lost')
 

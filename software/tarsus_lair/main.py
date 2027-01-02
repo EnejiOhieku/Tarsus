@@ -30,14 +30,14 @@ from kivy.utils import platform
 from kivymd.app import MDApp
 from kivymd.uix.menu import MDDropdownMenu
 import android_parts as android
-import agent, footage, network, places, sight, splash, tilt, trouble
+import agent, footage, network, nose, places, report, sight, splash, tilt, trouble
 from guide import Guide
-from ideas import ANYWHERE, IDEAS
+from ideas import ANYWHERE, IDEAS, INSPECT
 from pilot import BOOL, DOUBLE, DOUBLES, EMOTES, FAULTS, GAITS, INT, LOST, NAN, ROS, STRING, Pilot
 from rosz import PORT, ZenohLink, own_router
 
 HERE = pathlib.Path(__file__).resolve().parent
-VERSION = '0.10.1'          # the same as in buildozer.spec
+VERSION = '0.11.0'          # the same as in buildozer.spec
 LabelBase.register('B612', str(HERE / 'fonts/B612-Regular.ttf'), fn_bold=str(HERE / 'fonts/B612-Bold.ttf'))
 HIPS = ((32, 53, 60), (55.5, 0, 0), (32, -53, -60), (-32, 53, 120), (-55.5, 0, 180), (-32, -53, -120))      # mm, degrees; rf rm rr lf lm lr
 BODY = (32, 66, 60, 0, 32, -66, -32, -66, -60, 0, -32, 66)
@@ -95,13 +95,15 @@ class Chart(Widget):
     def __init__(s, **k): super().__init__(**k); s.texture = None; s.view = (0., 0., 1.); s.names = {}
 
     def show(s, g):
-        with g.lock: sure, at, path, things, named = g.map.sure, g.pose, list(g.path), g.known(), dict(g.names)
+        with g.lock: sure, at, path, things, named, gas = g.map.sure, g.pose, list(g.path), g.known(), dict(g.names), [p for p in g.air.spots.values() if p[2] > nose.FAINT]
         known = np.argwhere(sure != 0); lo, hi = (known.min(0) - 2, known.max(0) + 3) if len(known) else ((100, 100), (140, 140)); lo, hi = np.maximum(lo, 0), np.minimum(hi, places.SIDE); part = sure[lo[0]:hi[0], lo[1]:hi[1]][:, ::-1]; n, m = part.shape
         px = np.empty((n, m, 3), np.uint8); px[:] = [round(255 * c * .55) for c in SHELL]; px[part < 0] = [round(255 * c * 1.35) for c in SHELL]; px[part > .5] = [round(255 * c) for c in STEEL]
         if not s.texture or s.texture.size != (m, n): s.texture = Texture.create(size=(m, n), colorfmt='rgb'); s.texture.mag_filter = 'nearest'
         s.texture.blit_buffer(px.tobytes(), colorfmt='rgb', bufferfmt='ubyte'); k = min(s.width / m, s.height / n); x0, y0 = s.center_x - k * m / 2, s.center_y - k * n / 2; s.view = x0, y0, k, lo, hi; s.canvas.clear()
         with s.canvas:
-            Color(1, 1, 1); Rectangle(texture=s.texture, pos=(x0, y0), size=(k * m, k * n)); Color(*AMBER)
+            Color(1, 1, 1); Rectangle(texture=s.texture, pos=(x0, y0), size=(k * m, k * n))
+            for x, y, p in gas: q = min(1, math.sqrt(p / 3000)); r = k * (1 + 4 * q); c = s.on(x, y); Color(1, .30, .18, .12 + .28 * q); Ellipse(pos=(c[0] - r, c[1] - r), size=(2 * r, 2 * r))           # gas: the larger and redder, the more
+            Color(*AMBER)
             if len(path) > 1: Line(points=[v for p in path for v in s.on(*p)], width=dp(1.5))
             for name, x, y in [(t['name'], t['x'], t['y']) for t in things] + [(n, *p) for n, p in named.items()]: c = s.on(x, y); Color(*AMBER); Ellipse(pos=(c[0] - dp(4), c[1] - dp(4)), size=(dp(8), dp(8))); s._name(name, c[0] + dp(6), c[1] - dp(7))
             tip = [s.on(*places.ahead(at, *p)) for p in ((.17, 0), (-.10, .11), (-.05, 0), (-.10, -.11))]; Color(*AMBER); Mesh(vertices=[v for p in tip for v in (*p, 0, 0)], indices=[0, 1, 2, 0, 2, 3], mode='triangles')
@@ -295,6 +297,7 @@ class Mishap(ExceptionHandler):
 
 class LairApp(MDApp):
     report = StringProperty()
+    gas, gas_alarm = StringProperty(), BooleanProperty(False); lamp, lamp_mode, lamp_text = BooleanProperty(False), StringProperty('auto'), StringProperty(); writing = BooleanProperty(False); simulated = BooleanProperty(False)        # the reading in words; the light is there, what it does; a report is being made
     desk, beside, row, held = BooleanProperty(False), BooleanProperty(True), NumericProperty(dp(42)), ListProperty()          # the window of a computer, with the assistant beside the page; height of a button; keys that are down
     typing, keyboard = BooleanProperty(False), NumericProperty(0)         # a field is being written in and Android's keyboard is up; pixels it covers
     unfinished, talked, idea_places, ai_spare = BooleanProperty(False), BooleanProperty(False), ListProperty(list(k[:1].upper() + k[1:] for k in IDEAS)), StringProperty()
@@ -313,12 +316,12 @@ class LairApp(MDApp):
     page = StringProperty('drive'); steering = BooleanProperty(False); connected = BooleanProperty(False); depth_on = BooleanProperty(True); blocked = BooleanProperty(False); low = BooleanProperty(False); old_picture = StringProperty(''); delay = StringProperty(''); alarm = BooleanProperty(False)
     video, depth = ObjectProperty(None, allownone=True), ObjectProperty(None, allownone=True); joining = BooleanProperty(True); links = StringProperty(); emote = StringProperty(); gait = StringProperty('robot setting'); router_text = StringProperty(); where = StringProperty()
 
-    def __init__(s, router='', port=PORT, desk=False, **k): super().__init__(**k); s.desk = desk; s.row = dp(34) if desk else dp(42); s.log = []; s.field = None; s.lifted = s.shown = s.up_since = s.settle = 0.; s.auto = None; s.fixed_router, s.port = router, port; s.jobs = 0; s.seen_jpeg = s.seen_depth = 0; s.keys = set(); s.trying = s.leaving = False; s.said = 0; s.motion = s.grip = None; s.follow_turn = 0.0; s.backed = -9.
+    def __init__(s, router='', port=PORT, desk=False, **k): super().__init__(**k); s.desk = desk; s.reports = s.written = None; s.row = dp(34) if desk else dp(42); s.log = []; s.field = None; s.lifted = s.shown = s.up_since = s.settle = 0.; s.auto = None; s.fixed_router, s.port = router, port; s.jobs = 0; s.seen_jpeg = s.seen_depth = 0; s.keys = set(); s.trying = s.leaving = False; s.said = 0; s.motion = s.grip = None; s.follow_turn = 0.0; s.backed = -9.
 
     def build(s):
         try: s.store = json.loads(s.file().read_text())
         except (OSError, ValueError): s.store = {}
-        s.router_text = s.fixed_router or s.store.get('router', ''); s.joining = s.store.get('join', True); s.theme_cls.theme_style_switch_animation = False; s.theme_cls.theme_style, s.theme_cls.primary_palette = 'Dark', '#546E7A'; Builder.load_file(str(HERE / 'screens.kv')); desk = s.desk and Builder.load_file(str(HERE / 'desk.kv')); s.net_url = s.store.get('weights_url', ''); s.load_weights(); s.guide = Guide(); s.camera_ = footage.Camera(phone=android if platform == 'android' else None); s.camera_.ended = lambda where: s.say(f'Video ended. {brief(where)}'); s.load_agent(); s.drawn = 0; s.fit(); s.view = Desk() if s.desk else Lair(); s.last = {}; s.furnish(); Window.bind(size=s.fit); s.bind(page=s.sense, tilting=s.sense)
+        s.router_text = s.fixed_router or s.store.get('router', ''); s.joining = s.store.get('join', True); s.theme_cls.theme_style_switch_animation = False; s.theme_cls.theme_style, s.theme_cls.primary_palette = 'Dark', '#546E7A'; Builder.load_file(str(HERE / 'screens.kv')); desk = s.desk and Builder.load_file(str(HERE / 'desk.kv')); s.net_url = s.store.get('weights_url', ''); s.load_weights(); s.guide = Guide(); s.camera_ = footage.Camera(phone=android if platform == 'android' else None); s.camera_.ended = lambda where: s.say(f'Video ended. {brief(where)}'); s.camera_.took = lambda j: s.guide.note('Photo', grade='photo', jpeg=j); s.load_agent(); s.drawn = 0; s.fit(); s.view = Desk() if s.desk else Lair(); s.last = {}; s.furnish(); Window.bind(size=s.fit); s.bind(page=s.sense, tilting=s.sense)
         Window.clearcolor = (*splash.DEEP, 1); Window.bind(on_keyboard=s.go_back); s.trouble = trouble.Trouble(s.file().parent, f'{VERSION}, {platform}'); s.report = s.trouble.text; s.catch = Mishap(s); ExceptionManager.add_handler(s.catch)
         for e in ('on_key_down', 'on_key_up'): Window.bind(**{e: getattr(s, e.replace('on_', '_'))})
         Window.bind(on_drop_file=lambda _, f, *a: s.fetch_weights(f.decode()) if s.page == 'network' else None); Window.bind(focus=lambda _, on: None if on else s.look_away(s.desk)); Clock.schedule_interval(s.refresh, 1 / 30); Clock.schedule_interval(s.see_links, 2); s.connect()
@@ -425,7 +428,9 @@ class LairApp(MDApp):
     def on_start(s): platform == 'android' and Clock.schedule_once(s.look_back, 1); s.fill_screen(); Clock.schedule_once(s.fill_screen, 2)          # the second time the camera's place is known
     def on_resume(s): s.trouble.beat(); s.sense(); s.fill_screen(); Clock.schedule_once(s.fill_screen, 1)
     def fit(s, *_): s.small = Window.height < dp(480)
-    def file(s): return pathlib.Path(s.user_data_dir) / 'lair.json'
+    def file(s):
+        if platform == 'linux': os.makedirs(os.environ.get('XDG_CONFIG_HOME') or os.path.expanduser('~/.config'), exist_ok=True)        # Kivy makes only its own folder inside. A new user has none
+        return pathlib.Path(s.user_data_dir) / 'lair.json'
 
     # work that waits for the network stays off the screen's thread
     def background(s, work, then=None):
@@ -508,7 +513,7 @@ class LairApp(MDApp):
         if s.message and time.monotonic() - s.said > 5: s.message = ''
         if not s.connected:
             s.headline, s.detail = 'No robot', ('The robot stopped sending. It stops by itself.' if st else 'Switch it on. It joins by itself when it is on this Wi-Fi.') if p else s.where
-            s.battery = ''; s.blocked = s.low = s.alarm = False
+            s.battery = s.gas = ''; s.blocked = s.low = s.alarm = s.gas_alarm = s.lamp = s.simulated = False
         else:
             faults = [t for b, t in FAULTS.items() if st.faults & b]; s.alarm = p.mode == 'fault'; s.low = bool(st.faults & 24); s.battery = f'{st.battery_voltage:.1f} V' if st.battery_voltage == st.battery_voltage else ''
             s.headline = {'disarmed': 'Servos off', 'seated': 'Seated', 'rising': 'Standing up', 'standing': 'Standing', 'walking': 'Walking', 'sitting': 'Sitting down', 'fault': 'Fault'}.get(p.mode, p.mode)
@@ -517,7 +522,9 @@ class LairApp(MDApp):
             owner = 'ROS is driving. ' if st.owner == ROS else ''; why = f'{p.stopped[:1].upper()}{p.stopped[1:]}. ' if p.stopped else ''
             if p.weak or st.stop_reason == LOST and p.mode in ('standing', 'walking'): why = 'Weak connection. It stands still until it hears the app again. '
             see = '' if not s.blocked else f'Something is {st.obstacle_distance * 100:.0f} cm ahead. ' if st.obstacle_distance == st.obstacle_distance else 'Cannot see ahead. '
-            s.detail = (owner + why + see + (', '.join(faults).capitalize() + '. ' if faults else '') + (f'Tilted {tilt:.0f}°.' if tilt >= 2 else 'Level.')).strip()
+            a = s.guide.air; s.gas_alarm = a.alarm; s.gas = '' if not a.here else f'{nose.about(a.ppm)} ppm' if a.ready else 'warms up'; why += 'Gas! ' if a.alarm else ''; s.simulated = p.simulated
+            s.lamp = p.light is not None; s.lamp_text = {'auto': 'Auto', 'on': 'On', 'off': 'Off'}[s.lamp_mode] + (f' {100 * p.light:.0f} %' if s.lamp and s.lamp_mode == 'auto' and p.light > .005 else '')
+            s.detail = (owner + why + see + (', '.join(faults).capitalize() + '. ' if faults else '') + (f'Tilted {tilt:.0f}°.' if tilt >= 2 else 'Level.') + (' Simulated robot.' if s.simulated else '')).strip()
             robot.feet = p.feet; s.yaw, s.pitch, s.roll = p.angles()
             if p.joints: robot.joints = p.joints
         s.emote = st.emote if s.connected else ''; t = int(s.camera_.seconds()); s.filming = f'{t // 60}:{t % 60:02d}' if s.camera_.filming else ''
@@ -526,7 +533,7 @@ class LairApp(MDApp):
         busy = bool(s.steering or s.thinking or s.camera_.filming)
         if Window.allow_screensaver == busy: Window.allow_screensaver = not busy            # a dark phone would send the app to sleep, and the robot with it
         s.follow(p); s.steer(); s.see_network(p); s.pictures(p); s.see_guide(p)
-        if s.connected and not p.scaled: p.scaled = True; s.background(p.learn_scale)
+        if s.connected and not p.scaled: p.scaled = True; s.background(p.learn_scale); s.background(p.lamp_mode, lambda r: isinstance(r, str) and setattr(s, 'lamp_mode', r if r in ('auto', 'on', 'off') else 'auto'))
 
     def steer(s):
         if not s.pilot: return
@@ -623,6 +630,46 @@ class LairApp(MDApp):
         if s.thinking: s.agent.stop()
         s.guide.cancel(why)
     def new_map(s): s.end_guiding(); s.guide.forget()
+    def follow_what(s, what): s.guide_to('leak' if 'gas' in what else 'follow')
+    def more(s, what):
+        if 'assistant' in what: s.tell(INSPECT); s.desk or s.open('chat')
+        elif what.startswith('Inspect'): s.inspect()
+        elif 'map' in what: s.new_map()
+        else: s.make_report()
+    def inspect(s):
+        """the robot's own round, and the report at its end"""
+        if not s.may_guide(): return
+        g = s.guide; n = g.start('inspect'); s.background(lambda: (g.wait(n, 3000), g.ok)[1], lambda ok: ok is True and s.make_report())
+
+    # the camera light, and the inspection report
+    def turn_lamp(s, mode=None):
+        """the next of auto, on, off"""
+        if not s.pilot: return
+        mode = mode or {'auto': 'on', 'on': 'off'}.get(s.lamp_mode, 'auto'); p = s.pilot
+        def done(r):
+            if r[0]: s.lamp_mode = mode
+            else: s.say(brief(r[1]))
+        s.background(lambda: p.lamp(mode), done)
+    def agent_light(s, mode, percent):
+        if not s.pilot: return False, 'no robot'
+        r = s.pilot.lamp(mode, percent)
+        if r[0]: Clock.schedule_once(lambda _: setattr(s, 'lamp_mode', mode))
+        return r
+    def save_report(s, title='', summary=''):
+        """from any thread. Returns where it is, in words"""
+        where, s.written = report.save(s.guide.notes.page(title, summary, s.guide), android if platform == 'android' else None, s.reports); return where
+    def make_report(s):
+        if s.writing: return
+        s.writing = True
+        def done(r):
+            s.writing = False; s.say(f'Report saved in {short(r[1])}' if r[0] else brief(r[1]))
+            if r[0]: s.open_report()
+        s.background(lambda: (True, s.save_report()), done)
+    def open_report(s):
+        try:
+            if platform == 'android': android.open_file(s.written, 'text/html')
+            else: import webbrowser; webbrowser.open(pathlib.Path(s.written).as_uri())
+        except Exception as e: print('opening the report:', e); s.say('Saved, but nothing here opens it')
 
     # photos and videos of what the robot sees
     def photo(s): s.background(lambda: (True, s.camera_.photo()), lambda r: s.say(f'Photo saved in {short(r[1])}' if r[0] else brief(r[1])))
@@ -643,7 +690,7 @@ class LairApp(MDApp):
         a = s.store.get('assistant', {})
         if 'providers' not in a:                # version 0.7.0 knew only one
             old = {k: a[k] for k in ('key', 'model', 'address') if a.get(k)}; name = next((n for n, (at, _) in agent.PROVIDERS.items() if at == old.get('address', agent.ADDRESS)), 'My provider'); a = s.store['assistant'] = dict(provider=name, providers={name: old}, pictures=a.get('pictures', True))
-        s.ai_pictures = a.get('pictures', True); s.agent = agent.Agent(s.guide, s.file().parent, pictures=s.ai_pictures, emote=lambda name: s.pilot.emote(name) if s.pilot else (False, 'no robot'), told=s.heard, camera=s.camera_, body=s.agent_body); s.agent.on_due = s.due; s.agent.spare = s.ai_spare = a.get('spare', ''); s.use_provider(a.get('provider', ''), save=False)
+        s.ai_pictures = a.get('pictures', True); s.agent = agent.Agent(s.guide, s.file().parent, pictures=s.ai_pictures, emote=lambda name: s.pilot.emote(name) if s.pilot else (False, 'no robot'), told=s.heard, camera=s.camera_, body=s.agent_body, light=s.agent_light, report=s.save_report); s.agent.on_due = s.due; s.agent.spare = s.ai_spare = a.get('spare', ''); s.use_provider(a.get('provider', ''), save=False)
 
     def provider(s): return s.store['assistant']['providers'].setdefault(s.ai_provider, {})
     def use_provider(s, name, save=True):
