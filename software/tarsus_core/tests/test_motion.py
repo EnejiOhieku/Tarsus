@@ -79,7 +79,7 @@ def test_random_commands_stay_safe(seed):
     for k in range(6000):
         if k % rng.choice([3, 10, 40, 150]) == 0:
             m.vx, m.vy, m.wz = rng.uniform(-.2, .2), rng.uniform(-.2, .2), rng.uniform(-1.3, 1.3)
-            m.height, m.rx, m.ry, m.step_height = rng.uniform(.05, .1), rng.uniform(-.25, .25), rng.uniform(-.25, .25), rng.uniform(.01, .035)
+            m.height, m.rx, m.ry, m.step_height = rng.uniform(.05, .1), rng.uniform(-.25, .25), rng.uniform(-.25, .25), rng.uniform(.01, .05)
             m.gait = rng.choice([C.tc_gait_presets[p] for p in PRESETS] + [random_gait(rng)[0]] * 2)
         C.tc_gait_tick(g, DT, m, False, True)
         assert C.tc_gait_feet_down(g) >= 3

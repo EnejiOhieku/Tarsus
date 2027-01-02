@@ -60,6 +60,17 @@ def test_stand_walk_stop_sit():
     assert r.ask(SIT) and r.mode == 'disarmed' and r.r.owner == C.TC_NOBODY and not r.r.outputs_on       # a second sit switches off
 
 
+@pytest.mark.parametrize('gait,period,duty', [(C.TC_GAIT_TRIPOD, .9, .57), (C.TC_GAIT_RIPPLE, 1.1, .7)])
+def test_high_steps_to_get_free(gait, period, duty):
+    """50 mm with the body high. tick() checks every joint against its limits"""
+    r = Robot().standing(); high = dict(gait=gait, period=period, duty=duty, height=.095, step_height=.05); top = 0
+    for _ in range(300): r.tick(.02, None); r.cmd(.12, **high); top = max(top, *(f.lift for f in r.r.gait.foot))
+    assert top == pytest.approx(.05, abs=.002) and r.speed > .1 and r.r.gait.ik_errors < 10           # a pose held for a moment while the body rises
+    r.cmd(.12, step_height=.2); r.tick(); assert r.r.command_limited
+    for _ in range(100): r.tick(.02); r.cmd(.05, height=.05, step_height=.05)          # too low for such steps: it gets lower ones
+    assert r.r.gait.step_height < .045
+
+
 def test_stop_from_anyone_and_needs_stand_again():
     r = Robot().walking(); assert r.ask(STOP, C.TC_APP); r.tick(1.5, (.08,)); assert r.mode == 'standing' and r.speed == 0 and r.reason == 'stopped by the operator'
     assert r.ask(STAND); r.tick(.5, (.08,)); assert r.mode == 'walking'
