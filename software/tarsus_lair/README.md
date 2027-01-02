@@ -82,10 +82,28 @@ The phone or computer sees, maps, plans and steers, without internet or ROS. The
 **Stop**, a stick or key, or leaving the app ends all of it.
 
 - **Position** comes from the commanded speed and the gyro, corrected by matching depth with the map. In two simulated walks of a minute it was at most 9 cm off, in a simulated inspection of 9 minutes on gravel at most 24 cm. With the plain gait (**AI walking** off) its feet got caught on a cable once, and the map was 80 cm off. Real feet slip, so expect worse.
+- **It walks up and down slopes and over low steps**, and [keeps away from edges](#slopes-steps-and-edges).
 - **It does not walk onto floor it has not seen**, and treats a drop as a wall. Real depth sensors miss dark, shiny and glass surfaces, so do not let it roam near stairs.
 - **It sees only forward, and up to 2 m.** Something that comes from the side or behind is not noticed.
 - **In a pipe** it counts the lower part of the rounded sides as floor. Switch on AI walking there: with the usual gait its feet slip, and the map with them.
 - **Recognition makes mistakes.** It was trained on photos, taken higher than 10 cm above the floor. In the simulator only the ball and the figure of a person are recognised well; other things often get a wrong name.
+
+### Slopes, steps and edges
+
+The map follows the ground in every direction it sees, by the same rule as the robot's [obstacle stop](../tarsus_vision_firmware/README.md#obstacle-stop). Until January 2027 it measured everything from the floor under the robot, and went around every slope.
+
+| Ahead | On the map |
+|:---|:---|
+| Slope up or down, up to about 15° | Floor |
+| Step up or down, up to about 4 cm | Floor |
+| Anything that stands higher than that above the ground at its place | Obstacle |
+| Step down of 5 cm or more, close enough to see that it is one | Edge, like a wall |
+| Ground that goes down out of sight | Not floor. A way may lead there if there is no better one |
+
+- **From a distance the top of a ramp and the edge of a table look the same:** the floor ends, and lower ground comes into view behind it. The robot then walks up until the place is 29 cm ahead of its middle, turns to it and looks for about a second. If the ground goes on, it walks on. If not, the place becomes an edge on the map.
+- Its front feet reach 15 cm ahead of its middle. It also does not pass such a place closer than 19 cm to the side.
+- **A ditch** wider than about 8 cm shows as a gap in the floor with its far wall behind. **It does not notice narrower ones.**
+- [Measured in the simulation](../tarsus_rl/README.md#the-apps-map-on-slopes-and-at-edges), only there. **Do not test it at stairs or a table edge with the real robot**: put a board on books and hold the robot.
 
 ### When it gets stuck
 
@@ -117,7 +135,7 @@ If nothing works it stops, tells you why, and marks the place on the map. From t
 - **Stop**, a stick or a key ends it at once. It backs up only over floor it has seen. The joint limits, the obstacle stop and the check for drops stay on.
 - Each time goes into the inspection report: where, why, and how it ended.
 - **Held by the obstacle stop is not stuck.** That stop halts the robot before anything higher than 4 cm and slopes of more than about 15°. By itself the robot then looks for another way. It does not try to climb over.
-- **Tasks still go around slopes.** The stop now lets the robot walk up, also when you steer. But the app's own map counts everything more than 4 cm above the floor as an obstacle, and rising ground is that too. So *Go* and *Inspect* plan a way around it.
+- **Tasks use slopes and low steps too.** The app's map follows the ground by the same rule as the stop, up and down. [How, and what it does at edges](#slopes-steps-and-edges).
 - **Simulated:** with the usual gait it reached its goal over pipes in 97 % of the runs, before in 7 %. On all ground together it got free in 209 of 215 attempts, in about 5 s, and never fell. 17 alarms in 780 runs were false. [All results, and how to measure it yourself](../tarsus_rl/README.md#getting-stuck). On the real robot these limits will need another look.
 
 ### Gas and inspections

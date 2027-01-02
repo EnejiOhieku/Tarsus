@@ -93,7 +93,7 @@ With the lamp on **Auto**, the number on the button climbs and the picture clear
 
 Stand the robot up, switch on **AI walking** on the Drive page, and open **Go**.
 
-1. Click the floor in the camera picture, or a spot on the map. It walks there, around obstacles.
+1. Click the floor in the camera picture, or a spot on the map. It walks there, around obstacles. In `--world warehouse` click the top of the ramp: it walks up. Where the ground goes down out of sight it first stops, turns there and looks.
 2. Press **Explore**. It looks at everything it can reach within 4 m and draws the map. This takes minutes. Press **Stop** when you have seen enough.
 3. Press **Come back**. It returns to where it started.
 
