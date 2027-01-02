@@ -89,7 +89,7 @@ The phone or computer sees, maps, plans and steers, without internet or ROS. The
 
 ### When it gets stuck
 
-Nothing on the robot measures how far it has come. It looks for signs in the last 2 s, and says *stuck* only when senses of different kinds agree, or when it was told to turn and the gyro shows none:
+Nothing on the robot measures how far it has come. It looks for signs in the last 2 s, and says *stuck* only when senses of different kinds agree for a second or so, or when it was told to turn and the gyro shows none:
 
 | Sense | Sign |
 |:---|:---|
@@ -98,7 +98,7 @@ Nothing on the robot measures how far it has come. It looks for signs in the las
 | Depth | The legs walk, but the ground ahead does not come nearer |
 | Map | The legs walk, but its place on the map stays. Counts only if the feet or the tilt agree |
 
-If it sees too little to tell, the answer is *unknown*, and it walks on.
+If it sees too little to tell, the answer is *unknown*, and it walks on. Only if it jerks hard for 7 s, and no ground comes nearer all that time, does that count as stuck by itself.
 
 **To get free** it goes through this, and stops as soon as it gets on:
 

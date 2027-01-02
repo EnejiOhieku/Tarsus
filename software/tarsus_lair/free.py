@@ -11,7 +11,8 @@ import places
 from places import ahead, behind, wrap
 
 SPAN, EVERY = 2., .4                # s: how much it looks back on, and how often
-JERKS = .25, .30, .40               # rad/s, standard deviation of the gyro's yaw. A robot that gets on turns more evenly than the first. The second counts with a lifted foot, the third when it also swings aside: then without the depth sensor
+JERKS = .25, .30, .40, .50          # rad/s, standard deviation of the gyro's yaw. A robot that gets on turns more evenly than the first. The second counts with a lifted foot, the third when it also swings aside: then without the depth sensor. The fourth counts alone, if it lasts for LONG looks back and no ground comes nearer
+LONG = 13
 PROOF = 5                           # a look back gives 2 points if senses of different kinds agree, 1 if only the gyro says so. At so many in a row it is stuck: after 3 looks, or 5
 LIFTED = .22                        # share of the time that a foot carries weight. In every gait here it should be at least half
 ASIDE = .20                         # rad off the course it was told, in SPAN
@@ -40,14 +41,14 @@ class InTheWay(Exception): """the obstacle stop holds it: another way is needed,
 class Watch:
     """state: '' it is not asked to move, 'moving', 'unknown', or 'stuck', with why in words. signs: what it noticed last"""
     def __init__(s): s.clear()
-    def clear(s): s.rows, s.clouds = collections.deque(), collections.deque(); s.v = (0., 0., 0.); s.lean = (0., 0.); s.load = [1.] * 6; s.at = (0., 0., 0.); s.state = s.why = ''; s.signs = {}; s.looked = s.since = 0.; s.again = 0
+    def clear(s): s.rows, s.clouds = collections.deque(), collections.deque(); s.v = (0., 0., 0.); s.lean = (0., 0.); s.load = [1.] * 6; s.at = (0., 0., 0.); s.state = s.why = ''; s.signs = {}; s.looked = s.since = 0.; s.again = s.long = 0
 
     def status(s, v, roll, pitch): s.v = tuple(v); s.lean = roll, pitch
     def feet(s, load): s.load = list(load)
     def gyro(s, t, z):
         """every message. z: rad/s, to the left"""
         dt = t - s.rows[-1][0] if s.rows else 0.
-        if not 0 <= dt < .5: s.rows.clear(); s.clouds.clear(); s.state = ''; s.again = 0; dt = 0.          # a gap: begin anew
+        if not 0 <= dt < .5: s.rows.clear(); s.clouds.clear(); s.state = ''; s.again = s.long = 0; dt = 0.          # a gap: begin anew
         x, y, a = s.at; m = a + z * dt / 2; s.at = x + (s.v[0] * math.cos(m) - s.v[1] * math.sin(m)) * dt, y + (s.v[0] * math.sin(m) + s.v[1] * math.cos(m)) * dt, a + z * dt
         s.rows.append((t, *s.v, z, math.hypot(*s.lean), *s.load, *s.at))
         while s.rows[0][0] < t - SPAN: s.rows.popleft()
@@ -77,11 +78,12 @@ class Watch:
         s.looked = t; a = np.array(s.rows); n = len(a)
         if n < 15 or a[-1, 0] - a[0, 0] < .85 * SPAN: return s.state
         dt = (a[-1, 0] - a[0, 0]) / (n - 1); told, turn = math.hypot(*np.sum(a[:, 1:3], 0)) * dt, a[:, 3].sum() * dt; yaw = a[-1, 14] - a[0, 14]
-        if told < .06 and abs(turn) < .5: s.state, s.why, s.signs, s.again = '', '', {}, 0; return s.state
+        if told < .06 and abs(turn) < .5: s.state, s.why, s.signs, s.again, s.long = '', '', {}, 0, 0; return s.state
         carries = (a[:, 6:12] > .05).mean(0); foot = int(carries.argmin()); jerk = float(a[:, 4].std()); k = max(1, round(.4 / dt)); tips = a[-k:, 5].mean() - a[:k, 5].mean(); ground = s.ground() if told >= .06 else ''
         g = s.signs = dict(no_turn=abs(turn) > .5 and yaw / turn < NO_TURN, jerks=jerk > JERKS[0], lifted=float(carries[foot]) < LIFTED, aside=abs(yaw - turn) > ASIDE, tips=bool(tips > TIPPING), ground=ground, match=match or '', jerk=jerk, carries=float(carries[foot]), told=told)
         felt = g['jerks'] or g['lifted'] or g['aside'] or g['tips']; seen = ground == 'still' or match == 'still' and ground != 'nearer' and (g['lifted'] or g['tips'])
-        points = 2 if g['no_turn'] or told >= .06 and (seen and felt or jerk > JERKS[1] and g['lifted'] and ground != 'nearer') else 1 if told >= .06 and jerk > JERKS[2] and g['aside'] and ground != 'nearer' else 0          # turning on the spot, the gyro alone knows. The map saying it moves is no proof: along a pipe or a wall it always fits
+        s.long = s.long + 1 if told >= .06 and jerk > JERKS[3] and ground != 'nearer' else 0
+        points = PROOF if s.long >= LONG else 2 if g['no_turn'] or told >= .06 and (seen and felt or jerk > JERKS[1] and g['lifted'] and ground != 'nearer') else 1 if told >= .06 and jerk > JERKS[2] and g['aside'] and ground != 'nearer' else 0          # turning on the spot, the gyro alone knows. The map saying it moves is no proof: along a pipe or a wall it always fits
         if not points: s.again = 0; s.state, s.why = ('moving' if ground == 'nearer' or not felt and told >= .06 or abs(turn) > .5 and told < .06 else 'unknown'), ''; return s.state
         s.again += points; s.why = ', and '.join(w for w in ('it was told to turn and the gyro shows none' if g['no_turn'] else '', 'its legs walk but the ground ahead does not come nearer' if seen else '', f'the {FEET[foot]} foot hangs in the air' if g['lifted'] else '', 'it swings aside' if g['aside'] and not g['no_turn'] else '', 'it tilts more and more' if g['tips'] else '', 'it jerks from side to side' if g['jerks'] and not g['lifted'] and not g['aside'] else '') if w)
         s.state = 'stuck' if s.again >= PROOF else 'unknown'; return s.state

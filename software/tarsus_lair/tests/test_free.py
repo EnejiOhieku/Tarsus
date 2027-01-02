@@ -46,6 +46,13 @@ def test_too_little_in_view_is_unknown_and_not_stuck(monkeypatch):
     r = Robot(monkeypatch, lambda how, a, at: True, bumpy=False); feet = r.g.feet; r.g.feet = lambda load: feet([.4 * (r.n // 15 % 2)] * 6); r.hand = (.1, 0., 0.); assert not r.run(8, lambda: r.g.stuck) and r.g.watcher.state == 'unknown'
     r = Robot(monkeypatch, lambda how, a, at: True); feet2 = r.g.feet; r.g.feet = lambda load: feet2([.4 * (r.n // 15 % 2)] * 6); r.hand = (.1, 0., 0.); assert r.run(8, lambda: r.g.stuck) and 'ground' in r.g.stuck           # the same with something to see
 
+@pytest.mark.parametrize('swing, state', [(.55, 'unknown'), (.85, 'stuck')])
+def test_jerking_hard_for_long_is_stuck_even_if_nothing_else_tells(swing, state):
+    """rad/s. No depth, and every foot carries now and then. At first it does not know"""
+    w = free.Watch(); said = []
+    for k in range(600): w.status((.1, 0., 0.), 0., 0.); w.feet([.4 * (k // 15 % 2)] * 6); w.gyro(k * .02, swing * math.sin(k * .6)); said.append(w.look(k * .02))
+    assert said[250] == 'unknown' and said[-1] == state and (state == 'unknown' or 'jerks' in w.why)
+
 def test_a_gap_in_the_messages_is_no_sign():
     w = free.Watch()
     for k in range(400): w.status((0., 0., .6), 0., 0.); k % 100 > 60 or w.gyro(k * .02, 0.); assert w.look(k * .02) != 'stuck'

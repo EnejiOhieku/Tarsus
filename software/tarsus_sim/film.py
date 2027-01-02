@@ -18,6 +18,7 @@ from pilot import Pilot
 
 W, H, SIDE, FPS = 1200, 1080, 720, 25
 SLOW = 2                # times the real speed, at most, while it gets free
+AWAY = 1.35             # m from the camera to the robot
 FONT = str(HERE.parent / 'tarsus_lair/fonts/B612-Bold.ttf'); BIG, SMALL = ImageFont.truetype(FONT, 34), ImageFont.truetype(FONT, 22)
 AMBER, STEEL, SHELL, DEEP = (255, 122, 26), (207, 216, 220), (55, 71, 79), (33, 43, 49)
 
@@ -68,12 +69,32 @@ def eye(jpeg, seen):
     g.rectangle((0, 0, SIDE, 34), fill=DEEP); g.text((14, 6), "Robot's camera and what it recognises", font=SMALL, fill=STEEL); return im
 
 
+def hidden(m, d, look, down):
+    """whether something stands between the robot and a camera that looks down at it at this angle"""
+    down = math.radians(down); back = np.array([0, -math.cos(down), math.sin(down)]); hit = mujoco.mj_ray(m, d, look + AWAY * back, -back, None, 1, -1, np.zeros(1, np.int32)); return 0 <= hit < AWAY - .35
+
+
+def angles(m, d, frames):
+    """how steeply the camera looks down in each picture. It swings up before something would hide the robot"""
+    free = []
+    for q, mocap, *_, look, _, _, _, _ in frames:
+        d.qpos[:] = q; d.mocap_pos[:], d.mocap_quat[:] = mocap; mujoco.mj_kinematics(m, d); free.append(next((a for a in (42, 55, 68, 80) if not hidden(m, d, look + [0, .12, 0], a)), 42))
+    free = [max(free[max(0, i - 12):i + 13]) for i in range(len(free))]; return [np.mean(free[max(0, i - 12):i + 13]) for i in range(len(free))]
+
+
+def short(g, text, room):
+    """as many whole words as fit"""
+    if g.textlength(text, SMALL) <= room: return text
+    while ' ' in text and g.textlength(text + ' ...', SMALL) > room: text = text.rsplit(' ', 1)[0]
+    return text.rstrip(',') + ' ...'
+
+
 def draw(m, frames, box, use):
-    m.vis.global_.offwidth, m.vis.global_.offheight = W, H; d = mujoco.MjData(m); r = mujoco.Renderer(m, H, W); cam = mujoco.MjvCamera(); cam.distance, cam.elevation, cam.azimuth = 1.35, -42, 90
-    for q, mocap, jpeg, seen, sure, at, path, things, title, t, look, pace, doing, stuck, ppm in frames:
-        d.qpos[:] = q; d.mocap_pos[:], d.mocap_quat[:] = mocap; mujoco.mj_forward(m, d); cam.lookat[:] = look + [0, .12, 0]; r.update_scene(d, cam); page = Image.new('RGB', (W + SIDE, H), DEEP); page.paste(Image.fromarray(r.render()), (0, 0))
+    m.vis.global_.offwidth, m.vis.global_.offheight = W, H; d = mujoco.MjData(m); r = mujoco.Renderer(m, H, W); cam = mujoco.MjvCamera(); cam.distance, cam.azimuth = AWAY, 90
+    for down, (q, mocap, jpeg, seen, sure, at, path, things, title, t, look, pace, doing, stuck, ppm) in zip(angles(m, d, frames), frames):
+        d.qpos[:] = q; d.mocap_pos[:], d.mocap_quat[:] = mocap; mujoco.mj_forward(m, d); cam.lookat[:] = look + [0, .12, 0]; cam.elevation = -down; r.update_scene(d, cam); page = Image.new('RGB', (W + SIDE, H), DEEP); page.paste(Image.fromarray(r.render()), (0, 0))
         page.paste(eye(jpeg, seen), (W, 0)); page.paste(chart(sure, at, path, things, box), (W, H // 2)); g = ImageDraw.Draw(page); g.rectangle((0, 0, W, 64), fill=DEEP); g.text((24, 12), title, font=BIG, fill=AMBER)
-        g.rectangle((0, H - 52, W, H), fill=AMBER if stuck else DEEP); g.text((24, H - 41), doing[:95], font=SMALL, fill=DEEP if stuck else STEEL); gas = '' if ppm is None or ppm < 60 else f'gas {ppm:.0f} ppm'; g.text((W - 24 - g.textlength(gas, SMALL), H - 41), gas, font=SMALL, fill=DEEP if stuck else AMBER)
+        g.rectangle((0, H - 52, W, H), fill=AMBER if stuck else DEEP); gas = '' if ppm is None or ppm < 60 else f'gas {ppm:.0f} ppm'; g.text((24, H - 41), short(g, doing, W - 80 - g.textlength(gas, SMALL)), font=SMALL, fill=DEEP if stuck else STEEL); g.text((W - 24 - g.textlength(gas, SMALL), H - 41), gas, font=SMALL, fill=DEEP if stuck else AMBER)
         s = f'simulation, {"real" if pace == 1 else f"{pace} x"} speed, {int(t) // 60}:{int(t) % 60:02d}'; g.text((W - 24 - g.textlength(s, SMALL), 20), s, font=SMALL, fill=STEEL); g.line((W, 0, W, H), fill=STEEL, width=3); g.line((W, H // 2, W + SIDE, H // 2), fill=STEEL, width=3); use(page)
 
 
