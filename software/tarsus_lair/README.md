@@ -102,6 +102,7 @@ The map follows the ground in every direction it sees, by the same rule as the r
 
 - **From a distance the top of a ramp and the edge of a table look the same:** the floor ends, and lower ground comes into view behind it. The robot then walks up until the place is 29 cm ahead of its middle, turns to it and looks for about a second. If the ground goes on, it walks on. If not, the place becomes an edge on the map.
 - Its front feet reach 15 cm ahead of its middle. It also does not pass such a place closer than 19 cm to the side.
+- **It cannot see behind itself.** In every task it backs up at most 30 cm, and only over floor it has seen before.
 - **A ditch** wider than about 8 cm shows as a gap in the floor with its far wall behind. **It does not notice narrower ones.**
 - [Measured in the simulation](../tarsus_rl/README.md#the-apps-map-on-slopes-and-at-edges), only there. **Do not test it at stairs or a table edge with the real robot**: put a board on books and hold the robot.
 
@@ -132,8 +133,9 @@ If nothing works it stops, tells you why, and marks the place on the map. From t
 | You, with or without AI walking | **I am stuck** appears on the picture, with the reason. It does nothing until you press **Free it** |
 | **Free it**, at any time | It begins at once, even if it does not feel stuck |
 
-- **Stop**, a stick or a key ends it at once. It backs up and steps aside only over floor it has seen, never where the ground goes down out of sight. A false alarm puts it up to 30 cm wrong on its map, so it checks for both cases: held, and not held. The joint limits, the obstacle stop and the check for drops stay on.
+- **Stop**, a stick or a key ends it at once. It backs up and steps aside only over floor it has seen, never where the ground goes down out of sight. After a false alarm it may be up to 30 cm further on than its map says. Until the map is right again it therefore allows for both, and walks ahead only over floor it sees at that moment. The joint limits, the obstacle stop and the check for drops stay on.
 - Each time goes into the inspection report: where, why, and how it ended.
+- **An edge in front is not stuck either.** If it cannot see the floor ahead, it gives up that way but not its task, and looks for another.
 - **Held by the obstacle stop is not stuck.** That stop halts the robot before anything higher than 4 cm and slopes of more than about 15°. By itself the robot then looks for another way. It does not try to climb over.
 - **Tasks use slopes and low steps too.** The app's map follows the ground by the same rule as the stop, up and down. [How, and what it does at edges](#slopes-steps-and-edges).
 - **Simulated:** with the usual gait it reached its goal over pipes in 97 % of the runs, before in 7 %. On all ground together it got free in 209 of 215 attempts, in about 5 s, and never fell. 17 alarms in 780 runs were false. [All results, and how to measure it yourself](../tarsus_rl/README.md#getting-stuck). On the real robot these limits will need another look.

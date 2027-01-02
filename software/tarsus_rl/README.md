@@ -148,9 +148,9 @@ python3 ways.py
 
 - *Nearest* is the distance from the middle of the robot. Its feet reach 15 cm ahead and 13 cm to the side.
 - **The old map was not safe at edges.** It drew floor across ditches, and looked only at the middle of its way, so it walked along an edge with its feet over it. Before this trial that was not known.
-- Another 120 pieces with edges, ditches and banks, 30 of each of the last four kinds, with the new map alone: it never fell or went over an edge, and came no nearer than 17 cm.
+- Another 120 pieces with edges, ditches and banks, 30 of each of the last four kinds, with the new map alone: it never fell or went over an edge, and came no nearer than 17 cm. After the last changes (how it walks when the map may be wrong, see below) 60 more: the same, no nearer than 19 cm.
 - **Getting free** works at least as well: in `stuck.py` with slopes, steps, hills, ditches and pipes, 20 of each, 98 of 100 runs reached the goal with the old map and all 100 with the new one.
-- On three of the steps it stopped 50 to 60 cm short and said it had arrived: its feet slip there, and nothing on the robot measures that.
+- **Over steps it often stops short.** It crossed them, but on 13 of 27 pieces (12 in the table and 15 more) it stopped 45 to 65 cm before the goal and said it had arrived: its feet slip there, and nothing on the robot measures that. On ramps that happened once in 15 more.
 - **With AI walking**, 12 other pieces of each kind (`--network`), it is the same picture:
 
 | Ahead, with the network | At the goal, old and new map | Fell or went over the edge, old and new | Nearest to the edge, old and new |
@@ -163,6 +163,16 @@ python3 ways.py
 | a ditch | cannot be reached | 1, 0 of 12 | 1, 18 cm |
 | a bank with drops beside it | 10, 12 of 12 | 0, 0 | 20, 18 cm |
 | up a ramp, and an edge at its end | cannot be reached | 1, 0 of 12 | 5, 19 cm |
+
+**Whole inspection rounds** with getting free switched on (`stuck.py --station 2 --world pipe`), a few only. None fell:
+
+| Place | Came home, old and new map | Floor seen, old and new | Map off at the end, old and new |
+|:---|---:|---:|---:|
+| Warehouse | 2, 2 of 2 | 13.5, 13.1 m² | 4, 11 cm |
+| Gas station | 2, 2 of 2 | 32.8, 36.2 m² | 10, 19 cm |
+| Inside the pipe | 2 of 2, 3 of 4 | 3.8, 4.5 m² | 39, 26 cm |
+
+- These rounds showed a danger of its own. Where nothing shows that it gets on, as in a smooth pipe, it can take itself for stuck. Its map then lags behind, and it came too near the open end of the pipe. With an earlier state of the new map it fell there in two of 12 rounds. Since then it walks only onto floor it sees at that moment as long as its map may be wrong: 8 more rounds in the pipe, half of them with getting free switched off, none fell.
 
 **What is missing:**
 
