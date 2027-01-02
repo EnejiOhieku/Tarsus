@@ -153,8 +153,8 @@ python3 ways.py
 
 **What is missing:**
 
-- **It gives up on some steps and steep slopes, because its map takes rising ground for an obstacle.** Before it pushes on, it wants to have seen floor ahead, and floor is only what lies less than 4 cm above the floor under it. That was the reason in 9 of the 10 runs that ended without getting free or being held. The obstacle stop follows the ground since January 2027, the map does not yet.
-- It does not go down steps when it cannot see the floor behind the edge.
+- **It does not notice ditches narrower than about 8 cm.** They were not tried either.
+- It does not go down where it cannot see the floor behind the edge, like a sharp ridge or a slope of more than about 15°.
 - A network trained for getting free is not needed for this ground: the fixed moves manage more than 80 %.
 - The real floor is slippery or soft in ways that are not simulated, and the real depth sensor sees less. The limits in `free.py` will need another look on the real robot.
 

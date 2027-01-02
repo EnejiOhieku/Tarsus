@@ -74,7 +74,7 @@ Asked for on 2 January 2027, after the stop was built. *Go*, *Inspect* and the o
 - **Going up**, ground out of sight may have gone on rising for 10 cm, as in the stop.
 - **Going down**, only ground that is really seen counts. If lower ground comes into view behind a gap, it may be a slope or a hole. If a slope could explain it, the map calls it unknown, and the robot does not walk onto floor it has not seen. If not, it is a hole, as before.
 - **Such a place is looked at from near.** The robot goes up to 29 cm, turns to it and looks. Near enough, a slope shows its ground and a hole does not. The body keeps 19 cm away from it to the side as well.
-- **A ditch seen from afar is a gap with level ground behind it.** The old map drew floor across. A gap that is too wide for the distance now counts as such a place if the far wall of a ditch shows behind it, or ground more than 3.5 cm lower.
+- **A ditch seen from afar is a gap with level ground behind it.** The old map drew floor across. A gap that is too wide for the distance now counts as such a place if the far wall of a ditch shows behind it, or ground more than about 4 cm lower. What a pipe across the way hides is no ditch: the ground behind is compared with the ground before the pipe.
 - Recognising the place again also uses these heights. Otherwise the surface of a slope, which seems to sink as the robot climbs, would count as things that move.
 - This is the app's code, `places.py`, also used by `tarsus_guide`. The robot's firmware does not change, and its obstacle stop has the last word.
 

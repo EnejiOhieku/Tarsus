@@ -55,6 +55,13 @@ def test_nothing_behind_an_edge_is_ever_floor(deep):
         for lean in (-.03, 0., .03) if far < .7 else (0.,):         # it is known to two degrees only
             p = view(edge(far, deep)); p = (p - [0, 0, H]) @ leaned(0., lean).T + [0, 0, H]; near, clear = Map.rays(p, 0., lean); a = np.linspace(-places.HALF, places.HALF, places.RAYS); assert (clear * np.cos(a)).max() < far + .03, (far, lean)
             if far < .28: assert np.nanmax(abs(near[mid] * np.cos(a[mid]) - far)) < .05 and np.isfinite(near[mid]).all(), (far, lean, near[mid])
+def test_an_edge_right_after_a_ramp_or_a_lip():
+    """on the last of what it climbed, the drop counts from there and not from the floor before"""
+    for deep in (.06, .08, .12):
+        for lip in (0., .015, .03):
+            for x in (.28, .32, .36):       # the edge is at .6, the lip 6 cm wide before it
+                near, clear = Map.rays(view(lambda X, y: np.where(X > .6, -deep, np.where(X > .54, lip, 0.)), (x, 0., 0.))); assert clear[mid].max() < .6 - x + .04, (deep, lip, x, clear[mid].max())
+                near, clear = Map.rays(view(lambda X, y: np.where(X > .6, .1 - deep, np.minimum(X * tan(10), .1)) + lip * (abs(X - .57) < .03), (x, 0., 0.))); assert clear[mid].max() < .6 - x + .04, (deep, lip, x, clear[mid].max())
 def test_an_edge_on_a_ramp():
     for far in (.24, .28): near, clear = Map.rays(view(lambda x, y: np.where(x > far, x * tan(10) - .1, x * tan(10)), pitch=-math.radians(10)), 0., -math.radians(10)); assert clear[mid].max() < far + .05, (far, clear[mid])
 
