@@ -93,7 +93,7 @@ class Watch:
 def free(g, toward, first=0, why=''):
     """stands level, then tries up to TRIES ways to get on in the direction of toward (forward, left, turn), from number first on. Returns how many it took, or raises Stuck(why) or InTheWay"""
     f, l, t = toward; angle = math.atan2(l, f) if math.hypot(f, l) > .02 else None; spin = math.copysign(TURN, t or 1); end = g.clock() + .6
-    if angle is not None and abs(angle) > .8 and g.map.open(g.pose, angle, .06) < .05: angle = 0.; g.want_then = (PACE, 0., 0.)         # to the side or back, onto floor it never saw: no. Then ahead
+    if angle is not None and abs(angle) > .8 and g.open(angle, .06) < .05: angle = 0.; g.want_then = (PACE, 0., 0.)         # to the side or back, onto floor it never saw: no. Then ahead
     while g.clock() < end: yield 0., 0., 0., LEVEL
     for n in range(first, TRIES):
         if n: yield from _walk(g, math.pi + (angle or 0.), BACK)
@@ -106,9 +106,9 @@ def free(g, toward, first=0, why=''):
 
 def _walk(g, angle, d):
     """d metres in a direction, but only over floor that it has seen"""
-    far = g.map.open(g.pose, angle, d); at, end = g.track.pose, g.clock() + 1.5 + 2 * far / PACE
+    far = g.open(angle, d); at, end = g.track.pose, g.clock() + 1.5 + 2 * far / PACE
     if far < .04: return
-    while math.hypot(g.track.x - at[0], g.track.y - at[1]) < far and g.clock() < end: yield PACE * math.cos(angle), PACE * math.sin(angle), 0., RIPPLE
+    while math.hypot(g.track.x - at[0], g.track.y - at[1]) < far and g.clock() < end and g.open(angle, .04) >= .04: yield PACE * math.cos(angle), PACE * math.sin(angle), 0., RIPPLE
     yield 0., 0., 0., LEVEL
 
 
@@ -126,7 +126,7 @@ def _aside(g, angle):
     best = -9., angle, 0.
     for side in (1, -1):
         p = g.cloud; z = p[(p[:, 0] > .12) & (p[:, 0] < .5) & (side * p[:, 1] > .05) & (side * p[:, 1] < .40), 2] if p is not None else []; high = float(np.quantile(z, .9)) if len(z) > 20 else .05
-        for a in (90, 60, 45): a = math.radians(a); d = g.map.open(g.pose, angle + side * a, ASIDE_BY / math.sin(a)); best = max(best, (d * math.sin(a) - 2 * high, angle + side * a, d))
+        for a in (90, 60, 45): a = math.radians(a); d = g.open(angle + side * a, ASIDE_BY / math.sin(a)); best = max(best, (d * math.sin(a) - 2 * high, angle + side * a, d))
     return best[1:]
 
 
@@ -142,7 +142,7 @@ def _push(g, angle, spin, way):
                 held = held or t if g.m.forward_blocked else 0.
                 if held and t - held > .8: yield from _walk(g, math.pi, BACK); raise InTheWay
                 if g.map.unseen([ahead(g.pose, d * math.cos(angle), d * math.sin(angle)) for d in (.2, .25, .3, .35)], g.pose): return 'it cannot see the floor ahead'
-            elif g.map.open(g.pose, angle, .06) < .05: return 'it has not seen the floor on that side'
+            elif g.open(angle, .06) < .05: return 'it has not seen the floor on that side'
         if g.watcher.state == 'stuck' and t > 2.6: return g.watcher.why
         if gone >= enough and not g.watcher.again: return ''
         if t > 9: return '' if gone > .5 * enough and not g.watcher.again else 'it hardly moves'          # on a steep slope its legs allow less speed

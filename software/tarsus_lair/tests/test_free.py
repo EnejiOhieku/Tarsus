@@ -107,6 +107,12 @@ def test_does_not_back_up_over_unseen_floor(monkeypatch):
     """held from the very start: nothing behind it was ever seen"""
     r = Robot(monkeypatch, lambda how, a, at: a is not None); g = r.g; g.start('free'); assert r.run(60, lambda: not g.job) and 'stuck' in g.result and not any(f < 0 for f, *_ in r.did)
 
+def test_steps_aside_only_where_there_is_floor_also_if_it_was_not_held(monkeypatch):
+    """it takes itself for held and puts itself back on the map. If that is wrong, an edge is nearer than the map says"""
+    r = Robot(monkeypatch, bumpy=False); g = r.g; g.map.sure[:] = -2; i, j = g.map.cell(0., .32); g.map.sure[:, j:] = 0; assert g.open(math.pi / 2, .1) >= .1
+    g.want = None; r.hand = (0., .1, 0.); monkeypatch.setattr(g.watcher, 'look', lambda now, match: setattr(g.watcher, 'looked', now) or 'stuck'); r.run(1.); assert abs(g.pose[1]) < .03 and g.doubt[1] > .06 and r.at[1] > .08
+    assert g.map.open(g.pose, math.pi / 2, .1) >= .1 and g.open(math.pi / 2, .1) < .06; assert g.open(-math.pi / 2, .1) >= .1
+
 def test_walks_away_from_something_it_stands_too_close_to(monkeypatch):
     """every way out counts as blocked at first. Once it planned again and again and never took a step"""
     r = Robot(monkeypatch, bumpy=False); g, plans = r.g, []; monkeypatch.setattr(g, '_think', lambda f, *a: (plans.append(1), len(plans) < 60 or pytest.fail('it only plans'), (yield from r.think(f, *a)))[2])

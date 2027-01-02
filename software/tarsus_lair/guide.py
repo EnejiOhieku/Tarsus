@@ -51,7 +51,7 @@ class Guide:
     def forget(s):
         """a new map, starting here"""
         s.cancel('The map was cleared')
-        with s.lock: s.track, s.map, s.things, s.names, s.air, s.notes = places.Track(), places.Map(), [], {}, nose.Air(), report.Notes(); s.watcher.clear(); s.placed = collections.deque(maxlen=100); s.toward, s.stuck, s.held, s.freed, s.calm = (SPEED, 0., 0.), '', None, None, 0
+        with s.lock: s.track, s.map, s.things, s.names, s.air, s.notes = places.Track(), places.Map(), [], {}, nose.Air(), report.Notes(); s.watcher.clear(); s.placed = collections.deque(maxlen=100); s.toward, s.stuck, s.held, s.freed, s.calm = (SPEED, 0., 0.), '', None, None, 0; s.doubt = 0., 0.          # doubt: so far further on it stands on the map if it was not held when it seemed to be
 
     # what the robot sends. Any thread may call these
     def status(s, m, up):
@@ -81,7 +81,9 @@ class Guide:
     def _ground(s, cloud, late=0., roll=0., pitch=0.):
         now = time.monotonic(); s.cloud = cloud; s.watcher.cloud(now - late, cloud)
         if abs(s.m.wz) > BLUR: s.map.glance(cloud, roll, pitch)
-        else: s.map.see(cloud, s._was(late), roll, pitch); s.placed.append((now, s.pose, s.track.pose, s.map.knew))
+        else:
+            a = s.pose; s.map.see(cloud, s._was(late), roll, pitch); b = s.pose; u, v = s.doubt; k = ((b[0] - a[0]) * u + (b[1] - a[1]) * v) / (u * u + v * v + 1e-9); s.doubt = (u * min(1., max(0., 1 - k)), v * min(1., max(0., 1 - k)))            # what the map has put right is no doubt any more
+            s.placed.append((now, s.pose, s.track.pose, s.map.knew))
     def gas(s, m):
         with s.lock: s.air.reading(m, s.pose)
     def picture(s, jpeg, late=0.):
@@ -166,11 +168,15 @@ class Guide:
         if w.looked != now: return
         if state != 'stuck': s.held = None
         else:                                   # it has not come as far as its legs walked: the map must not believe that
-            s.held = s.held or next((p[1][:2] for p in s.placed if now - p[0] < free.SPAN + 1.), s.pose[:2]); x, y, a = s.track.pose; f = wrap(s.pose[2] - a); c, q = math.cos(f), math.sin(f); s.map.fix = s.held[0] - c * x + q * y, s.held[1] - q * x - c * y, f
+            s.held = s.held or next((p[1][:2] for p in s.placed if now - p[0] < free.SPAN + 1.), s.pose[:2]); x, y, a = s.track.pose; u, v, b = s.pose; f = wrap(b - a); c, q = math.cos(f), math.sin(f); s.map.fix = s.held[0] - c * x + q * y, s.held[1] - q * x - c * y, f; u, v = s.doubt[0] + u - s.held[0], s.doubt[1] + v - s.held[1]; k = min(1., .3 / (math.hypot(u, v) + 1e-6)); s.doubt = k * u, k * v
         if s.job: return
         s.calm = s.calm + 1 if state == 'moving' and any(s.track.v) else 0 if state == 'stuck' else s.calm
         if s.calm > 4: s.stuck = ''             # not as soon as the stick is let go
         elif state == 'stuck' and not s.stuck: s.stuck = w.why; s.note('Stuck while steered by hand', w.why.capitalize() + '.', 'watch', s.newest())
+
+    def open(s, angle, most):
+        """how far it can go in this direction, as Map.open says. Also in case it was not held when it seemed to be: then it stands further on than it believes"""
+        x, y, a = s.pose; u, v = s.doubt; return min(s.map.open((x + k * u, y + k * v, a), angle, most) for k in (0., .5, 1.)[:3 if math.hypot(u, v) > .02 else 1])
 
     def get_free(s):
         """a person's button: at once, whatever the signs say. Inside the task that is running, which then goes on, or as one of its own. Returns its number"""
