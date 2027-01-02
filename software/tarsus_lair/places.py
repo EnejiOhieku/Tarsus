@@ -13,7 +13,7 @@ LENS = (.0546, 0., .0072)           # m, the depth sensor in the robot, from tar
 FOV = math.radians(70), math.radians(60)
 RAYS, HALF = 90, math.radians(35)
 LOW, HIGH = .04, .18                # m above the ground: lower is stepped over, higher is walked under
-DROP = -.05                         # m: ground this much lower at once is a hole or stairs
+DROP, DOWN = -.05, -.043            # m: ground this much lower at once is a hole or stairs, DROP behind something it has to step over, else DOWN
 RISE, HIDDEN = math.tan(math.radians(13)), .10      # the ground may go up and down so steeply, as for the robot's obstacle stop, and may have gone on rising so many metres out of sight
 SECTORS, SPAN, PIECE, PIECES = 12, math.radians(32.5), .02, 120       # so many, up to SPAN to each side, follow their own ground in pieces of PIECE metres
 GAP, ROWS = .05, .48                # m and 1/m: level floor d metres from the lens shows again after ROWS d^2, more than twice the distance of two rows of pixels. If it is out of sight for GAP longer, something may go down there
@@ -69,7 +69,7 @@ def above(p, roll=0., pitch=0.):
     for j in range(PIECES):                     # g: the ground where it was last seen, at a distance of last. It begins under the robot and goes on as the robot stands. onto: how much of that it rose, at rose, on something that may be lower again behind, like a pipe
         x = (j + .5) * PIECE; new = low[:, j]; first = last == 0; gap = x - last; level = g + np.where(first, x * off, 0.); under = level - onto; far = np.where(first, x > FIRST, gap > GAP + ROWS * (last - LENS[0]) ** 2)
         top = g + np.where(first, x * np.maximum(up, RISE if x < NEAR else 0.), np.where(what > 0, RISE * gap, RISE * np.minimum(gap, HIDDEN) + climbs * np.maximum(gap - HIDDEN, 0.))); down = g - RISE * gap; here = np.clip(new, down, top)
-        ok = np.isfinite(new) & (what == 0); gone = ok & ((new - level < DROP) | far & ((new - under < .03 * gap - .047) | (lowest[:, j] - under < -.02) & (highest[:, j] - lowest[:, j] > .015)))          # behind a gap: too low for a step, or the far wall of a ditch
+        ok = np.isfinite(new) & (what == 0); gone = ok & ((new - level < np.where(onto > .01, DROP, DOWN)) | far & ((new - under < .03 * gap - .047) | (lowest[:, j] - under < -.02) & (highest[:, j] - lowest[:, j] > .015)))          # behind a gap: too low for a step, or the far wall of a ditch
         ok &= ~gone; end[gone] = last[gone] + PIECE / 2; what[gone] = np.where(new - level < -RISE * gap - .02, 2, 1)[gone]
         part = np.minimum(gap / .15, 1.); climbs = np.where(ok & ~first, np.clip((1 - part) * climbs + part * (here - g) / gap, 0., RISE), climbs)          # how the ground rose lately: it may go on like that where only few points show it
         lift = np.where(first, np.maximum(here - x * up, 0.), np.where(new > top, onto + here - g, np.where(x - rose > .12, 0., np.maximum(onto + np.minimum(here - g, 0.), 0.)))); rose = np.where(ok & (onto == 0) & (lift > 0), x, rose); onto = np.where(ok, lift, onto)

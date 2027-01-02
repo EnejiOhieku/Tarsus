@@ -132,7 +132,7 @@ If nothing works it stops, tells you why, and marks the place on the map. From t
 | You, with or without AI walking | **I am stuck** appears on the picture, with the reason. It does nothing until you press **Free it** |
 | **Free it**, at any time | It begins at once, even if it does not feel stuck |
 
-- **Stop**, a stick or a key ends it at once. It backs up only over floor it has seen. The joint limits, the obstacle stop and the check for drops stay on.
+- **Stop**, a stick or a key ends it at once. It backs up and steps aside only over floor it has seen, never where the ground goes down out of sight. A false alarm puts it up to 30 cm wrong on its map, so it checks for both cases: held, and not held. The joint limits, the obstacle stop and the check for drops stay on.
 - Each time goes into the inspection report: where, why, and how it ended.
 - **Held by the obstacle stop is not stuck.** That stop halts the robot before anything higher than 4 cm and slopes of more than about 15°. By itself the robot then looks for another way. It does not try to climb over.
 - **Tasks use slopes and low steps too.** The app's map follows the ground by the same rule as the stop, up and down. [How, and what it does at edges](#slopes-steps-and-edges).
