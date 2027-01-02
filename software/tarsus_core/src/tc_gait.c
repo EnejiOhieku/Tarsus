@@ -267,8 +267,8 @@ static void step_feet(struct tc_gait *g, float dt, const float v[3], bool liftin
         f->base[0] = f->x; f->base[1] = f->y;
         foothold(g, i, f->aim);
         floor_move(g->v, f->air_total - late, f->base, end);
-        /* slow enough for the servos, even when late or far */
-        f->air_total = fmaxf(fmaxf(f->air_total, MIN_SWING), fmaxf(1.9f * hypotf(f->aim[0] - end[0], f->aim[1] - end[1]), 6 * g->step_height));
+        /* slow enough for the servos, even when late or far. Steps above 35 mm get more time */
+        f->air_total = fmaxf(fmaxf(f->air_total, MIN_SWING), fmaxf(1.9f * hypotf(f->aim[0] - end[0], f->aim[1] - end[1]), 6 * g->step_height + 4 * fmaxf(0, g->step_height - 0.035f)));
         fly(g, i);
     }
 }

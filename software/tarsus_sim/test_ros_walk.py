@@ -24,4 +24,5 @@ def test_over_rough_ground_and_stop(w):
     d = w.d; go = lambda v: lambda: w.want.publish(Twist(linear=type(Twist().linear)(x=v))); d.spin(1, send=go(.09)); assert not w.sent                   # not before the robot is armed and stands
     d.up(); d.spin(15, send=go(.09)); far = float(re.findall(r'^truth (\S+)', w.sim_log.read_text(), re.M)[-1]); assert d.st.mode == St.WALKING and d.st.owner == St.ROS and not d.st.gait_rejected, d.st
     kinds = {(round(m.height, 3), round(m.step_height, 3), m.gait) for m in w.sent}; print(f'\nsimulated: {far:.2f} m of {.09 * 15:.2f} m asked, {len(kinds)} different settings'); assert far > .7 and len(kinds) > 5
-    n = len(w.sent); d.spin(1); assert len(w.sent) - n < 14; n = len(w.sent); d.spin(until=lambda: d.st.mode in (St.SITTING, St.SEATED, St.DISARMED), timeout=4); assert len(w.sent) == n          # the operator goes silent: so does the network, and the robot sits
+    n = len(w.sent); d.spin(1); assert len(w.sent) - n < 14; n = len(w.sent); d.spin(until=lambda: d.st.stop_reason == 'commands lost' and d.st.vx == 0, timeout=3)          # the operator goes silent: so does the network, and the robot stands still
+    d.spin(until=lambda: d.st.mode in (St.SITTING, St.SEATED, St.DISARMED), timeout=d.get('safety.lost_timeout').double_value + 4); assert len(w.sent) == n          # and sits down later

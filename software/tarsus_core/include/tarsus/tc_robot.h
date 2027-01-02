@@ -6,6 +6,8 @@
 #include "tarsus/tc_gait.h"
 #include "tarsus/tc_stabilise.h"
 
+#define TC_STEP_MOST 0.050f      /* m, the highest step a command may ask for. The gait checks every foot's whole path against the joint limits, so a body too low for it gets less */
+
 enum tc_mode { TC_DISARMED, TC_SEATED, TC_RISING, TC_STANDING, TC_WALKING, TC_SITTING, TC_FAULT };
 enum tc_source { TC_NOBODY, TC_ROS, TC_APP };
 enum tc_request { TC_REQ_ARM, TC_REQ_STAND, TC_REQ_SIT, TC_REQ_STOP, TC_REQ_CLEAR_FAULT };
@@ -39,7 +41,7 @@ void tc_robot_config_defaults(struct tc_robot_config *c);
 struct tc_command {
     float vx, vy, wz;
     float height, rx, ry;
-    float step_height, period, duty;
+    float step_height, period, duty;        /* step_height up to TC_STEP_MOST */
     float phase[TC_LEGS];
     uint8_t gait;                                   /* enum tc_gait_id */
 };

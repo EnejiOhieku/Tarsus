@@ -18,7 +18,7 @@ float32 roll        # rad
 float32 pitch       # rad
 
 uint8 gait
-float32 step_height # m
+float32 step_height # m, at most 0.05, and that only with the body high
 float32 period      # s for one gait cycle
 float32 duty        # share of the cycle a foot is on the ground, 0 to 1
 float32[6] phase    # when each leg starts its cycle, 0 to 1. Order: rf rm rr lf lm lr

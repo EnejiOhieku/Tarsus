@@ -19,6 +19,7 @@ GYRO_NOISE, GYRO_BIAS = 0.003, 0.01         # rad/s, ASSUMED
 FOOT_OHM_NEWTON = 10e3                      # ASSUMED: foot sensor resistance = this / force
 CELL_FULL, CELL_EMPTY, PACK_OHM = 4.15, 3.45, 0.06      # 2S pack, ASSUMED
 PACK_AH, IDLE_A, STALL_A = 1.5, 0.5, 0.7    # ASSUMED; stall current is for one servo
+CROWD = 100                                 # contacts. With more, as when it lies on rough ground, the work against creeping feet would take longer than real time
 DEPTH_NOISE = 0.01                          # share of the distance, ASSUMED
 BOXES = [((0, .85, .09), (.12, .05, .09), (.85, .3, .25, 1)), ((-.45, .6, .05), (.06, .06, .05), (.2, .45, .8, 1)), ((.5, .4, .07), (.05, .1, .07), (.25, .65, .4, 1)), ((.1, -.7, .06), (.2, .04, .06), (.9, .7, .2, 1))]
 # a 2.6 x 2.8 m room with a partition and two boxes: centre x y, half size x y. ROOM is also what the map test compares with
@@ -91,7 +92,7 @@ class SimRobot:
     def __init__(s, kind='flat', slope=0.0, seed=0, change=None, dark=None, leaks=None, cold=False):
         s.kind = kind; """leaks: [(place, ppm at 1 m, wind)], None: the world's own. cold: the gas sensor has just been switched on"""
         s.m, s.lock, s.rng, s.rng2 = world(kind, slope, change, seed, dark), threading.RLock(), np.random.default_rng(seed), np.random.default_rng(seed + 1)
-        s.d = mujoco.MjData(s.m); s.slope = math.radians(slope)
+        s.d = mujoco.MjData(s.m); s.noslip = s.m.opt.noslip_iterations; s.slope = math.radians(slope)
         # the two microcontrollers' settings, and their parameter tables
         s.main, s._b1, s.main_table = ffi.new('struct tc_main_config *'), ffi.new('struct tc_main_config *'), ffi.new('struct tc_param_table *')
         s.vision, s._b2, s.vision_table = ffi.new('struct tc_vision_config *'), ffi.new('struct tc_vision_config *'), ffi.new('struct tc_param_table *')
@@ -118,7 +119,7 @@ class SimRobot:
 
     def step(s):
         """one millisecond"""
-        mujoco.mj_step(s.m, s.d); s.step_n += 1; x = s.d.sensordata; s.acc_sum += x[s.acc:s.acc + 3]; s.gyr_sum += x[s.gyr:s.gyr + 3]
+        s.m.opt.noslip_iterations = s.noslip if s.d.ncon < CROWD else 0; mujoco.mj_step(s.m, s.d); s.step_n += 1; x = s.d.sensordata; s.acc_sum += x[s.acc:s.acc + 3]; s.gyr_sum += x[s.gyr:s.gyr + 3]
         if s.step_n % 5 == 0: s._sense()
         if s.step_n % 20 == 0: s._tick()
         if s.step_n % 50 == 0: s._light()

@@ -12,7 +12,7 @@ X, Y = (-1.6, 1.6), (-1.0, 3.8)                 # m, the field; the robot starts
 NX, NY = round((X[1] - X[0]) / CELL) + 1, round((Y[1] - Y[0]) / CELL) + 1
 GX, GY = np.meshgrid(np.linspace(*X, NX), np.linspace(*Y, NY))
 TOP = 1.0                                       # m, the largest height difference a field can hold
-KINDS = ('hills', 'rough', 'stones', 'steps', 'slope', 'ditches', 'rubble', 'pipes', 'tube')
+KINDS = ('hills', 'rough', 'stones', 'steps', 'slope', 'ditches', 'rubble', 'pipes', 'tube')        # to train on. There are also 'flat' and 'bank'
 
 
 def _noise(rng, size):
@@ -33,7 +33,10 @@ def make(kind, level, rng):
             inside = (abs(u) < a) & (abs(v) < b); h[inside] = np.maximum(h[inside], rng.uniform(.3, 1) * .032 * level)
     elif kind == 'steps':                       # stairs up, a landing, stairs down, a little askew
         run, t = rng.uniform(.16, .30), rng.uniform(-.25, .25); s = GY * math.cos(t) + GX * math.sin(t) - .35; n = np.floor(s / run) + 1; up = rng.integers(3, 7); h = .028 * level * np.clip(np.where(n <= up, n, 2 * up + 2 - n), 0, up) * rng.choice([1, 1, -1])
-    elif kind == 'slope':
+    elif kind == 'slope':                       # up, down or across, and it begins gently
+        a, t = math.radians(14) * level, rng.choice([0, 0, math.pi, math.pi / 2, -math.pi / 2]) + rng.uniform(-.4, .4); u = GY * math.cos(t) + GX * math.sin(t); foot = np.maximum(0, u - .3) + np.minimum(0, u + .3) if abs(math.sin(t)) < .5 else u * np.clip((np.hypot(GX, GY) - .24) / .66, 0, 1)
+        h = np.clip(math.tan(a) * foot, -.45, .45) + .006 * level * _noise(rng, .1)
+    elif kind == 'bank':                        # a slope behind a short steep bank, up to 9 cm high. This was 'slope' until January 2027, by mistake
         a, t = math.radians(14) * level, rng.choice([0, 0, math.pi, math.pi / 2, -math.pi / 2]) + rng.uniform(-.4, .4); h = math.tan(a) * np.maximum(0, GY * math.cos(t) + GX * math.sin(t) + .1) if abs(math.sin(t)) < .5 else math.tan(a) * (GY * math.cos(t) + GX * math.sin(t))
         h = np.clip(h, -.45, .45) + .006 * level * _noise(rng, .1)
     elif kind == 'ditches':

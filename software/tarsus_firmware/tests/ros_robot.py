@@ -31,7 +31,7 @@ class Driver:
     """A ROS 2 node with everything a test needs"""
     def __init__(s, port):
         os.environ['ZENOH_CONFIG_OVERRIDE'] = f'connect/endpoints=["tcp/127.0.0.1:{port}"]'; os.environ['ZENOH_ROUTER_CHECK_ATTEMPTS'] = '20'
-        rclpy.init(); s.n = rclpy.create_node('tester'); s.st = None; s.count = {}; s.last = {}; s.history = []
+        rclpy.init(); s.n = rclpy.create_node('tester'); s.st = None; s.clients = {}; s.count = {}; s.last = {}; s.history = []
         s.vel = s.n.create_publisher(Twist, '/cmd_vel', 1); s.body = {k: s.n.create_publisher(BodyCommand, k, 1) for k in ('/tarsus/body_command', '/tarsus/app/body_command')}
         s.listen(St, '/tarsus/status', s._status)
 
@@ -53,7 +53,8 @@ class Driver:
         assert not until, f'timed out; last status {s.st}'
 
     def call(s, cls, name, req=None, timeout=5):
-        c = s.n.create_client(cls, name); assert c.wait_for_service(timeout), name; f = c.call_async(req or cls.Request()); s.spin(until=f.done, timeout=timeout); r = f.result(); s.n.destroy_client(c); return r
+        """keeps its clients: with a new one for each call, the Zenoh session of this node hung in about one of five runs of a test file"""
+        c = s.clients.get(name) or s.clients.setdefault(name, s.n.create_client(cls, name)); assert c.wait_for_service(timeout), name; f = c.call_async(req or cls.Request()); s.spin(until=f.done, timeout=timeout); return f.result()
 
     def ask(s, name): return s.call(Trigger, name)
     def twist(s, x=0., y=0., w=0.): m = Twist(); m.linear.x, m.linear.y, m.angular.z = float(x), float(y), float(w); s.vel.publish(m)

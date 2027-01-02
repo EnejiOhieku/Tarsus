@@ -39,3 +39,10 @@ def test_seed_changes_the_place():
 def test_depth_sensor_sees_the_place():
     from core import Eyes
     s = SimRobot('parlour'); s.stand_up(); rows, cols, px = s.depth(Eyes(s).packet()); assert np.mean(np.frombuffer(px, np.uint8) < 255) > .5
+
+
+def test_lying_on_rough_ground_is_faster_than_real_time():
+    """else its answers come too late until it stands. In processor time, so that a busy computer matters less"""
+    import time, robot; from core import CROWD
+    r = robot.rough('steps', .9, 1); r.run(.5); assert r.d.ncon > CROWD; t = time.process_time(); r.run(1); assert time.process_time() - t < .9
+    r.stand_up(); r.run(.02); assert r.d.ncon < CROWD and r.m.opt.noslip_iterations == r.noslip > 0

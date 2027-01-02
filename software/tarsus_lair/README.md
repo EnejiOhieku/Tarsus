@@ -87,6 +87,38 @@ The phone or computer sees, maps, plans and steers, without internet or ROS. The
 - **In a pipe** it counts the lower part of the rounded sides as floor. Switch on AI walking there: with the usual gait its feet slip, and the map with them.
 - **Recognition makes mistakes.** It was trained on photos, taken higher than 10 cm above the floor. In the simulator only the ball and the figure of a person are recognised well; other things often get a wrong name.
 
+### When it gets stuck
+
+Nothing on the robot measures how far it has come. It looks for signs in the last 2 s, and says *stuck* only when senses of different kinds agree for a second or so, or when it was told to turn and the gyro shows none:
+
+| Sense | Sign |
+|:---|:---|
+| IMU | Told to turn, and no turn. Swings aside. Jerks from side to side. Tilts more and more |
+| Feet | One foot hardly carries any weight |
+| Depth | The legs walk, but the ground ahead does not come nearer |
+| Map | The legs walk, but its place on the map stays. Counts only if the feet or the tilt agree |
+
+If it sees too little to tell, the answer is *unknown*, and it walks on. Only if it jerks hard for 7 s, and no ground comes nearer all that time, does that count as stuck by itself.
+
+**To get free** it goes through this, and stops as soon as it gets on:
+
+1. It stands level, raises the body to 95 mm and lifts its feet 50 mm high, and walks on. Its usual step is 18 mm.
+2. It backs up 13 cm, turns to face the edge straight on, and tries again.
+3. It backs up, moves 10 to 20 cm to the side where the obstacle is lower, and tries again.
+
+If nothing works it stops, tells you why, and marks the place on the map. From then on it plans its ways around it.
+
+| Who walks it | What happens |
+|:---|:---|
+| The robot itself: Go, Inspect, the assistant, `tarsus_guide` | It gets free by itself, and then goes on with its task |
+| You, with or without AI walking | **I am stuck** appears on the picture, with the reason. It does nothing until you press **Free it** |
+| **Free it**, at any time | It begins at once, even if it does not feel stuck |
+
+- **Stop**, a stick or a key ends it at once. It backs up only over floor it has seen. The joint limits, the obstacle stop and the check for drops stay on.
+- Each time goes into the inspection report: where, why, and how it ended.
+- **Held by the obstacle stop is not stuck.** In the simulation that stop also halts the robot before slopes of more than about 6°, steps, and some pipes of 3 to 4 cm, because they rise into the part of the depth picture that it watches. By itself the robot then looks for another way. It does not try to climb over.
+- **Simulated:** with the usual gait it reached its goal over pipes in 97 % of the runs, before in 7 %. On all ground together it got free in 209 of 215 attempts, in about 5 s, and never fell. 17 alarms in 780 runs were false. [All results, and how to measure it yourself](../tarsus_rl/README.md#getting-stuck). On the real robot these limits will need another look.
+
 ### Gas and inspections
 
 The robot measures the gas at several places, compares them with what a small leak would give, and goes on to where there should be more. It ends as near to the leak as it gets, marks it on the map as *gas leak* and writes it into the report. Red spots on the map: the larger, the more gas.
@@ -171,6 +203,7 @@ pytest tests_ros                  # message encoding against ROS 2, in a sourced
 | `pilot.py` | What the app knows and can ask. Usable from your own scripts |
 | `network.py`, `brain.py`, `policy.npz` | The walking network: weights, downloads, running it. The last two are copies from `tarsus_walk` |
 | `guide.py`, `places.py` | Going by itself: the tasks; position, map and paths. `tarsus_guide` runs the same files |
+| `free.py` | Noticing that it is stuck, and the moves to get free |
 | `nose.py` | The gas sensor: readings by place, and where the gas comes from |
 | `report.py` | The inspection report |
 | `sight.py`, `sight.onnx` | Recognising things: YOLOX-Tiny by Megvii, [Apache License 2.0](sight.LICENSE.txt), unchanged |
