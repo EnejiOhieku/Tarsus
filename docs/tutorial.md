@@ -130,6 +130,8 @@ Three ways, from least to most help:
 
 Try the second one now, in the gas station, with the robot standing and **AI walking** on. It walks the whole place, takes a photo every metre, follows the gas, comes back, and the report opens in your browser. Allow 5 to 15 minutes. **Stop** ends it at any time, and **Make the report now** still gives you what it has.
 
+<p align="center"><img src="images/report.jpg" alt="The first page of a report: map with the robot's way, the gas and the leak" width="60%" /></p>
+
 The report has the map, findings, photos, the gas over time, and how far to trust it. To send it to somebody, take the file from `Documents/Tarsus`. To get a PDF, print it from the browser. **Report > Start a new map and report** begins a new one.
 
 ## 8. Tell it what to do in words
@@ -146,7 +148,7 @@ The assistant needs a key from a language model provider. [Token Harbor](https:/
 
 **To let it coordinate a whole inspection**, choose **Report > Inspect with the assistant** on **Go**, or say what matters to you: `Inspect this station: the three valves, the gauge and the gas. Write down what you find and make the report.` It plans the stops, looks, measures, writes down findings with photos and makes the report. Check what it wrote: the photos are in the report for that.
 
-**Ideas** has more, for every place. An inspection takes 10 minutes or more, and a model can be wrong: read [what it can and cannot do](../software/tarsus_lair/README.md#the-assistant).
+**Ideas** has more, for every place. An inspection with the assistant took 20 to 35 minutes in our trials, and a model can be wrong: read [what it can and cannot do](../software/tarsus_lair/README.md#the-assistant).
 
 ## 9. Rough ground
 
