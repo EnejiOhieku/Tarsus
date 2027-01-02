@@ -6,27 +6,40 @@ from tarsus_core import C, ffi
 
 def link(t, **kw):
     m = ffi.new('struct tc_link_message *', dict(type=t, seq=7))
-    for k, v in kw.items(): setattr(getattr(m.u, {1: 'hello', 2: 'obstacle', 3: 'status', 4: 'gas'}[t]), k, v)
+    for k, v in kw.items(): setattr(getattr(m.u, {1: 'hello', 2: 'obstacle', 3: 'status', 4: 'gas', 5: 'posture'}[t]), k, v)
     b = ffi.new('uint8_t[]', 39); n = C.tc_link_encode(m, b); return bytes(b[0:n])
 
 
 def decode(d, data):
     out = []; m = ffi.new('struct tc_link_message *')
     for x in data:
-        if C.tc_link_decode(d, x, m): out.append((m.type, m.u.obstacle.seen, m.u.obstacle.mm) if m.type == 2 else (m.type, m.u.hello.version) if m.type == 1 else (m.type, m.u.gas.state, m.u.gas.ppm) if m.type == 4 else (m.type, m.u.status.camera_ok, m.u.status.depth_ok, m.u.status.network_ok, m.u.status.camera_fps, m.u.status.depth_fps))
+        if C.tc_link_decode(d, x, m): out.append((m.type, m.u.obstacle.seen, m.u.obstacle.clear, m.u.obstacle.mm) if m.type == 2 else (m.type, *(round(v, 4) for v in (m.u.posture.rx, m.u.posture.ry, m.u.posture.height))) if m.type == 5 else (m.type, m.u.hello.version) if m.type == 1 else (m.type, m.u.gas.state, m.u.gas.ppm) if m.type == 4 else (m.type, m.u.status.camera_ok, m.u.status.depth_ok, m.u.status.network_ok, m.u.status.camera_fps, m.u.status.depth_fps))
     return out
 
 
 def test_link_round_trip_and_recovery():
     d = ffi.new('struct tc_link_decoder *'); rng = random.Random(1)
-    a, b, h = link(2, seen=True, mm=0), link(3, camera_ok=True, network_ok=True, camera_fps=12, depth_fps=15), link(1, version=1); g = link(4, state=3, ppm=9999)
-    assert decode(d, a + b + h + g) == [(2, True, 0), (3, True, False, True, 12, 15), (1, 1), (4, 3, 9999)]
+    a, b, h = link(2, seen=True, mm=300), link(3, camera_ok=True, network_ok=True, camera_fps=12, depth_fps=15), link(1, version=1); g = link(4, state=3, ppm=9999)
+    assert decode(d, a + b + h + g) == [(2, True, False, 300), (3, True, False, True, 12, 15), (1, 1), (4, 3, 9999)]
     boot = b'ESP-ROM:esp32s3-20210327\r\nBuild:Mar 27 2021\r\n' * 5
-    assert decode(d, boot + b'\0' + a) == [(2, True, 0)] and decode(d, boot + a + a) == [(2, True, 0)]
+    assert decode(d, boot + b'\0' + a) == [(2, True, False, 300)] and decode(d, boot + a + a) == [(2, True, False, 300)]
     for i in range(len(a) - 1):                 # every single-bit error is caught
-        for k in range(8): e = bytearray(a); e[i] ^= 1 << k; assert (2, True, 0) not in decode(d, bytes(e) + b'\0')
+        for k in range(8): e = bytearray(a); e[i] ^= 1 << k; assert (2, True, False, 300) not in decode(d, bytes(e) + b'\0')
     decode(d, rng.randbytes(200000))
-    decode(d, b'\0'); assert decode(d, a) == [(2, True, 0)]
+    decode(d, b'\0'); assert decode(d, a) == [(2, True, False, 300)]
+
+
+def test_link_carries_the_posture():
+    d = ffi.new('struct tc_link_decoder *')
+    for rx, ry, height in ((.1234, -.0567, .0662), (-3.1, 3.1, 0), (0, 0, .2)): assert decode(d, link(5, rx=rx, ry=ry, height=height)) == [(5, pytest.approx(rx), pytest.approx(ry), pytest.approx(height))]
+    for bad in (dict(rx=float('nan')), dict(ry=float('inf')), dict(height=float('nan')), dict(rx=9.), dict(height=-.1), dict(height=8.)): assert link(5, **{**dict(rx=0, ry=0, height=.07), **bad}) == b'', bad
+    assert decode(d, link(2, clear=True)) == [(2, False, True, 0)] and decode(d, link(2, seen=True, mm=9)) == [(2, True, False, 9)]
+    for t, n in ((2, 6), (5, 3)):               # the right checksum but the wrong length for its kind
+        f = bytes([t, 1, n]) + bytes(range(1, n + 1)); c = 0xffff
+        for x in f:
+            c ^= x << 8
+            for _ in range(8): c = (c << 1 ^ 0x1021 if c & 0x8000 else c << 1) & 0xffff
+        f += c.to_bytes(2, 'little'); assert 0 not in f and decode(d, bytes([len(f) + 1]) + f + b'\0') == []
 
 
 def packet(px, rows=100, cols=100):
@@ -53,30 +66,6 @@ def test_depth_packets(chunk):
     broken = bytearray(s[0]); broken[5000] ^= 1; assert feed(a, bytes(broken) + s[2] + s[0], chunk)[-1] == p[0]
     n = 60000 if chunk > 7 else 6000
     feed(a, rng.randbytes(n) + b'\0\xff\0\0' * 500 + b'\0\xff\x20\x27' * 500, chunk); assert feed(a, s[0] * 3, chunk)[-1] == p[0]
-
-
-def nearest(px, unit=9, region=(25, 60, 25, 75, 12)):
-    keep = ffi.new('uint8_t[]', bytes(px)); f = ffi.new('struct tc_a010_frame *', dict(pixels=keep, rows=100, cols=100)); mm = ffi.new('uint16_t *')
-    return mm[0] if C.tc_a010_nearest(f, ffi.new('struct tc_region *', region), unit, mm) else None
-
-
-def test_own_legs_are_ignored():
-    leg = bytearray([255] * 10000); box = bytearray([255] * 10000)
-    for y in range(30, 50):
-        for x in range(25, 37): leg[y * 100 + x] = 9
-        for x in range(45, 55): box[y * 100 + x] = 9
-    assert nearest(leg) is None and nearest(box) == 81
-
-
-def test_nearest_obstacle():
-    px = bytearray([200] * 10000); assert nearest(px) == pytest.approx(1800, abs=70)
-    assert nearest([0] * 10000) is None and nearest([255] * 10000) is None
-    for k in range(11): px[40 * 100 + 40 + k] = 30
-    assert nearest(px) > 1700                       # too few pixels: noise
-    px[40 * 100 + 52] = 31; assert 200 < nearest(px) <= 270
-    px = bytearray([200] * 10000)
-    for y in range(70, 100): px[y * 100:y * 100 + 100] = bytes([20] * 100)
-    assert nearest(px) > 1700                       # the floor, below the region
 
 
 class Params:

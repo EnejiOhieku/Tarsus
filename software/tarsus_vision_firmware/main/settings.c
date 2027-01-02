@@ -85,6 +85,11 @@ static int cmd_status(int argc, char **argv)
     static const char *const gas[] = {"no sensor", "warming up", "clear", "ALARM"};
     printf("gas %s\nlight %u %%\n", gas[gas_state & 3], light_level);
     printf("camera %s, %u fps\ndepth %s, %u fps\nZenoh router %s\n", camera_ok ? "ok" : "NOT RUNNING", camera_fps, depth_ok ? "ok" : "NOT RUNNING", depth_fps, network_ok ? "connected" : "not connected");
+    const struct tc_posture p = link_posture();
+    pthread_mutex_lock(&vision_lock);
+    const bool ground = vision_config.obstacle.ground;
+    pthread_mutex_unlock(&vision_lock);
+    printf("obstacle stop: %s\n", !ground ? "anything near" : p.known ? "follows the ground" : "anything near, because the main MCU does not say how the robot stands");
     return 0;
 }
 

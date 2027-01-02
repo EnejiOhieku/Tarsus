@@ -44,7 +44,7 @@ static int cmd_status(const struct shell *sh, size_t argc, char **argv)
     shell_print(sh, "mode %s, owner %d, faults 0x%x, last stop: %s", tc_mode_name(r.mode), r.owner, r.faults, tc_stop_reason_text(r.stop_reason));
     shell_print(sh, "battery %.2f V, front up %.1f deg, right side down %.1f deg", (double)t.battery, (double)(rx / TC_DEG), (double)(ry / TC_DEG));
     shell_print(sh, "feet %.2f %.2f %.2f  %.2f %.2f %.2f", (double)t.foot[0], (double)t.foot[1], (double)t.foot[2], (double)t.foot[3], (double)t.foot[4], (double)t.foot[5]);
-    shell_print(sh, "vision %s, obstacle %s %.2f m", t.vision_ok ? "ok" : "silent", t.obstacle_seen ? "at" : "none, last", (double)t.obstacle);
+    shell_print(sh, "vision %s, obstacle %s %.2f m", t.vision_ok ? "ok" : "silent", t.obstacle_seen ? "at" : t.obstacle_clear ? "none, way clear, last" : "none, last", (double)t.obstacle);
     static const char *const gas[] = {"no sensor", "warming up", "clear", "ALARM"};
     shell_print(sh, "gas %s, about %u ppm", gas_ms && gas_state < 4 ? gas[gas_state] : "unknown", gas_ppm);
     shell_print(sh, "late motion steps %u, servo bus errors %u, held poses %u", late, t.servo_errors, r.gait.ik_errors);

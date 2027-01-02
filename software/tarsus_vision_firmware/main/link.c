@@ -19,9 +19,22 @@ static void send(struct tc_link_message *m)
     uart_write_bytes(PORT, out, n);
 }
 
-void link_send_obstacle(bool seen, uint16_t mm)
+static portMUX_TYPE lock = portMUX_INITIALIZER_UNLOCKED;
+static struct tc_posture posture;
+static TickType_t posture_time;
+
+struct tc_posture link_posture(void)
 {
-    struct tc_link_message m = {.type = TC_LINK_OBSTACLE, .u.obstacle = {seen, mm}};
+    taskENTER_CRITICAL(&lock);
+    struct tc_posture p = posture;
+    p.known = p.known && xTaskGetTickCount() - posture_time < pdMS_TO_TICKS(TC_POSTURE_MS);
+    taskEXIT_CRITICAL(&lock);
+    return p;
+}
+
+void link_send_obstacle(struct tc_obstacle o)
+{
+    struct tc_link_message m = {.type = TC_LINK_OBSTACLE, .u.obstacle = {.seen = o.seen, .clear = o.clear, .mm = o.mm}};
     send(&m);
 }
 
@@ -47,7 +60,14 @@ static void link_task(void *arg)
     while (true) {
         int n = uart_read_bytes(PORT, in, sizeof in, pdMS_TO_TICKS(100));
         for (int i = 0; i < n; i++) {
-            if (!tc_link_decode(&d, in[i], &m) || m.type != TC_LINK_HELLO) continue;
+            if (!tc_link_decode(&d, in[i], &m)) continue;
+            if (m.type == TC_LINK_POSTURE) {
+                taskENTER_CRITICAL(&lock);
+                posture = (struct tc_posture){true, m.u.posture.rx, m.u.posture.ry, m.u.posture.height};
+                posture_time = xTaskGetTickCount();
+                taskEXIT_CRITICAL(&lock);
+            }
+            if (m.type != TC_LINK_HELLO) continue;
             if (m.u.hello.version != TC_LINK_VERSION) ESP_LOGE("link", "main firmware speaks link version %u, this one %u", m.u.hello.version, TC_LINK_VERSION);
             if (m.u.hello.answer) hello(false);
         }

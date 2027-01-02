@@ -13,7 +13,8 @@ Both firmwares and the simulator compile these same files.
 | `tc_params` | The ROS 2 parameter services, on top of that table |
 | `tc_cdr`, `tc_msgs` | ROS 2 messages, and the only conversion between the CAD and ROS frames |
 | `tc_link` | UART messages between the two MCUs |
-| `tc_a010` | Depth sensor packets and the obstacle distance |
+| `tc_a010` | Depth sensor packets |
+| `tc_obstacle` | Is something in the way? From a depth picture, the robot's tilt and its height |
 | `tc_gas` | MQ-4 voltage to ppm, warm-up, clean-air value and alarm |
 | `tc_light` | How bright the camera light is, from the camera's own exposure |
 | `tc_ros_types.h` | ROS type hashes, **generated** by `tools/gen_ros_types.py` |

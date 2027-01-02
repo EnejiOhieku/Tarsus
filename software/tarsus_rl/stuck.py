@@ -3,6 +3,7 @@
 
     python3 stuck.py                            30 pieces each of pipes, slope, ditches, steps and tube, and normal ground. About 10 minutes on 4 cores
     python3 stuck.py --fields 6 --kinds pipes   quicker
+    python3 stuck.py --kinds slope slope~       the obstacle stop, and the one the robot had before January 2027
     python3 stuck.py --station 8                the gas station with the usual gait instead: the app's own inspection round
 
 It runs the app's own code (../tarsus_lair/guide.py and free.py) against the simulated robot, in simulated time. The depth pictures,
@@ -102,8 +103,8 @@ def judge(rows):
 
 _env = {}
 def trial(job):
-    """straight ahead, GOAL metres. A * after the kind: the obstacle stop sees nothing, to know what the legs can do"""
-    who, kind, level, seed, recover = job; e = _env.get('env') or _env.setdefault('env', Env(0, True)); e.reset(kind.rstrip('*'), level, (guide.SPEED, 0, 0), 14, seed); r = e.r; r.seen_ms = None; r.rng, r.rng2 = np.random.default_rng(seed), np.random.default_rng(seed + 1); r.charge, r.volts = 1., math.nan; r.acc_sum[:] = r.gyr_sum[:] = 0; r.a010, r.link = ffi.new('struct tc_a010 *'), ffi.new('struct tc_link_decoder *'); r.a010.buf = r._buf          # nothing left over from the run before
+    """straight ahead, GOAL metres. A * after the kind: the obstacle stop sees nothing, to know what the legs can do. A ~: it stops for anything near, as it did at first"""
+    who, kind, level, seed, recover = job; e = _env.get('env') or _env.setdefault('env', Env(0, True)); e.reset(kind.rstrip('*~'), level, (guide.SPEED, 0, 0), 14, seed); r = e.r; r.seen_ms = r.posture_ms = None; r.vision.obstacle.ground = not kind.endswith('~'); r.rng, r.rng2 = np.random.default_rng(seed), np.random.default_rng(seed + 1); r.charge, r.volts = 1., math.nan; r.acc_sum[:] = r.gyr_sum[:] = 0; r.a010, r.link = ffi.new('struct tc_a010 *'), ffi.new('struct tc_link_decoder *'); r.a010.buf = r._buf          # nothing left over from the run before
     eyes = _env.get('eyes') or _env.setdefault('eyes', Rays(e)); eyes.h = e.h.astype(np.float32); s = Robot(r, eyes, brain.Policy(POLICY) if who == 'network' else None, recover, e.late, kind.endswith('*')); y0 = r.position()[1]; fell = False; gave = ''; held = 0
     while s.clock.now < 1000 + LONGEST and held < 300:
         if s.n == 10: s.g.start('ahead', guide.SPEED)
@@ -152,12 +153,12 @@ def table(R, rows):
 
 
 def main():
-    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); p.add_argument('--fields', type=int, default=30, help='pieces of each kind'); p.add_argument('--kinds', nargs='+', default=[*HARD, *(k + '*' for k in HARD), *NORMAL], help='as in terrain.py. With a * the obstacle stop is off'); p.add_argument('--who', nargs='+', default=['network', 'usual'], choices=('network', 'usual')); p.add_argument('--seed', type=int, default=950_000)
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); p.add_argument('--fields', type=int, default=30, help='pieces of each kind'); p.add_argument('--kinds', nargs='+', default=[*HARD, *(k + '*' for k in HARD), *NORMAL], help='as in terrain.py. With a * the obstacle stop is off, with a ~ it stops for anything near'); p.add_argument('--who', nargs='+', default=['network', 'usual'], choices=('network', 'usual')); p.add_argument('--seed', type=int, default=950_000)
     p.add_argument('--hand', action='store_true', help='instead: a person steers, and the app only says that it is stuck'); p.add_argument('--station', type=int, help='so many rounds in the gas station instead'); p.add_argument('--world', default='pipeline', help='another place than the gas station for --station: parlour, warehouse, ...'); p.add_argument('--minutes', type=float, default=3, help='of looking around in each of them'); p.add_argument('--save', help='a file for everything'); o = p.parse_args(); kinds = [*HARD, 'bank', *NORMAL]
     with mp.get_context('spawn').Pool() as pool:
         if o.hand: R = pool.map(by_hand, [(k, l, o.seed + n) for k, l in (('pipes', .6), ('pipes', .8), ('pipes', .9), ('hills', .8), ('flat', .1)) for n in range(o.fields)], 1)
         elif o.station: R = pool.map(station, [(o.seed + n, rec, o.minutes, o.world) for n in range(o.station) for rec in (False, True)], 1)
-        else: R = pool.map(trial, [(w, k, (.6, .9, 1.1)[n % 3], o.seed + 1000 * (kinds.index(k.rstrip('*')) if k.rstrip('*') in kinds else 50) + n, rec) for w in o.who for k in o.kinds for n in range(o.fields) for rec in (False, True)], 2)
+        else: R = pool.map(trial, [(w, k, (.6, .9, 1.1)[n % 3], o.seed + 1000 * (kinds.index(k.rstrip('*~')) if k.rstrip('*~') in kinds else 50) + n, rec) for w in o.who for k in o.kinds for n in range(o.fields) for rec in (False, True)], 2)
     if o.save: pickle.dump(R, open(o.save, 'wb'))
     print('Everything here is simulated.\n')
     if o.hand:
@@ -166,7 +167,7 @@ def main():
         for rec in (False, True):
             a = [r for r in R if r['job'][4] == rec]; q = [x for r in a for x in r['rescues']]; true = [x for x in q if not x['share'] > GOES]; n = len(a)
             print(('with' if rec else 'without') + f' getting free: {n} rounds of {np.mean([r["seconds"] for r in a]):.0f} s, really stuck {sum(len(r["stuck"]) for r in a)} times for {sum(map(sum, (r["stuck"] for r in a))):.0f} s together, fell {sum(r["fell"] for r in a)}, came home {sum(r["home"] < .5 and not r["fell"] for r in a)}, saw {np.mean([r["floor"] for r in a]):.1f} m2, map off by {np.mean([r["off"] for r in a]):.2f} m' + (f'. Tried {len(true)} times, free {sum(x["freed"] for x in true)}, {np.median([x["took"] for x in true]) if true else 0:.0f} s each, false alarms {len(q) - len(true)}' if rec else ''))
-    else: [(print('\n' + {'network': 'AI walking', 'usual': 'Usual gait'}[w]), table(R, [(k, lambda j, k=k: j[:2] == (w, k)) for k in o.kinds] + [('hard ground together', lambda j: j[0] == w and j[1] in HARD), ('the same, stop off *', lambda j: j[0] == w and j[1].endswith('*')), ('normal together', lambda j: j[0] == w and j[1] in NORMAL)])) for w in o.who]
+    else: [(print('\n' + {'network': 'AI walking', 'usual': 'Usual gait'}[w]), table(R, [(k, lambda j, k=k: j[:2] == (w, k)) for k in o.kinds] + [('hard ground together', lambda j: j[0] == w and j[1] in HARD), ('the same, stop off *', lambda j: j[0] == w and j[1].endswith('*')), ('the same, old stop ~', lambda j: j[0] == w and j[1].endswith('~') and j[1][:-1] in HARD), ('normal together', lambda j: j[0] == w and j[1] in NORMAL)])) for w in o.who]
     signs(R)
 
 

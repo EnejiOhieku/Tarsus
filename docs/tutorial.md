@@ -234,7 +234,7 @@ Expect it to walk worse than in the simulation: real feet slip, servos are weake
 | `this computer is too slow` | Leave out `--view`. If that is not enough, add `--no-video` |
 | The app says **No robot** | Is `robot.py` running, and without `no Zenoh router yet`? If the app runs on another device, see [step 10](#10-use-a-phone) |
 | **Stand up** is refused, or the robot sits down | The app says why in the line under the title. After a fault, press **Clear fault** |
-| It stands and does not walk | Something is ahead, or you pressed **Stop**: press **Continue**. A slope of more than about 6° looks like an obstacle to it too |
+| It stands and does not walk | Something higher than 4 cm is ahead, or a slope of more than about 15°. Or you pressed **Stop**: press **Continue** |
 | It walks and does not get on | Press **Free it** on the picture |
 | **Follow > The gas to the leak** is not in the list | The gas sensor does not answer |
 | *The gas sensor is still warming up* | Wait 1 to 4 minutes. The simulated one does this only with `--cold` |

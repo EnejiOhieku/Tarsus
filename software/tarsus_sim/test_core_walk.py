@@ -1,7 +1,7 @@
 """The firmware's C core walking the MuJoCo model. pytest software/tarsus_sim -n auto"""
 import math, os, pathlib, shutil, subprocess, sys
 import numpy as np, pytest
-from core import C, Eyes, SimRobot         # before mujoco: it chooses how pictures are drawn
+from core import C, Eyes, SimRobot, ffi    # before mujoco: it chooses how pictures are drawn
 import mujoco
 
 
@@ -62,6 +62,51 @@ def test_walks_up_to_a_box_and_stops(eyes_work):
     for _ in range(240):
         s.depth(e.packet()); s.drive(1 / 15, forward=.1, see=False)
     assert .20 < front() < .36, front(); s.depth(e.packet()); assert s.tele.obstacle == pytest.approx(front(), abs=.03)
+
+
+def box(y, low, high, half=.8, deep=.5, pitch=0.): return lambda w: w.worldbody.add_geom(name='block', type=mujoco.mjtGeom.mjGEOM_BOX, pos=[0, y + deep, (low + high) / 2], size=[half, deep, (high - low) / 2], quat=[math.cos(pitch / 2), math.sin(pitch / 2), 0, 0], friction=[1, .005, .0001])
+def ramp(deg, y=.5): a = math.radians(deg); return lambda w: w.worldbody.add_geom(type=mujoco.mjtGeom.mjGEOM_BOX, pos=[0, y + math.cos(a) + .02 * math.sin(a), math.sin(a) - .02 * math.cos(a)], size=[.8, 1, .02], quat=[math.cos(a / 2), math.sin(a / 2), 0, 0], friction=[1, .005, .0001])
+def stairs(w): [w.worldbody.add_geom(type=mujoco.mjtGeom.mjGEOM_BOX, pos=[0, 1.5 + .18 * i, .0125 * (i + 1)], size=[.8, 1, .0125 * (i + 1)], friction=[1, .005, .0001]) for i in range(5)]
+
+
+RAISED = dict(height=.095, step_height=.05, gait=C.TC_GAIT_RIPPLE, period=1.1, duty=.70)        # as for getting free
+
+
+def ahead(s, e, seconds, speed=.1, **how):
+    """walks by what the depth sensor sees"""
+    for _ in range(round(seconds * 15)):
+        s.depth(e.packet())
+        def each(): c = ffi.new('struct tc_command *', C.tc_command_velocity(0, speed, 0)); [setattr(c, k, v) for k, v in how.items()]; s.command(c)
+        s.run(1 / 15, each)
+    return s.position()[1]
+
+
+@pytest.mark.parametrize('what, how', [(ramp(8), {}), (ramp(12), {}), (ramp(12), RAISED), (stairs, RAISED), (box(.5, 0, .03), RAISED)], ids=['ramp 8', 'ramp 12', 'ramp 12 raised', 'stairs', 'edge 30 mm'])
+def test_slopes_and_low_steps_do_not_stop_it(eyes_work, what, how):
+    s = SimRobot(change=what); e = Eyes(s); s.stand_up(); held = 0
+    for _ in range(7): ahead(s, e, 1, **how); held += s.robot.forward_blocked
+    assert held == 0 and s.position()[1] > .5 and s.mode == 'walking'
+
+
+@pytest.mark.parametrize('how', [{}, RAISED], ids=['usual', 'raised'])
+@pytest.mark.parametrize('what', [box(.5, 0, .5), box(.5, 0, .05), box(.5, 0, .4, .005, .005), box(.5, .055, .07, deep=.008), box(.5, .17, .185, deep=.008)], ids=['wall', 'edge 50 mm', 'post', 'low bar', 'high bar'])
+def test_what_it_cannot_climb_stops_it(eyes_work, what, how):
+    s = SimRobot(change=what); e = Eyes(s); s.stand_up(); front = .5 - ahead(s, e, 5, **how) - .0546; assert .24 < front < .34 and s.robot.forward_blocked and s.mode == 'standing', front
+
+
+def test_without_the_tilt_anything_near_stops_it(eyes_work):
+    s = SimRobot(change=ramp(12)); s.tilt_told = False; e = Eyes(s); s.stand_up(); ahead(s, e, 7); assert s.robot.forward_blocked and s.position()[1] < .45
+    s = SimRobot(change=ramp(12)); e = Eyes(s); s.stand_up(); ahead(s, e, 2); assert s.posture.known; s.tilt_told = False; ahead(s, e, .5); assert not s.posture.known
+    s = SimRobot(change=ramp(12)); s.vision.obstacle.ground = False; e = Eyes(s); s.stand_up(); ahead(s, e, 7); assert s.robot.forward_blocked and s.position()[1] < .45
+
+
+def test_it_sits_and_stands_up_on_a_slope_and_walks_on(eyes_work):
+    s = SimRobot(slope=10); e = Eyes(s); see = lambda seconds: [(s.depth(e.packet()), s.run(.1)) for _ in range(round(seconds * 10))]
+    see(.6); assert s.request('arm')[0]; see(1); assert s.request('stand')[0]; see(3); assert s.mode == 'standing' and not s.robot.forward_blocked; y = s.position()[1]; assert ahead(s, e, 3) > y + .18 and not s.robot.forward_blocked
+
+
+def test_it_walks_on_when_the_way_is_clear_again(eyes_work):
+    s = SimRobot(change=box(.45, 0, .3)); e = Eyes(s); s.stand_up(); y = ahead(s, e, 3); assert s.robot.forward_blocked; s.m.geom('block').pos[2] = -1; mid = ahead(s, e, .3); assert abs(mid - y) < .01; assert ahead(s, e, 3) > y + .15
 
 
 def test_own_legs_are_not_obstacles(eyes_work):

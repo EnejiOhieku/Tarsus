@@ -8,6 +8,8 @@
 #define SETTLE_LIMIT 1.5f       /* s, sit down anyway if the feet have not settled by then */
 #define OBSTACLE_CLEAR 0.05f    /* m beyond the stop distance */
 #define BACK_AWAY 0.10f         /* m to drive back after an obstacle vanished at close range */
+#define CLEAR_TIME 0.5f         /* s the way must be clear before that is believed */
+#define BELLY 0.0375f           /* m, the middle of the body above the floor when it sits. From the CAD */
 #define EMOTE_FADE 0.5f         /* s */
 #define EMOTE_WAIT 5.0f         /* s to reach the starting stance before giving up */
 #define EMOTE_RATE 8.0f         /* rad/s, above what any emote asks for: only a safeguard */
@@ -255,14 +257,12 @@ static void watch_obstacle(struct tc_robot *r, const struct tc_inputs *in, float
 {
     const float stop = r->cfg.obstacle_stop;
     if (in->vision_ok) r->faults &= ~(uint32_t)TC_FAULT_VISION; else r->faults |= TC_FAULT_VISION;
-    if (in->vision_ok && in->obstacle_seen) {
-        if (in->obstacle < stop) { r->obstacle_latched = true; r->backed = 0; }
-        else if (in->obstacle > stop + OBSTACLE_CLEAR) r->obstacle_latched = false;
-    } else if (r->obstacle_latched) {
-        /* It may be closer than the sensor can see. Only driving back proves there is room. */
-        r->backed -= r->gait.v[1] * dt;
-        if (r->backed > BACK_AWAY) r->obstacle_latched = false;
-    }
+    const bool seen = in->vision_ok && in->obstacle_seen, away = seen ? in->obstacle > stop + OBSTACLE_CLEAR : in->vision_ok && in->obstacle_clear;
+    r->clear_time = away ? r->clear_time + dt : 0;
+    if (seen && in->obstacle < stop) { r->obstacle_latched = true; r->backed = 0; }
+    /* Nothing seen: it may be closer than the sensor can see. Driving back proves there is room. */
+    else if (!seen && r->obstacle_latched) r->backed -= r->gait.v[1] * dt;
+    if (r->clear_time >= CLEAR_TIME || r->backed > BACK_AWAY) r->obstacle_latched = false;
     r->forward_blocked = r->obstacle_latched || (!in->vision_ok && r->cfg.require_vision);
 }
 
@@ -404,6 +404,18 @@ bool tc_robot_beep(const struct tc_robot *r, uint32_t now)
 {
     const uint32_t t = now % 1000;
     return r->gas_alarm ? t < 560 && t % 160 < 80 : r->buzzer && t < 100;
+}
+
+float tc_robot_height(const struct tc_robot *r)
+{
+    if (r->mode == TC_STANDING || r->mode == TC_WALKING || (r->mode == TC_SITTING && !r->sit_settled)) return r->gait.height;
+    float down = 0;
+    for (int i = 0; i < TC_LEGS; i++) {
+        float foot[3];
+        tc_leg_fk(i, r->q + 3 * i, foot);
+        down -= foot[2] / TC_LEGS;
+    }
+    return fmaxf(BELLY, down + TC_FOOT_R);
 }
 
 bool tc_robot_may_save(const struct tc_robot *r) { return r->mode == TC_DISARMED; }

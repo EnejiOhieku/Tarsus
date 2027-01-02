@@ -8,6 +8,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "tarsus/tc_a010.h"
+#include "tarsus/tc_obstacle.h"
 #include "vision.h"
 #include "vision_node.h"
 
@@ -119,13 +120,12 @@ static void read_task(void *arg)
             at += used;
             if (!done) continue;
             pthread_mutex_lock(&vision_lock);
-            const struct tc_region r = {vision_config.top, vision_config.bottom, vision_config.left, vision_config.right, vision_config.min_pixels};
+            const struct tc_obstacle_config c = vision_config.obstacle;
             const int unit = vision_config.depth_unit;
             const bool send = vision_config.depth_on;
             pthread_mutex_unlock(&vision_lock);
-            uint16_t mm = 0;
-            bool seen = tc_a010_nearest(&f, &r, unit, &mm);
-            link_send_obstacle(seen, mm);
+            const struct tc_posture p = link_posture();
+            link_send_obstacle(tc_obstacle_find(&c, &f, unit, &p));
             if (send && network_ok) hand_over(&a, &f);
             last_frame = xTaskGetTickCount();
             depth_ok = true;
@@ -163,5 +163,6 @@ void depth_start(void)
     if (!first || !spare || !third) { ESP_LOGE(TAG, "no memory"); return; }
     newest = (struct slot){third, 0, 0};        /* rows 0: nothing in it yet */
     xTaskCreatePinnedToCore(send_task, "depth_net", 6144, NULL, 6, &sender, NETWORK_CORE);
-    xTaskCreatePinnedToCore(read_task, "depth", 4096, first, 10, NULL, SENSOR_CORE);
+    xTaskCreatePinnedToCore(read_task, "depth", 16384, first,         /* tc_obstacle_find needs 11 KB */
+        10, NULL, SENSOR_CORE);
 }

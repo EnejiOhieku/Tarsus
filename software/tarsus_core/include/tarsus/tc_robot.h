@@ -54,6 +54,7 @@ struct tc_inputs {
     bool servo_ok;                                  /* the last write worked */
     bool vision_ok;                                 /* a fresh obstacle message exists */
     bool obstacle_seen; float obstacle;             /* m */
+    bool obstacle_clear;                            /* nothing in the way, and the ground ahead is in sight */
     bool gas_alarm;                                 /* the vision MCU reports gas now */
 };
 
@@ -76,7 +77,7 @@ struct tc_robot {
     float emote_time, emote_wait, emote_fade;       /* s, s, 1 playing to 0 gone */
     struct tc_gait_def good_gait;
     float from[TC_JOINTS], to[TC_JOINTS], move;     /* joint move between seated and standing, 0..1 */
-    float mode_time, arm_time, warn_time, critical_time, tilt_time, backed;
+    float mode_time, arm_time, warn_time, critical_time, tilt_time, backed, clear_time;
     uint32_t last_command_ms, last_active_ms;
     uint8_t servo_failures;
     bool lost;                                      /* walking, and commands stopped coming: it stands and waits for them */
@@ -95,6 +96,7 @@ bool tc_robot_emote(struct tc_robot *r, enum tc_source from, const char *name, s
 void tc_robot_tick(struct tc_robot *r, const struct tc_inputs *in, uint32_t now_ms);
 /* Whether the buzzer sounds at this moment: a short beep each second for the battery, four quick ones for gas. */
 bool tc_robot_beep(const struct tc_robot *r, uint32_t now_ms);
+float tc_robot_height(const struct tc_robot *r);     /* m, the middle of the body above the floor, in every mode. Calculated from the joints asked for */
 bool tc_robot_may_save(const struct tc_robot *r);   /* flash writes are safe now */
 const char *tc_mode_name(uint8_t mode);
 const char *tc_stop_reason_text(uint8_t reason);

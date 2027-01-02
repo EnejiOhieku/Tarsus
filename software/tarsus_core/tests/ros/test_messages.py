@@ -112,6 +112,9 @@ def test_safety_can_only_get_stricter():
     p = Params()
     for k, looser, stricter in (('command_timeout', .5, .2), ('lost_timeout', 6., 2.), ('idle_timeout', 60., 10.), ('battery_critical', 6., 6.8), ('battery_warn', 6.5, 7.2), ('tilt_fault', 60., 20.), ('obstacle_stop', .1, .5)):
         assert not setp(p, **{'safety__' + k: looser})[0].successful, k; assert setp(p, **{'safety__' + k: stricter})[0].successful, k
+    v = Params('vision')
+    for k, looser, stricter in (('step', .05, .02), ('slope', 20., 5.)): assert not setp(v, **{'obstacle__' + k: looser})[0].successful, k; assert setp(v, **{'obstacle__' + k: stricter})[0].successful, k
+    assert setp(v, obstacle__ground=False)[0].successful and not v.c.obstacle.ground
 
 
 def test_impossible_combinations_are_undone():

@@ -44,6 +44,7 @@ bool robot_emote(enum tc_source from, const char *name, size_t n, const char **w
 bool robot_command(enum tc_source from, const struct tc_command *c);
 /* Call with the lock held after a parameter changed. */
 void robot_params_changed(void);
+bool robot_posture(struct tc_link_message *m);      /* for the vision MCU's obstacle stop. False while the tilt is not known */
 void robot_link_message(const struct tc_link_message *m);
 
 void store_load(void);          /* before robot_start */

@@ -11,13 +11,38 @@ The camera, depth sensor, gas sensor, light, UART link and real frame rates are 
 |:---|:---|
 | `/camera/image/compressed` | JPEG from the camera, sent as it is. Default 640×480, at most 15 per second |
 | `/depth/image_raw` | Raw 100×100 bytes from the MaixSense A010 over UART, sent as they are. `8UC1`, distance = value × `depth.unit_mm` |
-| Obstacle distance | From every depth frame, over UART to the main MCU, which then refuses to walk forward |
+| Obstacle distance | From every depth frame, over UART to the main MCU, which then refuses to walk forward. [How it decides](#obstacle-stop) |
 | `/gas` | `tarsus_msgs/Gas` from the MQ-4, twice a second and at once when its state changes. Also over UART to the main MCU, which beeps |
 | `/camera/light` | How bright the light is, 0 to 1 (`std_msgs/Float32`), twice a second |
 
 - Only the newest picture is sent. On slow Wi-Fi the rate drops, the delay does not grow.
 - The depth sensor and the obstacle check run on the other core from the network, so Wi-Fi cannot delay them.
 - Settings are ROS 2 parameters, saved in flash: `ros2 param list /tarsus_vision`.
+
+## Obstacle stop
+
+The main MCU sends the robot's tilt and the height of its body 50 times a second. With them each depth picture becomes heights above the floor, and the stop **follows the ground ahead**:
+
+| Walks on | Stops, 30 cm before it |
+|:---|:---|
+| Steps, pipes and edges up to 40 mm | Anything higher |
+| Ramps up to about 15° | Steep ramps: some from 18°, all from 22° |
+| Under things higher than about 21 cm | Bars and pipes that would hit it |
+
+Calculated and simulated, with the robot at its usual height. **Never tried with the real sensor.**
+
+| Parameter | Default | What it does |
+|:---|:---|:---|
+| `obstacle.ground` | on | Off: stops for anything near, in a fixed part of the picture, ground or not |
+| `obstacle.step` | 0.040 m | Lower is stricter. It cannot be set higher |
+| `obstacle.slope` | 13° | Lower is stricter. It cannot be set higher. Ramps about 2° steeper still pass |
+| `obstacle.left`, `obstacle.right` | 25, 75 % | The watched strip, 21 cm wide at a distance of 30 cm. **The robot is wider** |
+| `obstacle.top`, `obstacle.bottom` | 25, 60 % | Only used with `obstacle.ground` off |
+
+- While the main MCU does not say how the robot stands, or its IMU is not calibrated, the stop works as with `obstacle.ground` off. `status` in the console tells which one is at work.
+- After a stop the robot walks forward again once the way has been clear for half a second, with the ground in sight right across, or after it has backed away 10 cm.
+- It does not see holes. Only the app looks for those.
+- **Flash both MCUs together.** They speak version 3 of their link. With different versions the robot does not walk forward.
 
 > [!NOTE]
 > The A010's packet format comes from [Sipeed's ROS driver](https://github.com/sipeed/MaixSense_ROS). That pixel 0 means "no echo" and 255 "too far" is assumed. Check it on the sensor before you rely on the obstacle stop.

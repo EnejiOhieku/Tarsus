@@ -39,7 +39,7 @@ static void motion_thread(void *a, void *b, void *c)
         const struct tc_attitude att = {.q = {t->quat[0], t->quat[1], t->quat[2], t->quat[3]}, .started = t->imu_ok};
         struct tc_inputs in = {
             .dt = (now - last) * 1e-3f, .imu_ok = t->imu_ok, .battery_ok = isfinite(t->battery), .battery = t->battery,
-            .servo_ok = servo_ok, .vision_ok = t->vision_ok, .obstacle_seen = t->obstacle_seen, .obstacle = t->obstacle,
+            .servo_ok = servo_ok, .vision_ok = t->vision_ok, .obstacle_seen = t->obstacle_seen, .obstacle_clear = t->obstacle_clear, .obstacle = t->obstacle,
             .gas_alarm = app.gas_state == TC_GAS_ALARM && now - app.gas_ms < 3000,
         };
         tc_attitude_tilt(&att, &in.rx, &in.ry);
@@ -145,6 +145,19 @@ bool robot_command(enum tc_source from, const struct tc_command *c)
     return ok;
 }
 
+bool robot_posture(struct tc_link_message *m)
+{
+    *m = (struct tc_link_message){.type = TC_LINK_POSTURE};
+    k_mutex_lock(&app.lock, K_FOREVER);
+    const struct tc_telemetry *t = &app.telemetry;
+    const struct tc_attitude att = {.q = {t->quat[0], t->quat[1], t->quat[2], t->quat[3]}, .started = t->imu_ok};
+    const bool known = t->imu_ok && app.cal.imu_done;       /* before that, which way the IMU sits is a guess */
+    tc_attitude_tilt(&att, &m->u.posture.rx, &m->u.posture.ry);
+    m->u.posture.height = tc_robot_height(&app.robot);
+    k_mutex_unlock(&app.lock);
+    return known;
+}
+
 void robot_link_message(const struct tc_link_message *m)
 {
     k_mutex_lock(&app.lock, K_FOREVER);
@@ -154,6 +167,7 @@ void robot_link_message(const struct tc_link_message *m)
     } else if (m->type == TC_LINK_OBSTACLE) {
         app.obstacle_ms = k_uptime_get();
         app.telemetry.obstacle_seen = m->u.obstacle.seen;
+        app.telemetry.obstacle_clear = m->u.obstacle.clear;
         app.telemetry.obstacle = m->u.obstacle.mm * 1e-3f;
     } else if (m->type == TC_LINK_GAS) {
         app.gas_ms = k_uptime_get();

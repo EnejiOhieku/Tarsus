@@ -116,7 +116,8 @@ If nothing works it stops, tells you why, and marks the place on the map. From t
 
 - **Stop**, a stick or a key ends it at once. It backs up only over floor it has seen. The joint limits, the obstacle stop and the check for drops stay on.
 - Each time goes into the inspection report: where, why, and how it ended.
-- **Held by the obstacle stop is not stuck.** In the simulation that stop also halts the robot before slopes of more than about 6°, steps, and some pipes of 3 to 4 cm, because they rise into the part of the depth picture that it watches. By itself the robot then looks for another way. It does not try to climb over.
+- **Held by the obstacle stop is not stuck.** That stop halts the robot before anything higher than 4 cm and slopes of more than about 15°. By itself the robot then looks for another way. It does not try to climb over.
+- **Tasks still go around slopes.** The stop now lets the robot walk up, also when you steer. But the app's own map counts everything more than 4 cm above the floor as an obstacle, and rising ground is that too. So *Go* and *Inspect* plan a way around it.
 - **Simulated:** with the usual gait it reached its goal over pipes in 97 % of the runs, before in 7 %. On all ground together it got free in 209 of 215 attempts, in about 5 s, and never fell. 17 alarms in 780 runs were false. [All results, and how to measure it yourself](../tarsus_rl/README.md#getting-stuck). On the real robot these limits will need another look.
 
 ### Gas and inspections

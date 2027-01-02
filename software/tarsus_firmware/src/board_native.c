@@ -27,7 +27,7 @@ static void fake_frame(struct k_work *w)
 {
     float d = env("TARSUS_OBSTACLE", 1.5f);
     const struct tc_link_message hello = {.type = TC_LINK_HELLO, .u.hello = {TC_LINK_VERSION, false}},
-        m = {.type = TC_LINK_OBSTACLE, .u.obstacle = {d > 0, (uint16_t)(d * 1000)}};
+        m = {.type = TC_LINK_OBSTACLE, .u.obstacle = {.seen = d > 0, .clear = d <= 0, .mm = (uint16_t)(d * 1000)}};
     robot_link_message(&hello);
     robot_link_message(&m);
 }
