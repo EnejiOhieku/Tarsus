@@ -143,7 +143,7 @@ def _push(g, angle, spin, way):
             if abs(angle) < .8:
                 held = held or t if g.m.forward_blocked else 0.
                 if held and t - held > .8: yield from _walk(g, math.pi, BACK); raise InTheWay
-                if g.map.unseen([ahead(g.pose, d * math.cos(angle), d * math.sin(angle)) for d in (.2, .25, .3, .35)], g.pose): return UNSEEN
+                if g._hole([ahead(g.pose, d * math.cos(angle), d * math.sin(angle)) for d in (.2, .25, .3, .35)], g.pose): return UNSEEN
             elif g.open(angle, .06) < .05: return 'it has not seen the floor on that side'
         if g.watcher.state == 'stuck' and t > 2.6: return g.watcher.why
         if gone >= enough and not g.watcher.again: return ''

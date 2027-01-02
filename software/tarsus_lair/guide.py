@@ -339,8 +339,8 @@ class Guide:
         return True
 
     def _hole(s, path, at):
-        """the first place ahead where it never saw floor. While it takes itself for held, its place on the map stays. In case it does get on, only the floor it sees now counts then"""
-        return s.map.unseen(path, at) or (ahead(at, .3, 0.) if s.held and np.median(s.map.clear[35:55]) < .33 else None)
+        """the first place ahead where it never saw floor. While it takes itself for held, its place on the map stays. In case that is wrong, only the floor it sees now counts, then and until the map is put right"""
+        return s.map.unseen(path, at) or (ahead(at, .3, 0.) if (s.held or math.hypot(*s.doubt) > .02) and np.median(s.map.clear[35:55]) < .33 else None)
 
     def _make_sure(s, hole):
         """faces a place where the ground goes down out of sight. True if it is floor after all"""
@@ -353,8 +353,9 @@ class Guide:
     def _face(s, degrees): yield from s._turn(wrap(math.radians(degrees) - s.pose[2])); return 'Turned'
 
     def _back(s, d):
+        """only over floor that it has seen"""
         at = s.track.pose; end = s.clock() + 4
-        while math.hypot(s.track.x - at[0], s.track.y - at[1]) < d and s.clock() < end: yield -.06, 0., 0.
+        while math.hypot(s.track.x - at[0], s.track.y - at[1]) < d and s.clock() < end and s.open(math.pi, .04) >= .04: yield -.06, 0., 0.
         yield 0., 0., 0.
 
     def _turn(s, angle, until=lambda: False):
@@ -374,7 +375,9 @@ class Guide:
     def _move(s, forward=0., turn=0.):
         """m and degrees, turned first"""
         if turn: yield from s._turn(math.radians(turn))
-        if forward < 0: yield from s._back(min(.3, -forward))               # it cannot see behind itself
+        if forward < 0:
+            if s.open(math.pi, .04) < .04: raise Failed('It has not seen the floor behind it, and does not back up there. Turn it round first')
+            yield from s._back(min(.3, -forward))               # it cannot see behind itself
         elif forward: at = s.pose; yield from s._go(*ahead(at, forward, 0.), near=.08)
         return 'Done'
 

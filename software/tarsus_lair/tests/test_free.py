@@ -143,6 +143,14 @@ def test_taken_for_held_it_trusts_only_what_it_sees_now(monkeypatch):
     """in a smooth pipe nothing shows that it gets on, so its place on the map stays. If it does get on, the floor it remembers is behind it"""
     g = Robot(monkeypatch, bumpy=False).g; path = [(.05 * i, 0.) for i in range(30)]; g.map.sure[:] = -2; g.map.clear[:] = .25; assert g._hole(path, (0., 0., 0.)) is None
     g.held = 0., 0.; assert g._hole(path, (0., 0., 0.)) == pytest.approx((.3, 0.)); g.map.clear[:] = .8; assert g._hole(path, (0., 0., 0.)) is None
+    g.held = None; g.doubt = .16, 0.; assert g._hole(path, (0., 0., 0.)) is None; g.map.clear[:] = .25; assert g._hole(path, (0., 0., 0.))           # and as long as the map may still be wrong by that
+
+def test_backs_up_only_over_floor_it_has_seen(monkeypatch):
+    """also when something stands in its way, and also if it was not held when it seemed to be"""
+    r = Robot(monkeypatch, bumpy=False); g = r.g; g.map.sure[:] = -2; i, _ = g.map.cell(-.32, 0.); g.map.sure[:i] = 0; g.map.trod[:] = False
+    for doubt, far in (((0., 0.), (.09, .15)), ((-.10, 0.), (-.01, .02))):
+        g.doubt = doubt; at = r.at[0]; g.job = g._back(.3); g.task = 'go'; r.run(5, lambda: not g.job); assert far[0] < at - r.at[0] < far[1], (doubt, r.at)
+    g.start('move', -.2, 0.); r.run(5, lambda: not g.job); assert not g.ok and 'behind' in g.result
 
 def test_the_same_place_again_goes_on_with_the_next_way(monkeypatch):
     r = Robot(monkeypatch); g = r.g; g.start('go', 2., 0.); r.run(2); g.get_free(); r.run(20, lambda: not g.rescue); assert g.freed[2] == 1; g.freed = (*g.pose[:2], 1, g.clock()); g.get_free(); first = len(r.did); r.run(1.5); assert any(f < 0 for f, *_ in r.did[first:])           # this time it backs up first
