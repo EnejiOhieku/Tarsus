@@ -12,8 +12,13 @@ CELL, SIDE = .05, 240               # m, cells: a map of 12 x 12 m, begun in the
 LENS = (.0546, 0., .0072)           # m, the depth sensor in the robot, from tarsus.urdf.xacro
 FOV = math.radians(70), math.radians(60)
 RAYS, HALF = 90, math.radians(35)
-LOW, HIGH = .04, .18                # m above the floor: lower is stepped over, higher is walked under
-DROP = -.05                         # m: floor this much lower is a hole or stairs
+LOW, HIGH = .04, .18                # m above the ground: lower is stepped over, higher is walked under
+DROP = -.05                         # m: ground this much lower at once is a hole or stairs
+RISE, HIDDEN = math.tan(math.radians(13)), .10      # the ground may go up and down so steeply, as for the robot's obstacle stop, and may have gone on rising so many metres out of sight
+SECTORS, SPAN, PIECE, PIECES = 18, math.radians(32.5), .02, 120       # so many, up to SPAN to each side, follow their own ground in pieces of PIECE metres
+GAP, ROWS = .05, .48                # m and 1/m: level floor d metres from the lens shows again after ROWS d^2, more than twice the distance of two rows of pixels. If it is out of sight for GAP longer, and lower behind, something goes down there
+NEAR, FIRST = .30, .40              # m: nearer than NEAR the ground may begin to rise out of sight, and nearer than FIRST it must come into sight
+LOOK = .29                          # m: so near it goes to a place where the ground goes down out of sight, to see whether it is a slope
 EASY = .22                          # m beside the lowest line of a pipe: so far up its side it may walk
 FAR = 2.0                           # m, what is seen farther away is not used
 INNER = .85 * FAR, math.radians(30) # m and to each side: only what is seen inside this tells where the robot is. At the border of its view things come in and floor seems to rise, and that border goes along with it
@@ -49,6 +54,24 @@ def in_pipe(p):
     low = -float(across @ c[3:5]) / (2 * k); side = (q[:, :2] @ across) - low
     if np.subtract(*np.quantile(side, (.97, .03))) < .3: return p           # too narrow a strip to tell
     out = p.copy(); out[:, 2] -= k * np.minimum(abs(p[:, :2] @ across - low), EASY) ** 2; return out
+
+
+def above(p, roll=0., pitch=0.):
+    """How high every point lies above the ground at its place, by the rule of the robot's obstacle stop (tc_obstacle.c): outwards in each
+    direction the ground may rise and fall like a slope, and the robot steps over what is lower than LOW. Also what lies behind a place where
+    the ground goes down too much at once: 0 nothing, 1 it may be a slope whose beginning is out of sight, 2 it is an edge, 3 too little was
+    seen to tell. roll, pitch: how the robot stands"""
+    if not len(p): return np.zeros(0), np.zeros(0, int)
+    z = p[:, 2]; r = np.hypot(p[:, 0], p[:, 1]); k = ((np.arctan2(p[:, 1], p[:, 0]) + SPAN) / (2 * SPAN) * SECTORS).astype(int).clip(0, SECTORS - 1); i = (r / PIECE).astype(int).clip(0, PIECES - 1); n = k * PIECES + i; count = np.bincount(n, minlength=SECTORS * PIECES)
+    begin = np.cumsum(count) - count; order = z[np.lexsort((z, n))]; low, lowest = (np.where(count > 2, order[(begin + c).clip(0, len(z) - 1)], np.nan).reshape(SECTORS, PIECES) for c in (count // 4, 1))           # the ground in each piece: a quarter of its points lie lower
+    a = (np.arange(SECTORS) + .5) / SECTORS * 2 * SPAN - SPAN; lean = np.stack([np.cos(a), np.sin(a), 0 * a], 1) @ leaned(roll, pitch).T; lean = lean[:, 2] / np.hypot(lean[:, 0], lean[:, 1]); up, off = np.maximum(lean, 0.), np.minimum(lean, 0.)
+    g, last, end = np.zeros(SECTORS), np.zeros(SECTORS), np.full(SECTORS, np.inf); what = np.zeros(SECTORS, int); least, most = np.zeros((2, SECTORS, PIECES)); past = np.zeros((SECTORS, PIECES), int)
+    for j in range(PIECES):                     # g: the ground where it was last seen, at a distance of last. It begins under the robot and goes on as the robot stands
+        x = (j + .5) * PIECE; new = low[:, j]; first = last == 0; gap = x - last; under = g + np.where(first, x * off, 0.); far = np.where(first, x > FIRST, gap > GAP + ROWS * (last - LENS[0]) ** 2)
+        top = g + np.where(first, x * np.maximum(up, RISE if x < NEAR else 0.), np.where(what > 0, RISE * gap, RISE * np.minimum(gap, HIDDEN) + up * np.maximum(gap - HIDDEN, 0.))); down = g - RISE * gap; here = np.clip(new, down, top)
+        ok = np.isfinite(new) & (what == 0); gone = ok & ((new - under < DROP) | far & (lowest[:, j] - under < -.015)); ok &= ~gone; end[gone] = last[gone] + PIECE / 2; what[gone] = np.where(new - under < -RISE * gap - .02, 2, 1)[gone]
+        g, last = np.where(ok, here, g), np.where(ok, x, last); least[:, j], most[:, j] = np.where(ok, here, down), np.where(ok, here, top); past[:, j] = np.where(far & ~ok, 3, 0)
+    return z - np.clip(z, least[k, i], most[k, i]), np.where(r > end[k], what[k], past[k, i])
 
 
 class Track:
@@ -102,7 +125,7 @@ def spread(a, r):
 
 
 class Map:
-    def __init__(s): s.sure, s.marks = np.zeros((2, SIDE, SIDE), np.float32); s.fix = (0., 0., 0.); s.sweeps = 0; s.ranges = np.full(RAYS, np.nan); s.clear = np.zeros(RAYS); s.avoid, s.trod = np.zeros((2, SIDE, SIDE), bool); s.knew = False          # sure[x, y]: above 0 is an obstacle, below 0 floor; marks: everything that stands out, also what it walks under, to know the place again; fix takes Track's pose onto the map; avoid: where it got stuck, for good; trod: where it has been; knew: the last picture was recognised
+    def __init__(s): s.sure, s.marks = np.zeros((2, SIDE, SIDE), np.float32); s.fix = (0., 0., 0.); s.sweeps = 0; s.ranges = np.full(RAYS, np.nan); s.clear = np.zeros(RAYS); s.avoid, s.trod, s.down = np.zeros((3, SIDE, SIDE), bool); s.above = None; s.knew = False          # sure[x, y]: above 0 is an obstacle, below 0 floor; marks: everything that stands out, also what it walks under, to know the place again; fix takes Track's pose onto the map; avoid: where it got stuck, for good; trod: where it has been; down: here the ground goes down out of sight, a slope or an edge; above: what above() said about the last picture; knew: the last picture was recognised
     wall = property(lambda s: s.sure > .5)
     floor = property(lambda s: s.sure < -.3)
     @staticmethod
@@ -112,42 +135,58 @@ class Map:
     def pose(s, track): x, y = ahead(s.fix, track[0], track[1]); return x, y, wrap(s.fix[2] + track[2])
 
     @staticmethod
-    def rays(p):
+    def rays(p, roll=0., pitch=0.):
         """nearest obstacle in each of RAYS directions, right to left, or NaN; and how far the floor is seen"""
-        p = in_pipe(p); r, a = np.hypot(p[:, 0], p[:, 1]), np.arctan2(p[:, 1], p[:, 0]); i = np.rint((a + HALF) / (2 * HALF) * (RAYS - 1)).astype(int); ok = (i >= 0) & (i < RAYS) & (r < FAR); r, i, z = r[ok], i[ok], p[ok, 2]
-        hit = (z > LOW) & (z < HIGH); near = np.full(RAYS, np.nan); far = np.zeros(RAYS)
+        return Map._rays(p, *Map.over(p, roll, pitch)[:2])[:2]
+
+    @staticmethod
+    def over(p, roll, pitch):
+        """what above() says, and the heights by which to tell things apart. In a pipe the sides are its marks, and may be walked on a little"""
+        q = in_pipe(p)
+        if q is p: z, past = above(p, roll, pitch); return z, past, z
+        return q[:, 2], np.zeros(len(p), int), p[:, 2]
+
+    @staticmethod
+    def _rays(p, z, past):
+        """also in which directions the ground goes down out of sight, where clear ends"""
+        r, a = np.hypot(p[:, 0], p[:, 1]), np.arctan2(p[:, 1], p[:, 0]); i = np.rint((a + HALF) / (2 * HALF) * (RAYS - 1)).astype(int); ok = (i >= 0) & (i < RAYS) & (r < FAR); r, i, z, past = r[ok], i[ok], z[ok], past[ok]
+        hit = (z > LOW) & (z < HIGH); near = np.full(RAYS, np.nan); far = np.zeros(RAYS); down = np.zeros(RAYS, bool)
         for k in np.unique(i[hit]):
             d = np.sort(r[hit & (i == k)]); d = d[d < d[0] * 1.08 + .02]
             if len(d) > 1: near[k] = np.median(d)           # one lonely pixel is noise
-        flat = (z < LOW) & (z >= DROP); np.maximum.at(far, i[flat], r[flat]); low = z < DROP
+        flat = (z < LOW) & (z >= DROP) & (past == 0); np.maximum.at(far, i[flat], r[flat]); low = (past == 2) | (z < DROP) & (past == 0); down[i[past == 1]] = True
         for k in np.unique(i[low]):             # the danger is the edge, where the floor ends, not the lower floor behind it
             if (low & (i == k)).sum() > 1: edge = r[flat & (i == k) & (r < r[low & (i == k)].min())]; near[k] = np.fmin(near[k], edge.max() if len(edge) else .15)
-        return near, np.where(np.isfinite(near), near - CELL, far)
+        clear = np.where(np.isfinite(near), near - CELL, far); return near, np.where(down, np.minimum(clear, far), clear), down & ~(near < far)
 
-    def glance(s, p): s.ranges, s.clear = s.rays(p)          # what is ahead now, without drawing it
+    def glance(s, p, roll=0., pitch=0.):
+        """what is ahead now, without drawing it. Returns where the ground goes down out of sight"""
+        z, past, high = s.over(p, roll, pitch); s.above = high, past; s.ranges, s.clear, down = s._rays(p, z, past); return down
 
-    def see(s, p, track):
+    def see(s, p, track, roll=0., pitch=0.):
         """one depth picture, taken at Track's pose"""
-        near, clear = s.ranges, s.clear = s.rays(p); angle = np.linspace(-HALF, HALF, RAYS); at = s.pose(track); hit = np.isfinite(near); seen = s.outstanding(p)
+        down = s.glance(p, roll, pitch); near, clear = s.ranges, s.clear; angle = np.linspace(-HALF, HALF, RAYS); at = s.pose(track); hit = np.isfinite(near); seen = s.outstanding(p, s.above[0])
         inner = seen[(np.hypot(*seen.T) < INNER[0]) & (abs(np.arctan2(seen[:, 1], seen[:, 0])) < INNER[1])]
         if len(inner) > 15 and s.sweeps > 10: at = s._match(inner[::max(1, len(inner) // 150)], at, track)
         else: s.knew = False
         s.sweeps += 1; change = np.zeros_like(s.sure); d = np.arange(.12, FAR, CELL * .8)[:, None]; a = at[2] + angle; i, j = (np.floor((c + d * f) / CELL).astype(int) + SIDE // 2 for c, f in ((at[0], np.cos(a)), (at[1], np.sin(a))))
         ok = (d < clear) & (i >= 0) & (i < SIDE) & (j >= 0) & (j < SIDE); change[i[ok], j[ok]] = MISS
+        for k in (.5, 1.5): x, y = (np.floor((c + (clear[down] + k * CELL) * f) / CELL).astype(int) + SIDE // 2 for c, f in ((at[0], np.cos(a[down])), (at[1], np.sin(a[down])))); v = (x >= 0) & (x < SIDE) & (y >= 0) & (y < SIDE); s.down[x[v], y[v]] = True
+        s.down[change == MISS] = False
         i, j = (np.floor((c + near[hit] * f) / CELL).astype(int) + SIDE // 2 for c, f in ((at[0], np.cos(a[hit])), (at[1], np.sin(a[hit])))); ok = (i >= 0) & (i < SIDE) & (j >= 0) & (j < SIDE); change[i[ok], j[ok]] = HIT
         s.sure = np.clip(s.sure + change, -MOST, MOST); s.sure[s.avoid] = MOST; s.stand(at)
         i, j = (np.floor(c / CELL).astype(int) + SIDE // 2 for c in ahead(at, *seen.T)); ok = (i >= 0) & (i < SIDE) & (j >= 0) & (j < SIDE); i, j = np.unique(np.stack([i[ok], j[ok]]), axis=1)
         x, y = behind(at, *((g - SIDE // 2 + .5) * CELL for g in np.ogrid[:SIDE, :SIDE])); s.marks[(x > .15) & (abs(y) < .6 * x) & (x < .9 * FAR)] *= .96; s.marks[i, j] = np.minimum(s.marks[i, j] + HIT, MOST); return at
 
     @staticmethod
-    def outstanding(p):
-        """where something rises from the floor, at any height, as N x 2 seen from the robot, every place once"""
-        q = p[(p[:, 2] > LOW) & (np.hypot(p[:, 0], p[:, 1]) < FAR), :2]; cells, first, n = np.unique(np.floor(q / (CELL / 2)).astype(int), axis=0, return_index=True, return_counts=True); return q[first[n > 1]]
+    def outstanding(p, z):
+        """where something rises from the ground, at any height, as N x 2 seen from the robot, every place once"""
+        q = p[(z > LOW) & (np.hypot(p[:, 0], p[:, 1]) < FAR), :2]; cells, first, n = np.unique(np.floor(q / (CELL / 2)).astype(int), axis=0, return_index=True, return_counts=True); return q[first[n > 1]]
 
     def stand(s, at):
         """where the robot is there is floor"""
         i, j = s.cell(*at[:2]); r = 3
-        if r <= i < SIDE - r and r <= j < SIDE - r: q = s.sure[i - r:i + r + 1, j - r:j + r + 1]; q[q == 0] = -1; s.trod[i - r:i + r + 1, j - r:j + r + 1] = True
+        if r <= i < SIDE - r and r <= j < SIDE - r: q = s.sure[i - r:i + r + 1, j - r:j + r + 1]; q[q == 0] = -1; s.trod[i - r:i + r + 1, j - r:j + r + 1] = True; s.down[i - r:i + r + 1, j - r:j + r + 1] = False
 
     def _match(s, seen, at, track):
         """tries small shifts and turns, and keeps the one where what it sees lies best on what it knows. That also shows when the feet slip or the robot is held up"""
@@ -161,6 +200,10 @@ class Map:
     def bump(s, at, d):
         """the robot itself refused to walk on: remember what is there"""
         for y in (-.05, 0, .05): i, j = s.cell(*ahead(at, d, y)); 0 <= i < SIDE and 0 <= j < SIDE and s.sure.__setitem__((i, j), MOST)
+
+    def shut(s, hole, at):
+        """the floor at hole stays out of sight, also from near: an edge, for the map. So is all that goes down out of sight close to the robot"""
+        s.bump((*hole, at[2]), 0.); i, j = s.cell(*at[:2]); I, J = np.ogrid[:SIDE, :SIDE]; near = s.down & ((I - i) ** 2 + (J - j) ** 2 < (.45 / CELL) ** 2); s.sure[near] = MOST
 
     def shun(s, at, d, half=.20):
         """it got stuck d ahead, on something too low to count as an obstacle: never plan a way over it again"""
@@ -180,7 +223,7 @@ class Map:
 
     def costs(s, at, unknown=3.):
         """what each cell costs to cross; inf is not possible"""
-        wall = s.wall; c = np.where(s.floor, 1., unknown); c[spread(wall, round(ROOM / CELL))] += 4; tight = spread(wall, round(BODY / CELL)); i, j = s.cell(*at[:2]); I, J = np.ogrid[:SIDE, :SIDE]
+        wall = s.wall; c = np.where(s.floor, 1., unknown); c[spread(wall, round(ROOM / CELL))] += 4; c[spread(s.down & ~wall, round(BODY / CELL) + 1)] += 2; tight = spread(wall, round(BODY / CELL)); i, j = s.cell(*at[:2]); I, J = np.ogrid[:SIDE, :SIDE]
         c[tight] = np.inf; near = (I - i) ** 2 + (J - j) ** 2 <= (.25 / CELL) ** 2; c[near & tight & ~wall] = 12; c[[0, -1]] = c[:, [0, -1]] = np.inf; return c     # already too close to something: it may walk out
 
     def reach(s, at, goal=None, unknown=3.):
@@ -226,10 +269,12 @@ class Map:
         t = spread(s.wall, round(BODY / CELL) - 1); return any(t[s.cell(*p)] for p in path[4:])
 
     def unseen(s, path, at):
-        """the first point of the path just ahead whose floor was never seen, or None. From there on it could be stairs or glass"""
+        """the first point of the path just ahead whose floor was never seen, or None. From there on it could be stairs or glass. Where the ground goes down out of sight it may go a little nearer, to look, but not with a foot beside its path either"""
         for x, y in path:
-            a, b = behind(at, x, y)
-            if .15 < math.hypot(a, b) < .36 and a > 0 and (max(abs(x), abs(y)) > CELL * (SIDE // 2 - 1) or s.sure[s.cell(x, y)] == 0): return x, y
+            a, b = behind(at, x, y); r = math.hypot(a, b)
+            if .15 < r < .36 and a > 0 and (max(abs(x), abs(y)) > CELL * (SIDE // 2 - 1) or s.sure[s.cell(x, y)] == 0 and (r < LOOK or not s.down[s.cell(x, y)])): return x, y
+        i, j = s.cell(*at[:2]); r = 7; i0, j0 = max(0, i - r), max(0, j - r); c = np.argwhere(s.down[i0:i + r + 1, j0:j + r + 1] & (s.sure[i0:i + r + 1, j0:j + r + 1] <= .5))
+        if len(c): X, Y = s.middle(c[:, 0] + i0, c[:, 1] + j0); a, b = behind(at, X, Y); n = np.flatnonzero((a > 0) & (a < LOOK) & (abs(b) < BODY + CELL / 2)); return (float(X[n[0]]), float(Y[n[0]])) if len(n) else None
 
     def edges(s, at, skip=()):
         """where known floor ends in the unknown, nearest and largest first: (cost, x, y, path)"""

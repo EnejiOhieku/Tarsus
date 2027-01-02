@@ -127,7 +127,7 @@ def test_the_same_place_again_goes_on_with_the_next_way(monkeypatch):
 
 def test_a_late_picture_gets_the_tilt_and_the_place_of_its_own_moment(monkeypatch):
     """it rocks and turns while it is stuck: 2 degrees too much are 2 cm at half a metre"""
-    r = Robot(monkeypatch, bumpy=False); g = r.g; seen = []; monkeypatch.setattr(g, '_ground', lambda cloud, late=0.: seen.append(cloud[:, 2].mean())); lean = lambda a: N(w=math.cos(a / 2), x=0., y=math.sin(a / 2), z=0.)
+    r = Robot(monkeypatch, bumpy=False); g = r.g; seen = []; monkeypatch.setattr(g, '_ground', lambda cloud, late=0., *lean: seen.append(cloud[:, 2].mean())); lean = lambda a: N(w=math.cos(a / 2), x=0., y=math.sin(a / 2), z=0.)
     flat = look([0., 0., 0.], [])
     for k in range(10): r.now += .02; g.imu(N(angular_velocity=N(z=0.), orientation=lean(0. if k < 5 else .05)))
     g.depth(100, 100, flat, .11); g.depth(100, 100, flat); assert abs(seen[0]) < .004 and abs(seen[1]) > .01

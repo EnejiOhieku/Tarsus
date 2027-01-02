@@ -30,8 +30,8 @@ def look(a): a.show = True; return a.guide.scene()
 @tool('What the depth sensor (a point cloud) measures ahead, 35 degrees to each side: distances, things with width and height, openings and whether the robot fits through, slope and roughness of the ground, edges, holes, headroom. Exact where the camera only guesses.')
 def scan(a):
     g = a.guide
-    with g.lock: p, near, clear = g.cloud if g.fresh('depth') else None, g.map.ranges.copy(), g.map.clear.copy()
-    return shapes.tell(p, near, clear)
+    with g.lock: p, near, clear, over = g.cloud if g.fresh('depth') else None, g.map.ranges.copy(), g.map.clear.copy(), g.map.above
+    return shapes.tell(p, near, clear, over)
 @tool('Point at something in the last camera picture. The depth sensor then tells how far it is, how high and where on the map, for go_near, and you get that part of the picture enlarged. For everything it has no name for, and to read signs, labels and dials.', across=('number', 'percent from the left edge of the picture, 0 to 100'), down=('number', 'percent from the top edge, 0 to 100'))
 def point(a, across, down):
     j = a.shown or a.guide.jpeg
@@ -219,11 +219,11 @@ class Hands:
     def y(s): "metres left of the start"; return s._g.pose[1]
     def heading(s): "degrees, left is positive"; return math.degrees(s._g.pose[2])
     def distance_ahead(s): "metres free ahead, 2 at most"; s._senses(); return s._g.map.room()
-    def distance(s, angle=0): "metres to an obstacle at this angle, -35 to 35; 2 if free, None if unknown"; return shapes.distance(s._cloud(), _n(angle))
-    def objects(s): "from the depth sensor, nearest first: .away .angle .width .height .bottom .shape .x .y (map)"; p, at = s._cloud(), s._g.pose; return [{**o, **dict(zip(('x', 'y'), places.ahead(at, o['x'], o['y'])))} for o in shapes.objects(p)]
+    def distance(s, angle=0): "metres to an obstacle at this angle, -35 to 35; 2 if free, None if unknown"; p, o = s._cloud(); return shapes.distance(p, _n(angle), over=o)
+    def objects(s): "from the depth sensor, nearest first: .away .angle .width .height .bottom .shape .x .y (map)"; (p, o), at = s._cloud(), s._g.pose; return [{**o, **dict(zip(('x', 'y'), places.ahead(at, o['x'], o['y'])))} for o in shapes.objects(p, over=o)]
     def gaps(s): "openings, widest first: .angle .width .deep .fits"; s._senses(); return shapes.gaps(s._g.map.ranges, s._g.map.clear)
-    def ground(s): "ahead: .slope .side .rough .step .hole (metres ahead, or None)"; return shapes.ground(s._cloud())
-    def headroom(s): "metres under what hangs over the way, or None"; return shapes.headroom(s._cloud())
+    def ground(s): "ahead: .slope .side .rough .step .hole .down (metres ahead, or None; down: it goes down out of sight there, a slope or an edge)"; return shapes.ground(*s._cloud())
+    def headroom(s): "metres under what hangs over the way, or None"; p, o = s._cloud(); return shapes.headroom(p, over=o)
     def things(s, name=None): "recognised and on the map, nearest first: .name .x .y .away"; at = s._g.pose; return [dict(name=t['name'], x=t['x'], y=t['y'], away=math.hypot(t['x'] - at[0], t['y'] - at[1])) for t in s._g.known(name and (sight.known(str(name)) or str(name)))]
     def nearest(s, name=None): "the first of things(name), or None"; return next(iter(s.things(name)), None)
     def sees(s, name): "is it in the camera picture now"; n = sight.known(str(name)); return any(t['name'] == n for t in s._g.now_seen)
@@ -260,7 +260,10 @@ class Hands:
     def kept(s, name, otherwise=None): "what keep saved"; return s._a.memory()['kept'].get(str(name), otherwise)
     def _senses(s):
         if not s._g.fresh('depth') and not s._a.ready()[0]: raise Failed('Nothing comes from the depth sensor')
-    def _cloud(s): s._senses(); return s._g.cloud
+    def _cloud(s):
+        """and what places.above said about it"""
+        s._senses()
+        with s._g.lock: return s._g.cloud, s._g.map.above
 
 
 class Ghost(Hands):

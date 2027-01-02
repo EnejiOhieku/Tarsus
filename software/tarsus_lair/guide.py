@@ -77,11 +77,11 @@ class Guide:
         with s.lock:
             m = s.m; s.heard['depth'] = time.monotonic()
             if not m or not s.up or m.emote or len(raw) != rows * cols: return             # sitting, its legs are in front of the lens
-            s._ground(places.points(rows, cols, raw, s.unit, *s._leaned(late), m.height), late)
-    def _ground(s, cloud, late=0.):
+            lean = s._leaned(late); s._ground(places.points(rows, cols, raw, s.unit, *lean, m.height), late, *lean)
+    def _ground(s, cloud, late=0., roll=0., pitch=0.):
         now = time.monotonic(); s.cloud = cloud; s.watcher.cloud(now - late, cloud)
-        if abs(s.m.wz) > BLUR: s.map.glance(cloud)
-        else: s.map.see(cloud, s._was(late)); s.placed.append((now, s.pose, s.track.pose, s.map.knew))
+        if abs(s.m.wz) > BLUR: s.map.glance(cloud, roll, pitch)
+        else: s.map.see(cloud, s._was(late), roll, pitch); s.placed.append((now, s.pose, s.track.pose, s.map.knew))
     def gas(s, m):
         with s.lock: s.air.reading(m, s.pose)
     def picture(s, jpeg, late=0.):
@@ -315,7 +315,7 @@ class Guide:
             hole = s.map.unseen(path, at) if want[0] > 0 else None
             if hole:                        # never onto floor it has not seen
                 unsure = unsure or now; yield 0., 0., 0.
-                if now - unsure > 1.2: unsure = 0.; tries += 1; s.map.bump((*hole, at[2]), 0.); path = None
+                if now - unsure > 1.2: unsure = 0.; tries += 1; s.map.shut(hole, at); path = None
                 if tries > 6: raise Failed('It cannot see the floor there')
                 continue
             unsure = 0.; yield want

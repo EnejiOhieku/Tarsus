@@ -66,6 +66,18 @@ The tilt is the newest one, so up to about 0.1 s younger than the picture. The t
 - **Ground out of sight may have gone on rising**, for up to 10 cm. Without that the rule lost a ramp it saw from far away.
 - **It looks 1.6 m ahead.** On a ramp of 12° it follows the ground for 1.3 m. If `safety.obstacle_stop` is set higher than that, it may stop too early there.
 
+## The app's map
+
+Asked for on 2 January 2027, after the stop was built. *Go*, *Inspect* and the other tasks plan on a map of their own, where everything more than 4 cm above the floor under the robot is an obstacle, and everything more than 5 cm below it is a hole. So they go around slopes that the stop now lets it walk, and getting free gives up before steps. The map gets the same rule:
+
+- Each direction follows the ground outwards, in pieces of 2 cm, up and **down** by at most the slope of the stop. What the map calls height is then the height above the ground at that place. The 4 cm, the 18 cm for walking under things and the 5 cm for holes stay as they are.
+- **Going up**, ground out of sight may have gone on rising for 10 cm, as in the stop.
+- **Going down**, only ground that is really seen counts. If lower ground comes into view behind a gap, it may be a slope or a hole. If a slope could explain it, the map calls it unknown, and the robot does not walk onto floor it has not seen. If not, it is a hole, as before.
+- Recognising the place again also uses these heights. Otherwise the surface of a slope, which seems to sink as the robot climbs, would count as things that move.
+- This is the app's code, `places.py`, also used by `tarsus_guide`. The robot's firmware does not change, and its obstacle stop has the last word.
+
+**It must not** walk into any hole or off any edge that it avoided before. That is measured with edges and ditches of several depths, next to slopes and steps.
+
 ## What is known from the trial
 
 A throwaway version in Python, simulated, 20 pieces of ground each:

@@ -13,10 +13,13 @@ GRID = .04                          # m, cells for finding what belongs together
 VIEW = 35                           # degrees to each side that it sees
 
 
-def objects(p, most=8):
-    """separate things standing up from the floor, nearest first: away, angle (degrees, left is positive), width, height, bottom, shape, x, y"""
+def _over(p, o): return places.above(p) if o is None else o
+
+
+def objects(p, most=8, over=None):
+    """separate things standing up from the ground, nearest first: away, angle (degrees, left is positive), width, height, bottom, shape, x, y"""
     if p is None or not len(p): return []
-    q = p[(p[:, 2] > LOW) & (np.hypot(p[:, 0], p[:, 1]) < 2.4)]
+    z = _over(p, over)[0]; i = (z > LOW) & (np.hypot(p[:, 0], p[:, 1]) < 2.4); q = np.c_[p[i, :2], z[i]]
     if len(q) < 4: return []
     c = np.floor(q[:, :2] / GRID).astype(int); c -= c.min(0) - 1; n, m = c.max(0) + 2; full = np.zeros((n, m), bool); full[c[:, 0], c[:, 1]] = True; mark = np.zeros((n, m), int); k = 0
     for i, j in np.argwhere(full):                  # cells that touch belong together
@@ -41,17 +44,18 @@ def objects(p, most=8):
 def _in(p, angle, half): return abs(np.degrees(np.arctan2(p[:, 1], p[:, 0])) - angle) <= half
 
 
-def distance(p, angle=0., half=4.):
+def distance(p, angle=0., half=4., over=None):
     """metres to the nearest obstacle in that direction, FAR if the floor is free, None if it does not see there"""
     if p is None or abs(angle) > VIEW: return None
-    q = p[_in(p, angle, half)]
-    if not len(q): return None
-    r = np.sort(np.hypot(q[:, 0], q[:, 1])[(q[:, 2] > LOW) & (q[:, 2] < HIGH)]); return FAR if len(r) < 2 or r[1] > FAR else float(r[1])
+    i = _in(p, angle, half)
+    if not i.any(): return None
+    q, z = p[i], _over(p, over)[0][i]; r = np.sort(np.hypot(q[:, 0], q[:, 1])[(z > LOW) & (z < HIGH)]); return FAR if len(r) < 2 or r[1] > FAR else float(r[1])
 
 
-def headroom(p, half=.15):
-    """the lowest thing hanging over the way ahead, in metres above the floor, or None"""
+def headroom(p, half=.15, over=None):
+    """the lowest thing hanging over the way ahead, in metres above the ground, or None"""
     if p is None or not len(p): return None
+    p = np.c_[p[:, :2], _over(p, over)[0]]
     way = p[(abs(p[:, 1]) < half) & (p[:, 0] < 1.2)]; stands = way[(way[:, 2] > LOW) & (way[:, 2] < HIGH), 0]          # the upper part of what stands in the way is no roof
     q = way[(way[:, 2] > HIGH) & (way[:, 0] < (stands.min() - .05 if len(stands) > 3 else 9))]; return float(np.percentile(q[:, 2], 2)) if len(q) > 5 else None
 
@@ -69,36 +73,33 @@ def gaps(ranges, clear):
     return sorted(out, key=lambda g: -g['width'])
 
 
-def ground(p):
-    """the floor from 0.2 to 1.2 m ahead: slope (degrees, up is positive), side (degrees, left higher is positive), rough (m), step and hole (m ahead, or None)"""
-    none = dict(slope=0., side=0., rough=0., step=None, hole=None)
-    if p is None: return none
-    q = p[(p[:, 0] < 1.2) & (abs(p[:, 1]) < .30) & (p[:, 2] < .10) & (p[:, 2] > -.25)]
-    if len(q) < 30: return none
-    flat = q[(q[:, 2] > places.DROP) & (q[:, 2] < LOW + .02)]; fit = (0., 0., 0.)
+def ground(p, over=None):
+    """the ground from 0.2 to 1.2 m ahead: slope (degrees, up is positive), side (degrees, left higher is positive), rough (m), step and hole (m ahead, or None), and down: where it goes down out of sight, a slope or an edge"""
+    none = dict(slope=0., side=0., rough=0., step=None, hole=None, down=None)
+    if p is None or not len(p): return none
+    z, past = _over(p, over); i = (p[:, 0] < 1.2) & (abs(p[:, 1]) < .30); flat = p[i & (past == 0) & (abs(z) < .02)]; fit = (0., 0., 0.); rough = 0.
+    if i.sum() < 30: return none
     if len(flat) > 30:
         A = np.c_[flat[:, :2], np.ones(len(flat))]; w = np.ones(len(flat))
         for _ in range(3): fit = np.linalg.lstsq(A * w[:, None], flat[:, 2] * w, rcond=None)[0]; off = abs(A @ fit - flat[:, 2]); w = 1 / (1 + (off / .008) ** 2)
         rough = float(np.std((A @ fit - flat[:, 2])[off < .03]))
-    else: rough = 0.
-    way = q[abs(q[:, 1]) < .15]; up = way[(way[:, 2] > .02) & (way[:, 2] < .10)]; down = p[(abs(p[:, 1]) < .15 + .05 * p[:, 0]) & (p[:, 2] < places.DROP) & (p[:, 2] > -4)]          # what is seen down there lies far behind the edge
-    hold = lambda s_: float(np.percentile(s_[:, 0], 5)) if len(s_) > 8 else None
-    if (hole := hold(down)) is not None: floor = way[(way[:, 2] >= places.DROP) & (way[:, 0] < hole), 0]; hole = float(floor.max()) if len(floor) else hole            # the edge, not the first lower point seen behind it
-    return dict(slope=math.degrees(math.atan(fit[0])), side=math.degrees(math.atan(fit[1])), rough=rough, step=hold(up), hole=hole)
+    way = abs(p[:, 1]) < .15 + .05 * p[:, 0]; x = p[:, 0]; hold = lambda i: float(np.percentile(x[i], 5)) if i.sum() > 8 else None; floor = way & (past == 0) & (abs(z) < LOW)
+    def end(i): d = hold(i); before = x[floor & (x < d)] if d else []; return float(before.max()) if len(before) else d          # where the floor ends, not the first lower point seen behind it
+    return dict(slope=math.degrees(math.atan(fit[0])), side=math.degrees(math.atan(fit[1])), rough=rough, step=hold(way & (past == 0) & (x < 1.2) & (z > .02) & (z < .10)), hole=end(way & ((past == 2) | (past == 0) & (z < places.DROP))), down=end(way & (past == 1)))
 
 
 def side(d): return 'straight ahead' if abs(d) < 5 else f'{abs(d):.0f} degrees {"left" if d > 0 else "right"}'
 
 
-def tell(p, ranges, clear):
+def tell(p, ranges, clear, over=None):
     """all of it in words"""
     if p is None: return 'The depth sensor sends nothing.'
-    out = ['Distances: ' + ', '.join(f'{side(a)} ' + ('unknown' if (d := distance(p, a, 5)) is None else f'over {FAR:.0f} m' if d >= FAR else f'{d:.2f} m') for a in (30, 15, 0, -15, -30)) + '.']
-    for o in objects(p, 6):
+    over = _over(p, over); out = ['Distances: ' + ', '.join(f'{side(a)} ' + ('unknown' if (d := distance(p, a, 5, over)) is None else f'over {FAR:.0f} m' if d >= FAR else f'{d:.2f} m') for a in (30, 15, 0, -15, -30)) + '.']
+    for o in objects(p, 6, over):
         what = {'wall': 'a wall or flat side', 'post': 'a post or leg', 'low and long': 'something low and long', 'small': 'something small', 'overhead': 'something overhead', 'thing': 'a thing'}[o['shape']]
         out.append(f"{what.capitalize()} {o['away']:.2f} m away, {side(o['angle'])}: {'at least ' if o['cut'] else ''}{100 * o['width']:.0f} cm wide, seen up to {100 * o['height']:.0f} cm high" + (f", its lowest part in view is {100 * o['bottom']:.0f} cm up" if o['bottom'] else '') + '.')
     g = gaps(ranges, clear); out.append('Openings: ' + ('; '.join(f"{side(o['angle'])}, {'at least ' if o['open_left'] or o['open_right'] else ''}{100 * o['width']:.0f} cm wide{'' if o['fits'] else ', too narrow for the robot'}" for o in g[:4]) or 'none in view') + '.')
-    f = ground(p); h = headroom(p); out.append(f"Ground ahead: {'level' if abs(f['slope']) < 2 and abs(f['side']) < 2 else 'slope %.0f degrees %s, %.0f degrees sideways' % (abs(f['slope']), 'up' if f['slope'] > 0 else 'down', abs(f['side']))}, {'smooth' if f['rough'] < .004 else 'a little uneven' if f['rough'] < .010 else 'rough'}" + (f", a low edge {f['step']:.2f} m ahead" if f['step'] is not None else '') + (f", a hole or drop {f['hole']:.2f} m ahead" if f['hole'] is not None else '') + '.')
+    f = ground(p, over); h = headroom(p, over=over); out.append(f"Ground ahead: {'level' if abs(f['slope']) < 2 and abs(f['side']) < 2 else 'slope %.0f degrees %s, %.0f degrees sideways' % (abs(f['slope']), 'up' if f['slope'] > 0 else 'down', abs(f['side']))}, {'smooth' if f['rough'] < .004 else 'a little uneven' if f['rough'] < .010 else 'rough'}" + (f", a low edge {f['step']:.2f} m ahead" if f['step'] is not None else '') + (f", a hole or drop {f['hole']:.2f} m ahead" if f['hole'] is not None else '') + (f", and {f['down']:.2f} m ahead it goes down out of sight, a slope or an edge: from nearer it can tell" if f['down'] is not None else '') + '.')
     if h is not None: out.append(f'Above the way ahead: something {100 * h:.0f} cm over the floor. The robot is 10 cm high.')
     return '\n'.join(out)
 

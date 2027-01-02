@@ -54,7 +54,7 @@ def test_something_coming_in_from_the_side_does_not_move_it():
 
 
 def test_a_hole_is_a_wall():
-    m = Map(); seen(m, (0, 0, 0), walls=[], hole=.38, times=5); i, j = m.cell(.38, 0); assert m.wall[i - 1:i + 2, j].any() and not m.wall[i + 3:, j].any()
+    m = Map(); seen(m, (0, 0, 0), walls=[], hole=.31, times=5); i, j = m.cell(.31, 0); assert m.wall[i - 1:i + 2, j].any() and not m.wall[i + 3:, j].any()
     m = Map(); seen(m, (0, 0, 0), walls=[], hole=.8, times=5); assert m.unseen([(.6, 0), (.75, 0), (.95, 0)], (.65, 0, 0)) == (.95, 0) and m.unseen([(.5, 0)], (.2, 0, 0)) is None
 
 def test_path_goes_around():
