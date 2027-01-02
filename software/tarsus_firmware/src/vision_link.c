@@ -1,10 +1,12 @@
-/* UART from the vision MCU: obstacle distance and health. */
+/* UART to the vision MCU. In: obstacle distance, gas and health. Out: how the body stands, for the obstacle stop. */
 #include <zephyr/drivers/uart.h>
 #include <zephyr/logging/log.h>
 #include <zephyr/sys/ring_buffer.h>
 #include "robot.h"
 
 LOG_MODULE_REGISTER(vision_link);
+
+#define POSTURE_MS 20
 
 static const struct device *const uart = DEVICE_DT_GET(DT_NODELABEL(uart1));
 RING_BUF_DECLARE(received, 512);
@@ -21,12 +23,19 @@ static void on_uart(const struct device *dev, void *arg)
     k_sem_give(&ready);
 }
 
+static void send(struct tc_link_message *m)         /* from the link thread only */
+{
+    static uint8_t seq;
+    uint8_t out[TC_LINK_MAX_FRAME];
+    m->seq = seq++;
+    size_t n = tc_link_encode(m, out);
+    for (size_t i = 0; i < n; i++) uart_poll_out(uart, out[i]);
+}
+
 static void hello(bool answer)
 {
-    const struct tc_link_message m = {.type = TC_LINK_HELLO, .u.hello = {TC_LINK_VERSION, answer}};
-    uint8_t out[TC_LINK_MAX_FRAME];
-    size_t n = tc_link_encode(&m, out);
-    for (size_t i = 0; i < n; i++) uart_poll_out(uart, out[i]);
+    struct tc_link_message m = {.type = TC_LINK_HELLO, .u.hello = {TC_LINK_VERSION, answer}};
+    send(&m);
 }
 
 static void link_thread(void *a, void *b, void *c)
@@ -37,8 +46,13 @@ static void link_thread(void *a, void *b, void *c)
     if (!device_is_ready(uart)) { LOG_ERR("no UART"); return; }
     uart_irq_callback_user_data_set(uart, on_uart, NULL);
     uart_irq_rx_enable(uart);
+    int64_t posture = 0, heard = k_uptime_get();
     while (true) {
-        if (k_sem_take(&ready, K_SECONDS(1)) && !app.telemetry.vision_ok) hello(true);      /* silence: ask who is there */
+        const bool some = k_sem_take(&ready, K_MSEC(POSTURE_MS / 2)) == 0;
+        const int64_t now = k_uptime_get();
+        if (some) heard = now;
+        else if (now - heard >= 1000 && !app.telemetry.vision_ok) { heard = now; hello(true); }     /* silence: ask who is there */
+        if (now - posture >= POSTURE_MS && robot_posture(&m)) { posture = now; send(&m); }
         while (ring_buf_get(&received, &byte, 1)) {
             if (!tc_link_decode(&d, byte, &m)) continue;
             robot_link_message(&m);

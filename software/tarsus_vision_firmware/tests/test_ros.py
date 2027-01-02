@@ -41,7 +41,7 @@ def test_streams_arrive_whole(w):
 
 def test_parameters(w):
     names = w.d.call(ListParameters, NODE + '/list_parameters').result.names
-    assert {'camera.size', 'camera.quality', 'depth.binning', 'obstacle.min_pixels', 'net.router'} <= set(names)
+    assert {'camera.size', 'camera.quality', 'depth.binning', 'obstacle.min_pixels', 'obstacle.ground', 'obstacle.step', 'obstacle.slope', 'net.router'} <= set(names)
     assert w.d.get('depth.unit_mm', NODE).integer_value == 9
     assert w.d.set('camera.fps', 5, NODE).successful and w.d.set('depth.enabled', False, NODE).successful
     w.d.spin(.5); w.d.count.clear(); w.d.spin(3); assert 12 <= w.d.count[VIDEO] <= 17 and DEPTH not in w.d.count

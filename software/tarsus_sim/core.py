@@ -100,6 +100,7 @@ class SimRobot:
         s.robot, s.tele, s.att = ffi.new('struct tc_robot *'), ffi.new('struct tc_telemetry *'), ffi.new('struct tc_attitude *')
         C.tc_robot_init(s.robot, ffi.addressof(s.main.robot)); s.tele.clock_ok = True
         s.a010, s._buf, s.link = ffi.new('struct tc_a010 *'), ffi.new('uint8_t[]', 10022), ffi.new('struct tc_link_decoder *'); s.a010.buf = s._buf
+        s.link_back, s.posture, s.posture_ms, s.tilt_told = ffi.new('struct tc_link_decoder *'), ffi.new('struct tc_posture *'), None, True         # what the vision MCU knows from the main MCU. tilt_told False: it hears nothing
         s.seen_ms, s.step_n, s.charge, s.volts_forced, s.volts, s.vision_alive, s.keep = None, 0, 1.0, None, float('nan'), True, None
         s.accel_bias, s.gyro_bias = s.rng.normal(0, ACCEL_BIAS / 2, 3), s.rng.normal(0, GYRO_BIAS / 2, 3); s.acc_sum, s.gyr_sum = np.zeros(3), np.zeros(3)
         k = worlds.LIGHT.get(kind, 1) if dark is None else dark; s.dim = k / max(k, worlds.WATCH) if k < 1 else 1
@@ -159,9 +160,13 @@ class SimRobot:
 
     def _tick(s):
         t, r = s.tele, s.robot; i = ffi.new('struct tc_inputs *', dict(dt=.02, imu_ok=t.imu_ok, servo_ok=True, battery_ok=not math.isnan(t.battery), battery=t.battery))
-        t.vision_ok = s.seen_ms is not None and s.ms() - s.seen_ms < 500; i.vision_ok, i.obstacle_seen, i.obstacle = t.vision_ok, t.obstacle_seen, t.obstacle; i.gas_alarm = s.gas_state == C.TC_GAS_ALARM and s.ms() - s.gas_ms < 3000
+        t.vision_ok = s.seen_ms is not None and s.ms() - s.seen_ms < 500; i.vision_ok, i.obstacle_seen, i.obstacle_clear, i.obstacle = t.vision_ok, t.obstacle_seen, t.obstacle_clear, t.obstacle; i.gas_alarm = s.gas_state == C.TC_GAS_ALARM and s.ms() - s.gas_ms < 3000
         a, b = ffi.new('float *'), ffi.new('float *'); C.tc_attitude_tilt(s.att, a, b); i.rx, i.ry = a[0], b[0]
         C.tc_robot_tick(r, i, s.ms()); s.d.ctrl[:] = list(r.q); s._servos(r.legs_on if r.outputs_on else 0)
+        if t.imu_ok and s.tilt_told:        # how the body stands, for the obstacle stop
+            m, wire, got = ffi.new('struct tc_link_message *', dict(type=C.TC_LINK_POSTURE)), ffi.new('uint8_t[]', 64), ffi.new('struct tc_link_message *'); p = m.u.posture; p.rx, p.ry, p.height = a[0], b[0], C.tc_robot_height(r)
+            for x in wire[0:C.tc_link_encode(m, wire)]:
+                if C.tc_link_decode(s.link_back, x, got): p = got.u.posture; s.posture.rx, s.posture.ry, s.posture.height, s.posture_ms = p.rx, p.ry, p.height, s.ms()
 
     # what the network, or a test, does to it
     def request(s, what, app=False):
@@ -186,13 +191,13 @@ class SimRobot:
 
     def depth(s, packet):
         """what the vision firmware does with a packet: check it, find the obstacle, tell the main MCU. Returns rows, cols, pixels"""
-        f, used, mm, v = ffi.new('struct tc_a010_frame *'), ffi.new('size_t *'), ffi.new('uint16_t *'), s.vision; data = ffi.from_buffer(packet)
+        f, used, v = ffi.new('struct tc_a010_frame *'), ffi.new('size_t *'), s.vision; data = ffi.from_buffer(packet)
         with s.lock:
             if not C.tc_a010_feed(s.a010, data, len(packet), used, f): return None
-            seen = C.tc_a010_nearest(f, ffi.new('struct tc_region *', (v.top, v.bottom, v.left, v.right, v.min_pixels)), v.depth_unit, mm)
-            m, wire, got = ffi.new('struct tc_link_message *', dict(type=C.TC_LINK_OBSTACLE)), ffi.new('uint8_t[]', 64), ffi.new('struct tc_link_message *'); m.u.obstacle.seen, m.u.obstacle.mm = seen, mm[0]
+            s.posture.known = s.posture_ms is not None and s.ms() - s.posture_ms < C.TC_POSTURE_MS; o = C.tc_obstacle_find(ffi.addressof(v.obstacle), f, v.depth_unit, s.posture)
+            m, wire, got = ffi.new('struct tc_link_message *', dict(type=C.TC_LINK_OBSTACLE)), ffi.new('uint8_t[]', 64), ffi.new('struct tc_link_message *'); m.u.obstacle.seen, m.u.obstacle.clear, m.u.obstacle.mm = o.seen, o.clear, o.mm
             for b in wire[0:C.tc_link_encode(m, wire)]:
-                if s.vision_alive and C.tc_link_decode(s.link, b, got): s.seen_ms = s.ms(); s.tele.obstacle_seen, s.tele.obstacle = got.u.obstacle.seen, got.u.obstacle.mm * 1e-3
+                if s.vision_alive and C.tc_link_decode(s.link, b, got): s.seen_ms = s.ms(); s.tele.obstacle_seen, s.tele.obstacle_clear, s.tele.obstacle = got.u.obstacle.seen, got.u.obstacle.clear, got.u.obstacle.mm * 1e-3
             return f.rows, f.cols, bytes(ffi.buffer(f.pixels, f.rows * f.cols))
 
     # for tests and scripts
@@ -201,7 +206,7 @@ class SimRobot:
     def position(s): return s.d.qpos[:3].copy()
     def heading(s): R = s.d.body('base_link').xmat; return math.atan2(R[3], R[0])
     def tilt(s): return math.degrees(math.acos(min(1, s.d.body('base_link').xmat[8])))
-    def clear(s): s.seen_ms, s.tele.obstacle_seen = s.ms(), False      # pretend the vision MCU sees nothing
+    def clear(s): s.seen_ms, s.tele.obstacle_seen, s.tele.obstacle_clear = s.ms(), False, True         # pretend the vision MCU sees nothing in the way
 
     def stand_up(s):
         s.run(.6, s.clear); assert s.request('arm')[0]; assert s.request('stand')[0]; s.run(4, s.clear); assert s.mode == 'standing', s.mode

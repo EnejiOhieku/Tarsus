@@ -13,7 +13,7 @@ struct tc_telemetry {       /* what the robot knows beyond struct tc_robot */
     float gyro[3], accel[3];/* CAD frame */
     float foot[TC_LEGS];    /* 0..1 */
     float battery;          /* V, NaN if unknown */
-    bool imu_ok, vision_ok, clock_ok, obstacle_seen;
+    bool imu_ok, vision_ok, clock_ok, obstacle_seen, obstacle_clear;
     float obstacle;
     uint32_t servo_errors;
 };

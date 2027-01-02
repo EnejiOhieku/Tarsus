@@ -62,11 +62,14 @@ static const struct tc_param vision_params[] = {
     WHOLE("depth.fps", V(depth_fps), 5, 19, "Frames per second"),
     WHOLE("depth.baud", V(depth_baud), 115200, 3000000, "Sensor UART speed"),
     WHOLE("depth.unit_mm", V(depth_unit), 4, 9, "mm per pixel step. Range is 254 steps"),
-    WHOLE("obstacle.top", V(top), 0, 100, "Obstacle region, percent of the image"),
-    WHOLE("obstacle.bottom", V(bottom), 0, 100, "Obstacle region, percent of the image"),
-    WHOLE("obstacle.left", V(left), 0, 100, "Obstacle region, percent of the image"),
-    WHOLE("obstacle.right", V(right), 0, 100, "Obstacle region, percent of the image"),
-    WHOLE("obstacle.min_pixels", V(min_pixels), 1, 200, "Pixels that must agree, counted at 100x100"),
+    WHOLE("obstacle.top", V(obstacle.top), 0, 100, "Obstacle region, percent of the image. Only used without obstacle.ground"),
+    WHOLE("obstacle.bottom", V(obstacle.bottom), 0, 100, "Obstacle region, percent of the image. Only used without obstacle.ground"),
+    WHOLE("obstacle.left", V(obstacle.left), 0, 100, "Obstacle region, percent of the image"),
+    WHOLE("obstacle.right", V(obstacle.right), 0, 100, "Obstacle region, percent of the image"),
+    WHOLE("obstacle.min_pixels", V(obstacle.min_pixels), 1, 200, "Pixels that must agree, counted at 100x100"),
+    FLAG("obstacle.ground", V(obstacle.ground), "Follow the ground ahead and stop for what sticks out of it. Off: stop for anything near"),
+    REAL("obstacle.step", V(obstacle.step), 0.015f, 0.040f, 0, "m, higher than this above the ground ahead is an obstacle"),
+    REAL("obstacle.slope", V(obstacle.slope), 0, 13, TC_DEG, "deg, ground rising faster than this becomes an obstacle"),
     CHOICE("light.mode", V(light_mode), lights, TC_LIGHT_OFF, "Camera light. auto: as bright as the picture needs"),
     WHOLE("light.brightness", V(light_percent), 1, 100, "Percent, when on. In auto: the most"),
     REAL("gas.alarm", V(gas.alarm), 300, 10000, 0, "ppm of methane, estimated. Above this: alarm"),
@@ -106,7 +109,7 @@ static bool check_vision(const void *config, const char **why)
     for (unsigned i = 0; i < sizeof bauds / sizeof *bauds; i++) known |= bauds[i] == c->depth_baud;
     if (!known) { *why = "depth.baud must be 115200, 230400, 460800, 921600, 1000000, 2000000 or 3000000"; return false; }
     if (c->depth_binning == 3) { *why = "depth.binning must be 1, 2 or 4"; return false; }
-    if (c->top + 10 > c->bottom || c->left + 10 > c->right) { *why = "the obstacle region must be at least 10 percent wide and high"; return false; }
+    if (c->obstacle.top + 10 > c->obstacle.bottom || c->obstacle.left + 10 > c->obstacle.right) { *why = "the obstacle region must be at least 10 percent wide and high"; return false; }
     return check_net(&c->net, why);
 }
 
@@ -124,7 +127,7 @@ void tc_vision_config_init(struct tc_param_table *t, struct tc_vision_config *c,
     c->camera_on = true; c->camera_size = TC_CAM_VGA; c->camera_quality = 14; c->camera_fps = 15;
     c->depth_on = true; c->depth_binning = 1; c->depth_fps = 15; c->depth_baud = 2000000; c->depth_unit = 9;
     /* The floor enters below about 60 %. It is about 1 m away there, calculated for a level sensor 0.1 m up. */
-    c->top = 25; c->bottom = 60; c->left = 25; c->right = 75; c->min_pixels = 12;
+    c->obstacle = (struct tc_obstacle_config){.top = 25, .bottom = 60, .left = 25, .right = 75, .min_pixels = 12, .ground = true, .step = 0.040f, .slope = 13 * TC_DEG};
     c->light_mode = TC_LIGHT_AUTO; c->light_percent = 100; c->gas.alarm = 1000;
     *t = (struct tc_param_table){vision_params, sizeof vision_params / sizeof *vision_params, c, backup, sizeof *c, check_vision};
 }

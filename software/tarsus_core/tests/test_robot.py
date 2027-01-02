@@ -164,6 +164,25 @@ def test_obstacle():
     r.tick(2, (-.08,)); r.tick(1.5, (.08,)); assert r.speed == pytest.approx(.08)
 
 
+def test_it_walks_on_once_the_way_is_clear():
+    """seen to be clear for half a second. Seeing nothing is not enough, see above"""
+    r = Robot().walking(); r.i.obstacle = .25; r.tick(1.5, (.08,)); r.i.obstacle_seen = False; r.i.obstacle_clear = True; r.tick(.4, (.08,)); assert r.speed == 0
+    r.i.obstacle_clear = False; r.tick(.04, (.08,)); r.i.obstacle_clear = True; r.tick(.4, (.08,)); assert r.speed == 0                  # it must be clear all that time
+    r.tick(1, (.08,)); assert r.speed == pytest.approx(.08) and not r.r.forward_blocked
+    r.i.obstacle_seen, r.i.obstacle_clear = True, False; r.tick(1.5, (.08,)); assert r.speed == 0
+
+
+def test_body_height_in_every_mode():
+    """the obstacle stop needs it. Sitting, the belly is on the floor: 37.5 mm, from the CAD"""
+    r = Robot(); h = lambda: C.tc_robot_height(r.r); assert h() == pytest.approx(.0375); r.ask(ARM); r.tick(1); assert h() == pytest.approx(.0375)
+    r.ask(STAND); was, seen = h(), {}
+    for _ in range(300): r.tick(.02); assert abs(h() - was) < .002; was = h(); seen[r.mode] = was
+    assert set(seen) >= {'rising', 'standing'} and h() == pytest.approx(.066)
+    r.tick(2, (.05,)); assert r.mode == 'walking' and h() == pytest.approx(.066); r.ask(SIT); was, seen = h(), set()
+    for _ in range(400): r.tick(.02); assert abs(h() - was) < .002; was = h(); seen.add(r.mode)
+    assert 'sitting' in seen and r.mode == 'seated' and h() == pytest.approx(.0375)
+
+
 def test_no_vision_blocks_forward_unless_allowed():
     r = Robot().walking(); r.i.vision_ok = False; r.tick(1.5, (.08,)); assert r.speed == 0 and r.r.faults & C.TC_FAULT_VISION
     r = Robot(require_vision=False); r.i.vision_ok = False; r.walking()
