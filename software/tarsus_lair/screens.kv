@@ -156,16 +156,15 @@
         text: f'I am stuck: {app.stuck}' if app.stuck else ''
         opacity: 1 if self.text else 0
         color: AMBER
-        font_size: '13sp'
+        font_size: '12sp'
         padding: dp(10), 0
         text_size: self.size
+        max_lines: 2
         halign: 'left'
         valign: 'middle'
-        shorten: True
-        shorten_from: 'right'
         canvas.before:
             Color:
-                rgba: *DEEP[:3], .85
+                rgba: [*DEEP[:3], .85]
             RoundedRectangle:
                 pos: self.pos
                 size: self.size

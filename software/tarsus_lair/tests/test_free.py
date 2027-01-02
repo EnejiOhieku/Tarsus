@@ -100,6 +100,9 @@ def test_does_not_back_up_over_unseen_floor(monkeypatch):
     """held from the very start: nothing behind it was ever seen"""
     r = Robot(monkeypatch, lambda how, a, at: a is not None); g = r.g; g.start('free'); assert r.run(60, lambda: not g.job) and 'stuck' in g.result and not any(f < 0 for f, *_ in r.did)
 
+def test_sideways_onto_unseen_floor_becomes_ahead(monkeypatch):
+    r = Robot(monkeypatch); g = r.g; r.hand = (0., .08, 0.); r.run(.4); r.hand = (0., 0., 0.); assert g.toward[1] > 0; g.start('free'); assert r.run(20, lambda: not g.job) and g.ok and r.at[0] > .3 and all(l == 0 for _, l, *_ in r.did)
+
 def test_the_obstacle_stop_still_counts(monkeypatch):
     r = Robot(monkeypatch); r.blocked = True; g = r.g; g.start('free'); assert r.run(30, lambda: not g.job) and 'too high' in g.result and g.map.avoid.any()
 

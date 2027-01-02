@@ -29,7 +29,7 @@ def test_everything_fits(d):
     for size in SIZES:
         Window.size = size; h.go(.4)
         for page in ('drive', 'guide', 'posture', 'emotes', 'assistant', 'network', 'tarsus', 'tarsus_vision', 'connection'): a.open(page); h.go(.5 if 'tarsus' in page else .2); bad += [(size, b) for b in overlaps(a, page)]; h.shot(f'desk_{size[0]}_{page}')
-    Window.size = SIZES[0]; a.open('drive'); h.go(.3); assert not bad, bad
+    Window.size = SIZES[0]; a.open('drive'); a.guide.stuck = 'its legs walk but the ground ahead does not come nearer, and the right front foot hangs in the air'; h.go(.4); h.shot('desk_stuck'); assert overlaps(a, 'drive') == []; a.guide.stuck = ''; h.go(.3); assert not bad, bad
     video = max((x for x in a.view.walk() if getattr(x, 'texture', None) is a.video and x.__class__.__name__ == 'Image'), key=lambda x: x.width); assert video.norm_image_size[0] * video.norm_image_size[1] > .3 * Window.width * Window.height             # the picture is the largest thing
 
 

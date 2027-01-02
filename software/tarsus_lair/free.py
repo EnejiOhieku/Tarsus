@@ -90,6 +90,7 @@ class Watch:
 def free(g, toward, first=0, why=''):
     """stands level, then tries up to TRIES ways to get on in the direction of toward (forward, left, turn), from number first on. Returns how many it took, or raises Stuck(why)"""
     f, l, t = toward; angle = math.atan2(l, f) if math.hypot(f, l) > .02 else None; spin = math.copysign(TURN, t or 1); end = g.clock() + .6
+    if angle is not None and abs(angle) > .8 and g.map.open(g.pose, angle, .06) < .05: angle = 0.; g.want_then = (PACE, 0., 0.)         # to the side or back, onto floor it never saw: no. Then ahead
     while g.clock() < end: yield 0., 0., 0., LEVEL
     for n in range(first, TRIES):
         if n: yield from _walk(g, math.pi + (angle or 0.), BACK)
