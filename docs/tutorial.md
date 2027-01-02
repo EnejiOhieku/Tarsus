@@ -162,8 +162,8 @@ Stand up and drive ahead with **AI walking** off, then again with it on. With it
 
 **Get stuck, and get free:**
 
-1. `python3 software/tarsus_sim/robot.py --world pipes --level 0.6 --seed 4 --view`, stand up, **AI walking** off.
-2. Hold the left stick, or `W`. After about 20 cm its feet catch on a pipe. It walks on the spot, and some seconds later the picture says **I am stuck**, and why.
+1. `python3 software/tarsus_sim/robot.py --world pipes --level 0.6 --seed 8 --view`, stand up, **AI walking** off.
+2. Hold the left stick, or `W`. After about 25 cm its feet catch on a pipe. It walks on the spot, and 5 to 10 s later the picture says **I am stuck**, and why.
 3. Let go and press **Free it**. It stands level, raises its body, lifts its feet high and climbs over. A stick, a key or **Stop** ends that at once.
 
 While you steer it only tells you. When it walks by itself it does this on its own. [What it looks for, and what it tries](../software/tarsus_lair/README.md#when-it-gets-stuck).

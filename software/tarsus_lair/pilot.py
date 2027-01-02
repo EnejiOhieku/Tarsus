@@ -5,6 +5,7 @@
 import math, threading, time
 from types import SimpleNamespace
 from cdr import decode, encode
+from guide import Late
 from rosz import Node
 
 MODES = ('disarmed', 'seated', 'rising', 'standing', 'walking', 'sitting', 'fault')
@@ -19,14 +20,6 @@ FIELD = {BOOL: 'bool_value', INT: 'integer_value', DOUBLE: 'double_value', STRIN
 
 LOST = 'commands lost'          # the robot's word for it: it stands and waits, and walks on when it hears commands again
 GONE, HOLD = 2.5, 6.0           # s without a word from the robot: then it counts as gone; so long it is told what to do all the same
-
-
-class Late:
-    """how much later a message comes than the quickest ones did. The robot's clock and ours need not agree"""
-    def __init__(s): s.least, s.at, s.now = None, 0.0, 0.0
-    def __call__(s, stamp):
-        t = time.monotonic(); d = t - stamp.sec - stamp.nanosec * 1e-9
-        s.least = d if s.least is None or d < s.least or d - s.least > 30 else s.least + 1e-4 * (t - s.at); s.at = t; s.now = d - s.least; return s.now
 
 
 class Pilot:

@@ -34,7 +34,7 @@ from tf2_ros import TransformBroadcaster
 from visualization_msgs.msg import Marker, MarkerArray
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import agent, places, report, sight
-from guide import LOST, Guide
+from guide import LOST, Guide, Late
 
 UNIT = 9.           # mm, the robot's own steps of depth
 STILL = 1.          # s: so long it says 'stand still' after a task. The robot first ends its step, and after 0.3 s of silence it would take that for a lost link
@@ -43,19 +43,19 @@ SIMPLE = {'explore': 'explore', 'home': 'home', 'come back': 'home', 'around': '
 
 class GuideNode(Node):
     def __init__(s):
-        super().__init__('tarsus_guide'); s.guide = g = Guide(); g.unit = UNIT; g.watch = True; s.told = ''; s.still, s.asked = 0., 0; s.special = False; s.was_stuck = None
+        super().__init__('tarsus_guide'); s.guide = g = Guide(); g.unit = UNIT; g.watch = True; s.told = ''; s.late_depth, s.late_video = Late(), Late(); s.still, s.asked = 0., 0; s.special = False; s.was_stuck = None
         for n, v in (('network', False), ('model', agent.MODEL), ('address', agent.ADDRESS), ('pictures', True)): s.declare_parameter(n, v)
         p = lambda n: s.get_parameter(n).value; keep = pathlib.Path.home() / '.tarsus'; keep.mkdir(exist_ok=True)
         s.agent = agent.Agent(g, keep, agent.key_from_environment(), p('address'), p('model'), p('pictures'), s.emote, lambda t, kind: s.say(t.replace('\n', ' ')), light=s.light, report=s.report); s.agent.on_due = s.ask
         latched = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL); s.go = s.create_publisher(Twist, 'walk/cmd_vel' if p('network') else 'cmd_vel', 1); s.map, s.path = s.create_publisher(OccupancyGrid, 'guide/map', latched), s.create_publisher(Path, 'guide/path', 1)
         s.things, s.state, s.answer, s.tf = s.create_publisher(MarkerArray, 'guide/things', 1), s.create_publisher(String, 'guide/state', latched), s.create_publisher(String, 'guide/answer', 10), TransformBroadcaster(s); s.play, s.set = s.create_client(Emote, 'tarsus/emote'), s.create_client(SetParameters, 'tarsus_vision/set_parameters')
-        for type_, name, f in ((RobotStatus, 'tarsus/status', s.on_status), (Imu, 'imu', g.imu), (FootLoads, 'foot_loads', lambda m: g.feet(m.load)), (Gas, 'gas', g.gas), (Bool, 'simulated', lambda m: setattr(g.notes, 'simulated', m.data)), (Image, 'depth/image', s.on_depth), (CompressedImage, 'camera/image/compressed', lambda m: g.picture(bytes(m.data)))): s.create_subscription(type_, name, f, qos_profile_sensor_data)
+        for type_, name, f in ((RobotStatus, 'tarsus/status', s.on_status), (Imu, 'imu', g.imu), (FootLoads, 'foot_loads', lambda m: g.feet(m.load)), (Gas, 'gas', g.gas), (Bool, 'simulated', lambda m: setattr(g.notes, 'simulated', m.data)), (Image, 'depth/image', s.on_depth), (CompressedImage, 'camera/image/compressed', lambda m: g.picture(bytes(m.data), s.late_video(m.header.stamp)))): s.create_subscription(type_, name, f, qos_profile_sensor_data)
         s.create_subscription(String, 'guide/ask', lambda m: s.ask(m.data), 10); s.create_subscription(PoseStamped, 'goal_pose', s.on_goal, 10); s.body, s.stuck = s.create_publisher(BodyCommand, 'tarsus/body_command', 1), s.create_publisher(String, 'guide/stuck', latched); s.create_service(Trigger, 'guide/free', s.on_free); s.create_timer(.05, s.drive); s.create_timer(.5, s.show)
 
     def on_status(s, m): s.guide.status(m, m.mode in (m.STANDING, m.WALKING) and m.owner == m.ROS)
     def on_depth(s, m):
         if m.encoding != '32FC1': return
-        z = np.frombuffer(bytes(m.data), np.float32) * (1000 / UNIT); s.guide.depth(m.width, m.height, np.where(np.isfinite(z) & (z < 254), np.clip(np.nan_to_num(z), 1, 254), 255).round().astype(np.uint8).tobytes())
+        z = np.frombuffer(bytes(m.data), np.float32) * (1000 / UNIT); s.guide.depth(m.width, m.height, np.where(np.isfinite(z) & (z < 254), np.clip(np.nan_to_num(z), 1, 254), 255).round().astype(np.uint8).tobytes(), s.late_depth(m.header.stamp))
     def on_goal(s, m):
         if m.header.frame_id != 'guide_map': s.say(f'A goal must be in the frame guide_map, not {m.header.frame_id}. In RViz, set that as the fixed frame'); return
         s.begin('go', m.pose.position.x, m.pose.position.y)

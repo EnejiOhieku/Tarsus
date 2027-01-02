@@ -53,9 +53,9 @@ class Watch:
         s.rows.append((t, *s.v, z, math.hypot(*s.lean), *s.load, *s.at))
         while s.rows[0][0] < t - SPAN: s.rows.popleft()
     def cloud(s, t, p):
-        """the depth points under the robot, level, with their height"""
+        """the depth points under the robot, level, with their height. t: when the picture was taken, which is a little before it is here"""
         if s.clouds and t - s.clouds[-1][0] < .18: return
-        s.clouds.append((t, p[p[:, 2] < UNDERFOOT], s.at))
+        s.clouds.append((t, p[p[:, 2] < UNDERFOOT], next((r[12:15] for r in reversed(s.rows) if r[0] <= t + .005), s.at)))
         while s.clouds[0][0] < t - 2.1: s.clouds.popleft()
 
     def ground(s):

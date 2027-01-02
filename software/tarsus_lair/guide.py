@@ -32,6 +32,14 @@ TASKS = {'go': 'go to a place', 'near': 'go near a place', 'face': 'turn to a di
 class Failed(Exception): pass
 
 
+class Late:
+    """how much later a message comes than the quickest ones did. The robot's clock and ours need not agree"""
+    def __init__(s): s.least, s.at, s.now = None, 0.0, 0.0
+    def __call__(s, stamp):
+        t = time.monotonic(); d = t - stamp.sec - stamp.nanosec * 1e-9
+        s.least = d if s.least is None or d < s.least or d - s.least > 30 else s.least + 1e-4 * (t - s.at); s.at = t; s.now = d - s.least; return s.now
+
+
 class Guide:
     def __init__(s, detector=None, threads=True):
         s.lock = threading.RLock(); s.closed = threading.Event(); s.make = detector or sight.Detector; s.eyes = None; s.blind = ''; s.unit = 9.; s.speed = SPEED
@@ -58,15 +66,18 @@ class Guide:
         with s.lock:
             now = s.heard['imu'] = time.monotonic()
             if now - s.heard['status'] > SILENCE: s.track.v = (0., 0., 0.)
-            q = getattr(m, 'orientation', None); s.track.gyro(now, m.angular_velocity.z, q and math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z))); s.poses.append((now, s.track.pose)); s.watcher.gyro(now, m.angular_velocity.z - s.track.bias); s._notice(now)
+            q = getattr(m, 'orientation', None); s.track.gyro(now, m.angular_velocity.z, q and math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z))); s.poses.append((now, s.track.pose, q and (math.atan2(2 * (q.w * q.x + q.y * q.z), 1 - 2 * (q.x * q.x + q.y * q.y)), math.asin(max(-1, min(1, 2 * (q.w * q.y - q.z * q.x))))))); s.watcher.gyro(now, m.angular_velocity.z - s.track.bias); s._notice(now)
     def _was(s, late):
         """where it was when it took a picture that comes late seconds after its time"""
-        t = time.monotonic() - late; return next((p for at, p in reversed(s.poses) if at <= t), s.track.pose) if late > .02 else s.track.pose
+        t = time.monotonic() - late; return next((p for at, p, _ in reversed(s.poses) if at <= t), s.track.pose) if late > .02 else s.track.pose
+    def _leaned(s, late=0.):
+        """roll and pitch at that time, from the motion sensor. The status has them too, but only 10 times a second, and the robot rocks as it walks"""
+        t = time.monotonic() - late; return next((r for at, _, r in reversed(s.poses) if at <= t and r and t - at < .1), (s.m.roll, s.m.pitch))
     def depth(s, cols, rows, raw, late=0.):
         with s.lock:
             m = s.m; s.heard['depth'] = time.monotonic()
             if not m or not s.up or m.emote or len(raw) != rows * cols: return             # sitting, its legs are in front of the lens
-            s._ground(places.points(rows, cols, raw, s.unit, m.roll, m.pitch, m.height), late)
+            s._ground(places.points(rows, cols, raw, s.unit, *s._leaned(late), m.height), late)
     def _ground(s, cloud, late=0.):
         now = time.monotonic(); s.cloud = cloud; s.watcher.cloud(now - late, cloud)
         if abs(s.m.wz) > BLUR: s.map.glance(cloud)
@@ -74,7 +85,7 @@ class Guide:
     def gas(s, m):
         with s.lock: s.air.reading(m, s.pose)
     def picture(s, jpeg, late=0.):
-        with s.lock: s.jpeg = (jpeg, s.map.pose(s._was(late)), s.m and (s.m.roll, s.m.pitch, s.m.height), s.cloud if s.fresh('depth') else None)
+        with s.lock: s.jpeg = (jpeg, s.map.pose(s._was(late)), s.m and (*s._leaned(late), s.m.height), s.cloud if s.fresh('depth') else None)
         s.newer.set()
 
     @property

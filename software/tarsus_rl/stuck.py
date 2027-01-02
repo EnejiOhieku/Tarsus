@@ -21,6 +21,7 @@ import free, guide, nose, places
 POLICY = HERE.parent / 'tarsus_ros/src/tarsus_walk/scripts/policy.npz'
 HARD, NORMAL = ('pipes', 'slope', 'ditches', 'steps', 'tube'), ('flat', 'hills', 'rough')
 GOAL, LONGEST = 1.3, 75.                # m ahead, s
+LATE = 5                                # x 20 ms: so much later the depth pictures arrive, as over a network
 STILL, GOES = .25, .60                  # share of the told way in 2.4 s: below it is stuck, above it is not
 
 
@@ -50,22 +51,23 @@ guide.TASKS['ahead'] = 'walk ahead'
 class Robot:
     """feeds a Guide with what the robot sends, and the robot with what the Guide wants, as Pilot does"""
     def __init__(s, sim, eyes, policy, recover, late=0, unstopped=False):
-        s.unstopped = unstopped; s.r, s.eyes, s.late = sim, eyes, collections.deque(maxlen=late + 1); s.clock = guide.time = nose.time = Clock(); s.g = Quick(threads=False); s.g.recover = recover; s.walker = brain.Walker(policy) if policy else None; s.fields, s.n, s.rows = None, 0, []
+        s.unstopped = unstopped; s.r, s.eyes, s.late = sim, eyes, collections.deque(maxlen=late + 1); s.clock = guide.time = nose.time = Clock(); s.g = Quick(threads=False); s.g.recover = recover; s.walker = brain.Walker(policy) if policy else None; s.fields, s.n, s.rows, s.coming = None, 0, [], collections.deque()
 
     def sense(s):
         r, g, t = s.r, s.g, s.r.tele; a, b = ffi.new('float *'), ffi.new('float *'); C.tc_attitude_tilt(r.att, a, b); v = r.robot.gait.v; roll, pitch = b[0], -a[0]; gyro = [t.gyro[1], -t.gyro[0], t.gyro[2]]; w = s.walker and s.walker.senses
         if s.n % 5 == 0: g.status(N(vx=v[1], vy=-v[0], wz=v[2], roll=roll, pitch=pitch, height=r.robot.gait.height, stop_reason=ffi.string(C.tc_stop_reason_text(r.robot.stop_reason)).decode(), emote='', forward_blocked=bool(r.robot.forward_blocked), obstacle_distance=t.obstacle if t.obstacle_seen else math.nan, battery_voltage=7.6), r.mode in ('standing', 'walking'))
-        g.feet(list(t.foot)); q = t.quat; yaw = math.atan2(2 * (q[0] * q[3] + q[1] * q[2]), 1 - 2 * (q[2] ** 2 + q[3] ** 2)); g.imu(N(angular_velocity=N(x=gyro[0], y=gyro[1], z=gyro[2]), orientation=N(w=math.cos(yaw / 2), x=0., y=0., z=math.sin(yaw / 2))))
+        g.feet(list(t.foot)); q = t.quat; g.imu(N(angular_velocity=N(x=gyro[0], y=gyro[1], z=gyro[2]), orientation=N(w=q[0], x=q[2], y=-q[1], z=q[3])))
         if w: s.n % 5 == 0 and w.status(v[1], -v[0], v[2], r.robot.gait.height); w.imu(roll, pitch, gyro, [t.accel[1], -t.accel[0], t.accel[2]]); w.loads(list(t.foot))
 
     def tick(s):
         """20 ms"""
         g, r = s.g, s.r
         if s.n % 10 == 0:
-            f = r.depth(s.eyes.packet()); g.depth(f[1], f[0], f[2])
+            f = r.depth(s.eyes.packet()); s.coming.append((s.n + LATE, f[1], f[0], f[2]))
             if s.unstopped: r.tele.obstacle_seen = False
             if s.n % 50 == 0: g.gas(N(state=r.gas.state, ppm=r.gas.ppm))
             if s.walker: u, v = np.meshgrid(*[np.arange(f[1])] * 2); z = np.frombuffer(f[2], np.uint8).reshape(f[0], f[1]) * .009; ok = (z > 0) & (z < 2.2); x = (u - 49.5) / 50 * math.tan(math.radians(35)) * z; y = (v - 49.5) / 50 * math.tan(math.radians(30)) * z; ok &= (z > .12) | (abs(x) < .1 * z); s.walker.senses.cloud(np.stack([x, y, z], -1)[ok])
+        while s.coming and s.coming[0][0] <= s.n: g.depth(*s.coming.popleft()[1:], .02 * LATE)
         if s.n % 5 == 0: g._step()
         want, how = g.want or (0., 0., 0.), g.how
         if how: s.fields = dict(dict(vx=want[0], vy=want[1], wz=want[2], roll=0., pitch=0.), **how)
@@ -121,6 +123,18 @@ def station(job):
     rescues, looks, times = judge(s.rows); x, y = r.position()[:2]; return dict(job=('usual', 'station', 0, seed, recover), seconds=s.clock.now - 1000, fell=bool(fell), result=s.g.result, stuck=times, rescues=rescues, looks=looks, home=float(np.hypot(x, y)), floor=float(s.g.map.floor.sum() * places.CELL ** 2), notes=[(n['title'], n['details'], n['x'], n['y']) for n in s.g.notes.items], off=float(np.hypot(s.g.pose[0] - y, s.g.pose[1] + x)))
 
 
+def by_hand(job):
+    """a person holds the stick forward for 30 s, and the app only watches. Returns when it was really stuck, and when it said so"""
+    kind, level, seed = job; import robot; r = robot.rough(kind, level, seed); r.stand_up(); s = Robot(r, Eyes(r), None, True); P, since, said = [], None, None
+    while s.clock.now < 1030:
+        if s.n > 10: s.g.want = guide.SPEED, 0., 0.
+        s.tick(); P.append(r.position()[:2].copy())
+        if r.robot.forward_blocked: P.clear()           # held by the obstacle stop, that is something else
+        if since is None and len(P) > 200 and np.hypot(*(P[-1] - P[-150])) < .05: since = s.clock.now - 1003
+        if s.g.stuck and not said: said = s.clock.now - 1000
+    return job, since, said
+
+
 SIGNS = (('told to turn, no turn', lambda g: g['no_turn']), ('jerks', lambda g: g['jerks']), ('a foot in the air', lambda g: g['lifted']), ('swings aside', lambda g: g['aside']), ('tilts more and more', lambda g: g['tips']), ('ground does not come nearer', lambda g: g['ground'] == 'still'), ('map: it does not move', lambda g: g['match'] == 'still'), ('map, and feet or tilt agree', lambda g: g['match'] == 'still' and (g['lifted'] or g['tips'])))
 def signs(R):
     """each sign alone, and all together, in the runs without getting free"""
@@ -139,12 +153,15 @@ def table(R, rows):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); p.add_argument('--fields', type=int, default=30, help='pieces of each kind'); p.add_argument('--kinds', nargs='+', default=[*HARD, *(k + '*' for k in HARD), *NORMAL], help='as in terrain.py. With a * the obstacle stop is off'); p.add_argument('--who', nargs='+', default=['network', 'usual'], choices=('network', 'usual')); p.add_argument('--seed', type=int, default=950_000)
-    p.add_argument('--station', type=int, help='so many rounds in the gas station instead'); p.add_argument('--world', default='pipeline', help='another place than the gas station for --station: parlour, warehouse, ...'); p.add_argument('--minutes', type=float, default=3, help='of looking around in each of them'); p.add_argument('--save', help='a file for everything'); o = p.parse_args(); kinds = [*HARD, 'bank', *NORMAL]
+    p.add_argument('--hand', action='store_true', help='instead: a person steers, and the app only says that it is stuck'); p.add_argument('--station', type=int, help='so many rounds in the gas station instead'); p.add_argument('--world', default='pipeline', help='another place than the gas station for --station: parlour, warehouse, ...'); p.add_argument('--minutes', type=float, default=3, help='of looking around in each of them'); p.add_argument('--save', help='a file for everything'); o = p.parse_args(); kinds = [*HARD, 'bank', *NORMAL]
     with mp.get_context('spawn').Pool() as pool:
-        if o.station: R = pool.map(station, [(o.seed + n, rec, o.minutes, o.world) for n in range(o.station) for rec in (False, True)], 1)
+        if o.hand: R = pool.map(by_hand, [(k, l, o.seed + n) for k, l in (('pipes', .6), ('pipes', .8), ('pipes', .9), ('hills', .8), ('flat', .1)) for n in range(o.fields)], 1)
+        elif o.station: R = pool.map(station, [(o.seed + n, rec, o.minutes, o.world) for n in range(o.station) for rec in (False, True)], 1)
         else: R = pool.map(trial, [(w, k, (.6, .9, 1.1)[n % 3], o.seed + 1000 * (kinds.index(k.rstrip('*')) if k.rstrip('*') in kinds else 50) + n, rec) for w in o.who for k in o.kinds for n in range(o.fields) for rec in (False, True)], 2)
     if o.save: pickle.dump(R, open(o.save, 'wb'))
     print('Everything here is simulated.\n')
+    if o.hand:
+        bad, good = [r for r in R if r[1] is not None], [r for r in R if r[1] is None]; took = [max(0, r[2] - r[1]) for r in bad if r[2]]; print(f'steered by hand: really stuck {len(bad)} times, noticed {len(took)}, half of them within {np.median(took):.1f} s and 90 % within {np.percentile(took, 90):.1f} s. Of {len(good)} others it said so in {sum(bool(r[2]) for r in good)}'); return
     if o.station:
         for rec in (False, True):
             a = [r for r in R if r['job'][4] == rec]; q = [x for r in a for x in r['rescues']]; true = [x for x in q if not x['share'] > GOES]; n = len(a)
