@@ -148,6 +148,7 @@ python3 train.py --minutes 90                                    # to runs/walk/
 python3 evaluate.py --policy runs/walk/policy.npz                # the table above, on ground of its own. --seed for other ground
 python3 evaluate.py --find-fixed                                 # searches the best fixed settings again: fixed.json, where training starts
 python3 video.py --policy runs/walk/policy.npz                   # usual gait and network side by side
+python3 ways.py                                                  # the app's Go over slopes, steps and in front of edges, about 6 minutes
 python3 stuck.py                                                 # getting stuck and free, about 15 minutes. --station 8: in the gas station. --hand: a person steers
 cp runs/walk/policy.npz ../tarsus_ros/src/tarsus_walk/scripts/   # use it over ROS
 cp runs/walk/policy.npz ../tarsus_lair/                          # and in the app. Or load the file in the app itself

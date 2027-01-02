@@ -3,14 +3,15 @@
 
     python3 ways.py                             12 pieces of each. About 4 minutes on 4 cores
     python3 ways.py --fields 4 --kinds edge     quicker
+    python3 ways.py --network                   with AI walking
 
-It runs the app's own code like stuck.py, in simulated time, with the usual gait. The goal lies 2 m ahead. Where there is a drop, the
+It runs the app's own code like stuck.py, in simulated time. The goal lies 2 m ahead. Where there is a drop, the
 true ground tells how near the robot came to it. Everything is simulated.
 """
 import argparse, math, multiprocessing as mp, pickle
 import numpy as np
 import stuck
-from env import Env, brain, ffi, terrain
+from env import Env, brain, terrain
 from terrain import CELL, GX, GY, X, Y
 
 GOAL, LONGEST = 2., 70.                 # m, s
@@ -40,8 +41,8 @@ def _ground(kind, rng):
 
 _env = {}
 def go(job):
-    kind, seed = job; e = _env.get('env') or _env.setdefault('env', Env(0, True)); e.reset('flat', 0., (stuck.guide.SPEED, 0, 0), 14, seed); r = e.r; rng = np.random.default_rng(seed); e.h, bad = ground(kind, rng); terrain.fill(r.m, e.h); stuck.anew(r, seed)
-    eyes = _env.get('eyes') or _env.setdefault('eyes', stuck.Rays(e, 100)); eyes.h = e.h.astype(np.float32); s = stuck.Robot(r, eyes, None, True, e.late); near = np.argwhere(bad)[::7] * CELL + [Y[0], X[0]]; close, fell = 9., False; x0, y0 = r.position()[:2]
+    kind, seed, *who = job; e = _env.get('env') or _env.setdefault('env', Env(0, True)); e.reset('flat', 0., (stuck.guide.SPEED, 0, 0), 14, seed); r = e.r; rng = np.random.default_rng(seed); e.h, bad = ground(kind, rng); terrain.fill(r.m, e.h); stuck.anew(r, seed)
+    eyes = _env.get('eyes') or _env.setdefault('eyes', stuck.Rays(e, 100)); eyes.h = e.h.astype(np.float32); s = stuck.Robot(r, eyes, brain.Policy(stuck.POLICY) if 'network' in who else None, True, e.late); near = np.argwhere(bad)[::7] * CELL + [Y[0], X[0]]; close, fell = 9., False; x0, y0 = r.position()[:2]
     while s.clock.now < 1000 + LONGEST:
         if s.n == 50: s.g.start('go', GOAL, 0.)
         s.tick(); x, y = r.position()[:2]; fell = r.mode not in ('standing', 'walking') or r.tilt() > 35
@@ -51,11 +52,11 @@ def go(job):
 
 
 def main():
-    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); p.add_argument('--fields', type=int, default=12, help='pieces of each kind'); p.add_argument('--kinds', nargs='+', default=list(KINDS), choices=list(KINDS)); p.add_argument('--seed', type=int, default=7000000); p.add_argument('--save', help='writes every run into this file'); p.add_argument('--all', action='store_true', help='prints every run'); o = p.parse_args()
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); p.add_argument('--fields', type=int, default=12, help='pieces of each kind'); p.add_argument('--kinds', nargs='+', default=list(KINDS), choices=list(KINDS)); p.add_argument('--seed', type=int, default=7000000); p.add_argument('--save', help='writes every run into this file'); p.add_argument('--network', action='store_true', help='with AI walking instead of the usual gait'); p.add_argument('--all', action='store_true', help='prints every run'); o = p.parse_args()
     R = []
     with mp.get_context('spawn').Pool() as pool:
-        for r in pool.imap_unordered(go, [(k, o.seed + 1000 * list(KINDS).index(k) + n) for n in range(o.fields) for k in o.kinds]):
-            R.append(r); o.all and print(*r['job'], 'there' if r['there'] else '', 'FELL' if r['fell'] else '', 'OVER' if r['over'] else '', f"{r['off']:.2f} m from the goal, {r['close']:.2f} m from the edge, {r['seconds']:.0f} s, at {r['at'][0]:.2f} {r['at'][1]:.2f}:", r['result'], flush=True)
+        for r in pool.imap_unordered(go, [(k, o.seed + 1000 * list(KINDS).index(k) + n, 'network' if o.network else 'usual') for n in range(o.fields) for k in o.kinds]):
+            R.append(r); o.all and print(*r['job'][:2], 'there' if r['there'] else '', 'FELL' if r['fell'] else '', 'OVER' if r['over'] else '', f"{r['off']:.2f} m from the goal, {r['close']:.2f} m from the edge, {r['seconds']:.0f} s, at {r['at'][0]:.2f} {r['at'][1]:.2f}:", r['result'], flush=True)
     if o.save: pickle.dump(R, open(o.save, 'wb'))
     print(f'Everything here is simulated.\n\n{"":42}got there   fell   went over the edge   nearest to it   s')
     for k in o.kinds:

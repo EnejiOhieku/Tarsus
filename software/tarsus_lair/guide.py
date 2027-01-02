@@ -331,9 +331,9 @@ class Guide:
 
     def _make_sure(s, hole):
         """faces a place where the ground goes down out of sight. True if it is floor after all"""
-        i, x, y = s.map.cell(*hole), *behind(s.pose, *hole); yield from s._turn(math.atan2(y, x)); end = s.clock() + 1.2
+        i, x, y = s.map.cell(*hole), *behind(s.pose, *hole); was, s.doing = s.doing, 'Looking whether the ground goes on'; yield from s._turn(math.atan2(y, x)); end = s.clock() + 1.2
         while s.map.down[i] and s.map.sure[i] <= .5 and s.clock() < end: yield 0., 0., 0.
-        return not s.map.down[i]
+        s.doing = was; return not s.map.down[i]
 
     def _go_to(s, x, y): yield from s._go(x, y); return 'Arrived'
     def _near(s, x, y, d=.5): yield from s._go(x, y, near=max(.3, d), face=(x, y)); return 'There'
