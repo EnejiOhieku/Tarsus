@@ -15,7 +15,7 @@ out: /cmd_vel               20 times a second, only while it has a task and ROS 
 
 Arm and stand the robot as usual. Parameters: network, model, address, pictures (send camera pictures to the assistant's service).
 """
-import math, pathlib, sys, threading
+import math, pathlib, sys, threading, time
 import numpy as np
 import rclpy
 from rcl_interfaces.msg import Parameter, ParameterType, ParameterValue
@@ -34,15 +34,16 @@ from tf2_ros import TransformBroadcaster
 from visualization_msgs.msg import Marker, MarkerArray
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import agent, places, report, sight
-from guide import Guide
+from guide import LOST, Guide
 
 UNIT = 9.           # mm, the robot's own steps of depth
+STILL = 1.          # s: so long it says 'stand still' after a task. The robot first ends its step, and after 0.3 s of silence it would take that for a lost link
 SIMPLE = {'explore': 'explore', 'home': 'home', 'come back': 'home', 'around': 'around', 'follow': 'follow', 'leak': 'leak', 'inspect': 'inspect', 'free': 'free', 'get free': 'free'}
 
 
 class GuideNode(Node):
     def __init__(s):
-        super().__init__('tarsus_guide'); s.guide = g = Guide(); g.unit = UNIT; g.watch = True; s.told = ''; s.standing = s.special = False; s.was_stuck = None
+        super().__init__('tarsus_guide'); s.guide = g = Guide(); g.unit = UNIT; g.watch = True; s.told = ''; s.still, s.asked = 0., 0; s.special = False; s.was_stuck = None
         for n, v in (('network', False), ('model', agent.MODEL), ('address', agent.ADDRESS), ('pictures', True)): s.declare_parameter(n, v)
         p = lambda n: s.get_parameter(n).value; keep = pathlib.Path.home() / '.tarsus'; keep.mkdir(exist_ok=True)
         s.agent = agent.Agent(g, keep, agent.key_from_environment(), p('address'), p('model'), p('pictures'), s.emote, lambda t, kind: s.say(t.replace('\n', ' ')), light=s.light, report=s.report); s.agent.on_due = s.ask
@@ -66,11 +67,19 @@ class GuideNode(Node):
 
     def say(s, text): s.get_logger().info(text); s.answer.publish(String(data=text))
     def begin(s, *task):
-        n = s.guide.start(*task); threading.Thread(target=lambda: s.say(s.guide.wait(n, 3600)), daemon=True).start()
+        s.asked += 1; mine, g = s.asked, s.guide
+        def start(): n = g.start(*task); threading.Thread(target=lambda: s.say(g.wait(n, 3600)), daemon=True).start()
+        def after_silence():
+            """whoever steered before went silent, and the robot waits. It has to hear something first"""
+            s.still = end = time.monotonic() + STILL
+            while g.m.stop_reason == LOST and time.monotonic() < end: time.sleep(.02)
+            if s.asked == mine: start()          # no stop since then, and nothing else
+        if g.m and g.m.stop_reason == LOST: threading.Thread(target=after_silence, daemon=True).start()
+        else: start()
 
     def ask(s, text):
         text = ' '.join(text.split()); low = text.lower(); first, _, rest = low.partition(' ')
-        if low == 'stop': s.agent.stop(); s.say('Stopped'); return
+        if low == 'stop': s.asked += 1; s.agent.stop(); s.say('Stopped'); return
         if s.agent.busy.locked(): s.agent.say(text); return          # it listens while it works
         if low == 'new map': s.guide.forget(); return
         if first == 'light' and rest in ('auto', 'on', 'off'): threading.Thread(target=lambda: s.say(s.light(rest, None)[1] or f'The light is set to {rest}'), daemon=True).start(); return
@@ -102,10 +111,10 @@ class GuideNode(Node):
         if stuck != s.was_stuck: s.was_stuck = stuck; s.stuck.publish(String(data=stuck)); stuck and s.get_logger().warning(f'stuck: {stuck}. Call /guide/free to get free')
         if w and how:
             if not s.special: s.go.publish(Twist())           # the walking network is not to talk at the same time
-            s.special = s.standing = True; s.body.publish(BodyCommand(**{**dict(vx=float(w[0]), vy=float(w[1]), wz=float(w[2]), roll=0., pitch=0., step_height=math.nan, period=math.nan, duty=math.nan, phase=[math.nan] * 6), **how})); return
+            s.special, s.still = True, time.monotonic() + STILL; s.body.publish(BodyCommand(**{**dict(vx=float(w[0]), vy=float(w[1]), wz=float(w[2]), roll=0., pitch=0., step_height=math.nan, period=math.nan, duty=math.nan, phase=[math.nan] * 6), **how})); return
         s.special = False
-        if w: m = Twist(); m.linear.x, m.linear.y, m.angular.z = map(float, w); s.go.publish(m); s.standing = True
-        elif s.standing: s.standing = False; s.go.publish(Twist())
+        if w: m = Twist(); m.linear.x, m.linear.y, m.angular.z = map(float, w); s.go.publish(m); s.still = time.monotonic() + STILL
+        elif time.monotonic() < s.still: s.go.publish(Twist())
 
     def show(s):
         g, now = s.guide, s.get_clock().now().to_msg()
