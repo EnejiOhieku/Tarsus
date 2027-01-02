@@ -19,22 +19,24 @@ It is trained with PPO against the firmware's own C code (`../tarsus_core`) in M
 
 ## Results
 
-**Simulated.** 14 s straight ahead at 0.09 m/s, on 126 pieces of ground not used in training:
+**Simulated.** 14 s straight ahead at 0.09 m/s, on 216 pieces of ground not used in training, 24 of each kind. The obstacle stop is left out, to see what the legs can do:
 
 | | Usual gait | Best fixed settings | Network |
 |:---|---:|---:|---:|
-| Distance, share of what was asked | 67 % | 102 % | 99 % |
-| Too slow or too fast by, on average | 34 % | 18 % | **12 %** |
-| Got less than half the way | 29 % | 7 % | 5 % |
-| Turned off course | 16° | 5° | 5° |
-| Mean tilt | 1.7° | 2.4° | 2.3° |
-| Shaking, rad/s | 0.33 | 0.49 | 0.46 |
-| Busiest servo, share of stall torque | 0.59 | 0.66 | 0.61 |
+| Distance, share of what was asked | 63 % | 102 % | 100 % |
+| Too slow or too fast by, on average | 37 % | 16 % | **10 %** |
+| Got less than half the way | 33 % | 6 % | 2 % |
+| Turned off course | 18° | 5° | 5° |
+| Mean tilt | 1.8° | 2.1° | 2.2° |
+| Shaking, rad/s | 0.35 | 0.49 | 0.47 |
+| Busiest servo, share of stall torque | 0.60 | 0.67 | 0.62 |
 | Fell | 0 | 0 | 1 |
 
 - *Usual gait* is what the robot does by itself. *Best fixed settings* are the best of 81 tries, the same for all ground, with the same heading hold as the network.
 - Most of the gain over the usual gait comes from better settings and from holding the heading. What the network adds is a steadier speed, with a little less shaking and servo load.
-- Steep slopes are the weak spot. Above about 12° it covers some 60 % of the way, and in 120 runs on slopes it fell twice. So did the fixed settings.
+- Pipes across the way are the weak spot: 79 % of the way, against 96 to 110 % on all other ground. Its steps are at most 35 mm high, and some pipes are higher. [Getting free](#getting-stuck) takes care of them.
+- On the robot the **obstacle stop** comes first. It looks at how near something is, not at how high. In the simulation it held the robot before slopes of 6° and more about half the time, and before most steps. [More on that](#getting-stuck).
+- Earlier versions of this page called slopes the weak spot. That was a fault of the test ground: a steep bank of 4 to 8 cm stood around the start. It is now a kind of its own, `bank`, and `slope` begins gently.
 - The real ground, servos and depth sensor will differ. Try it first on low obstacles, with a hand near the power switch.
 
 ## Train longer on a graphics card
@@ -69,7 +71,7 @@ The shipped network took 90 minutes on four processor cores: 1.7 million decisio
 | 240 more runs on slope and pipes: under half the way | 24 % | 21 % |
 | The same runs: fell | 0 | 8 |
 
-It gets a little further but falls more often, so the robot keeps the shipped one. To go on training from there (the newest state is in `last.pt`, every lesson in `log.csv`):
+In these runs `slope` still was the ground with the steep bank, now `bank`. It gets a little further but falls more often, so the robot keeps the shipped one. To go on training from there (the newest state is in `last.pt`, every lesson in `log.csv`):
 
 ```bash
 mkdir -p runs && cp -r checkpoint runs/long
