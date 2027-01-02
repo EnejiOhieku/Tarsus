@@ -124,10 +124,60 @@ python3 stuck.py --fields 20 --kinds slope slope~ steps steps~
 - **Single things**, at the usual height and with the body raised: walls, thin posts, a shoe, bars from 60 to 200 mm and edges and pipes from 45 mm all stop it 27 to 30 cm away. With the body raised the old stop missed edges, pipes and bars of 45 to 70 mm.
 - Ramps of 18 to 20° are at the limit: it walks up in short pieces, or stops at their foot. From 22° it stays at the foot.
 
+### The app's map, on slopes and at edges
+
+The app's own map follows the ground since January 2027, [like the stop](../tarsus_lair/README.md#slopes-steps-and-edges), so *Go* and *Inspect* use slopes and steps. `ways.py` sends the robot to a place 2 m ahead, across ground it has to cross or must not:
+
+```bash
+python3 ways.py
+```
+
+**Simulated**, 12 new pieces of each kind, the same for both maps:
+
+| Ahead, with the usual gait | At the goal, old and new map | Fell, old and new | Nearest to the edge, old and new |
+|:---|---:|---:|---:|
+| ramp up, 8 to 14° | 0, 12 of 12 | 0, 0 | |
+| ramp down, 8 to 14° | 0, 12 of 12 | 0, 0 | |
+| ramp up and down again | 0, 12 of 12 | 0, 0 | |
+| steps of 16 to 28 mm, up or down | 0, 9 of 12 | 0, 0 | |
+| hills, level floor, a wall with a way around | 12, 12 of 12 each | 0, 0 | |
+| an edge, 6 to 30 cm deep | cannot be reached | 6, 0 of 12 | 1, 22 cm |
+| a ditch 12 to 28 cm wide, 6 to 25 cm deep | cannot be reached | 4, 0 of 12 | 1, 17 cm |
+| a bank 70 cm wide with drops beside it | 12, 12 of 12 | 0, 0 | 16, 17 cm |
+| up a ramp, and an edge at its end | cannot be reached | 0, 0 of 12 | 88, 22 cm |
+
+- *Nearest* is the distance from the middle of the robot. Its feet reach 15 cm ahead and 13 cm to the side.
+- **The old map was not safe at edges.** It drew floor across ditches, and looked only at the middle of its way, so it walked along an edge with its feet over it. Before this trial that was not known.
+- Another 120 pieces with edges, ditches and banks, 30 of each of the last four kinds, with the new map alone: it never fell or went over an edge, and came no nearer than 17 cm. After the last changes (how it walks when the map may be wrong, see below) 60 more: the same, no nearer than 19 cm.
+- **Getting free** works at least as well: in `stuck.py` with slopes, steps, hills, ditches and pipes, 20 of each, 98 of 100 runs reached the goal with the old map and all 100 with the new one.
+- **Over steps it often stops short.** It crossed them, but on 13 of 27 pieces (12 in the table and 15 more) it stopped 45 to 65 cm before the goal and said it had arrived: its feet slip there, and nothing on the robot measures that. On ramps that happened once in 15 more.
+- **With AI walking**, 12 other pieces of each kind (`--network`), it is the same picture:
+
+| Ahead, with the network | At the goal, old and new map | Fell or went over the edge, old and new | Nearest to the edge, old and new |
+|:---|---:|---:|---:|
+| ramps: up, down, over | 0, 12 of 12 each | 0, 0 | |
+| steps | 0, 11 of 12 | 0, 0 | |
+| hills | 11, 12 of 12 | 0, 0 | |
+| level floor, a wall with a way around | 12, 12 of 12 each | 0, 0 | |
+| an edge | cannot be reached | 1, 0 of 12 | 0, 17 cm |
+| a ditch | cannot be reached | 1, 0 of 12 | 1, 18 cm |
+| a bank with drops beside it | 10, 12 of 12 | 0, 0 | 20, 18 cm |
+| up a ramp, and an edge at its end | cannot be reached | 1, 0 of 12 | 5, 19 cm |
+
+**Whole inspection rounds** with getting free switched on (`stuck.py --station 2 --world pipe`), a few only. None fell:
+
+| Place | Came home, old and new map | Floor seen, old and new | Map off at the end, old and new |
+|:---|---:|---:|---:|
+| Warehouse | 2, 2 of 2 | 13.5, 13.1 m² | 4, 11 cm |
+| Gas station | 2, 2 of 2 | 32.8, 36.2 m² | 10, 19 cm |
+| Inside the pipe | 2 of 2, 3 of 4 | 3.8, 4.5 m² | 39, 26 cm |
+
+- These rounds showed a danger of its own. Where nothing shows that it gets on, as in a smooth pipe, it can take itself for stuck. Its map then lags behind, and it came too near the open end of the pipe. With an earlier state of the new map it fell there in two of 12 rounds. Since then it walks only onto floor it sees at that moment as long as its map may be wrong: 8 more rounds in the pipe, half of them with getting free switched off, none fell.
+
 **What is missing:**
 
-- **It gives up on some steps and steep slopes, because its map takes rising ground for an obstacle.** Before it pushes on, it wants to have seen floor ahead, and floor is only what lies less than 4 cm above the floor under it. That was the reason in 9 of the 10 runs that ended without getting free or being held. The obstacle stop follows the ground since January 2027, the map does not yet.
-- It does not go down steps when it cannot see the floor behind the edge.
+- **It does not notice ditches narrower than about 8 cm.** They were not tried either.
+- It does not go down where it cannot see the floor behind the edge, like a sharp ridge or a slope of more than about 15°.
 - A network trained for getting free is not needed for this ground: the fixed moves manage more than 80 %.
 - The real floor is slippery or soft in ways that are not simulated, and the real depth sensor sees less. The limits in `free.py` will need another look on the real robot.
 
@@ -148,6 +198,7 @@ python3 train.py --minutes 90                                    # to runs/walk/
 python3 evaluate.py --policy runs/walk/policy.npz                # the table above, on ground of its own. --seed for other ground
 python3 evaluate.py --find-fixed                                 # searches the best fixed settings again: fixed.json, where training starts
 python3 video.py --policy runs/walk/policy.npz                   # usual gait and network side by side
+python3 ways.py                                                  # the app's Go over slopes, steps and in front of edges, about 6 minutes
 python3 stuck.py                                                 # getting stuck and free, about 15 minutes. --station 8: in the gas station. --hand: a person steers
 cp runs/walk/policy.npz ../tarsus_ros/src/tarsus_walk/scripts/   # use it over ROS
 cp runs/walk/policy.npz ../tarsus_lair/                          # and in the app. Or load the file in the app itself

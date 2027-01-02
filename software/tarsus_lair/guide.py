@@ -51,7 +51,7 @@ class Guide:
     def forget(s):
         """a new map, starting here"""
         s.cancel('The map was cleared')
-        with s.lock: s.track, s.map, s.things, s.names, s.air, s.notes = places.Track(), places.Map(), [], {}, nose.Air(), report.Notes(); s.watcher.clear(); s.placed = collections.deque(maxlen=100); s.toward, s.stuck, s.held, s.freed, s.calm = (SPEED, 0., 0.), '', None, None, 0
+        with s.lock: s.track, s.map, s.things, s.names, s.air, s.notes = places.Track(), places.Map(), [], {}, nose.Air(), report.Notes(); s.watcher.clear(); s.placed = collections.deque(maxlen=100); s.toward, s.stuck, s.held, s.freed, s.calm = (SPEED, 0., 0.), '', None, None, 0; s.doubt = 0., 0.          # doubt: so far further on it stands on the map if it was not held when it seemed to be
 
     # what the robot sends. Any thread may call these
     def status(s, m, up):
@@ -77,11 +77,13 @@ class Guide:
         with s.lock:
             m = s.m; s.heard['depth'] = time.monotonic()
             if not m or not s.up or m.emote or len(raw) != rows * cols: return             # sitting, its legs are in front of the lens
-            s._ground(places.points(rows, cols, raw, s.unit, *s._leaned(late), m.height), late)
-    def _ground(s, cloud, late=0.):
+            lean = s._leaned(late); s._ground(places.points(rows, cols, raw, s.unit, *lean, m.height), late, *lean)
+    def _ground(s, cloud, late=0., roll=0., pitch=0.):
         now = time.monotonic(); s.cloud = cloud; s.watcher.cloud(now - late, cloud)
-        if abs(s.m.wz) > BLUR: s.map.glance(cloud)
-        else: s.map.see(cloud, s._was(late)); s.placed.append((now, s.pose, s.track.pose, s.map.knew))
+        if abs(s.m.wz) > BLUR: s.map.glance(cloud, roll, pitch)
+        else:
+            a = s.pose; s.map.see(cloud, s._was(late), roll, pitch); b = s.pose; u, v = s.doubt; k = ((b[0] - a[0]) * u + (b[1] - a[1]) * v) / (u * u + v * v + 1e-9); s.doubt = (u * min(1., max(0., 1 - k)), v * min(1., max(0., 1 - k)))            # what the map has put right is no doubt any more
+            s.placed.append((now, s.pose, s.track.pose, s.map.knew))
     def gas(s, m):
         with s.lock: s.air.reading(m, s.pose)
     def picture(s, jpeg, late=0.):
@@ -166,11 +168,15 @@ class Guide:
         if w.looked != now: return
         if state != 'stuck': s.held = None
         else:                                   # it has not come as far as its legs walked: the map must not believe that
-            s.held = s.held or next((p[1][:2] for p in s.placed if now - p[0] < free.SPAN + 1.), s.pose[:2]); x, y, a = s.track.pose; f = wrap(s.pose[2] - a); c, q = math.cos(f), math.sin(f); s.map.fix = s.held[0] - c * x + q * y, s.held[1] - q * x - c * y, f
+            s.held = s.held or next((p[1][:2] for p in s.placed if now - p[0] < free.SPAN + 1.), s.pose[:2]); x, y, a = s.track.pose; u, v, b = s.pose; f = wrap(b - a); c, q = math.cos(f), math.sin(f); s.map.fix = s.held[0] - c * x + q * y, s.held[1] - q * x - c * y, f; u, v = s.doubt[0] + u - s.held[0], s.doubt[1] + v - s.held[1]; k = min(1., .3 / (math.hypot(u, v) + 1e-6)); s.doubt = k * u, k * v
         if s.job: return
         s.calm = s.calm + 1 if state == 'moving' and any(s.track.v) else 0 if state == 'stuck' else s.calm
         if s.calm > 4: s.stuck = ''             # not as soon as the stick is let go
         elif state == 'stuck' and not s.stuck: s.stuck = w.why; s.note('Stuck while steered by hand', w.why.capitalize() + '.', 'watch', s.newest())
+
+    def open(s, angle, most):
+        """how far it can go in this direction, as Map.open says. Also in case it was not held when it seemed to be: then it stands further on than it believes"""
+        x, y, a = s.pose; u, v = s.doubt; return min(s.map.open((x + k * u, y + k * v, a), angle, most) for k in (0., .5, 1.)[:3 if math.hypot(u, v) > .02 else 1])
 
     def get_free(s):
         """a person's button: at once, whatever the signs say. Inside the task that is running, which then goes on, or as one of its own. Returns its number"""
@@ -193,11 +199,14 @@ class Guide:
         with s.lock: s.map.shun(at, .22); s.stuck = ''
         s.freed = None; text = f'It is stuck at x {at[0]:.1f}, y {at[1]:.1f}: {why}. {free.TRIES} ways did not get it free. The place is marked on the map, and it will plan its ways around it'; s.note('Stuck', text + '.', 'urgent', s.newest(), at[:2]); return text
 
-    def _in_the_way(s):
-        """while it tried to get free, the obstacle stop saw something ahead. Returns what a task of its own says; any other task looks for a way around"""
+    def _in_the_way(s, unseen=''):
+        """while it tried to get free, the obstacle stop saw something ahead, or it could not see the floor there. Returns what a task of its own says; any other task looks for a way around"""
         seen = s.m.obstacle_distance; at, why, began, doing = s.trouble
-        with s.lock: s.map.bump(s.pose, (seen if seen == seen else .3) + places.LENS[0]); s.anew += 1; s.stuck = ''; s.watcher.clear(); s.freed = *s.pose[:2], s.freed[2] + 1 if s.freed else 1, s.clock()
-        s.note('Was stuck, something in the way', f'{why.capitalize()}. Then the obstacle stop saw something ahead, and it looked for another way.', 'info', s.newest(), at[:2]); return 'It stopped: there is something ahead that is too high to step over. Steer another way'
+        with s.lock:
+            if unseen: s.map.shut(ahead(s.pose, .3, 0.), s.pose)
+            else: s.map.bump(s.pose, (seen if seen == seen else .3) + places.LENS[0])
+            s.anew += 1; s.stuck = ''; s.watcher.clear(); s.freed = *s.pose[:2], s.freed[2] + 1 if s.freed else 1, s.clock()
+        s.note('Was stuck, something in the way', f'{why.capitalize()}. Then ' + (unseen.replace('cannot', 'could not') or 'the obstacle stop saw something ahead') + ', and it looked for another way.', 'info', s.newest(), at[:2]); return f'It stopped: {unseen}. Steer another way' if unseen else 'It stopped: there is something ahead that is too high to step over. Steer another way'
 
     def _free(s):
         """a person, the assistant or a program asked for it: at once, whatever the signs say"""
@@ -272,8 +281,8 @@ class Guide:
             else: done = e.value or 'Done'; ok = True
         except Failed as e: done = str(e)
         except free.Stuck as e: done = s._gave_up(str(e))
-        except free.InTheWay:
-            done = s._in_the_way()
+        except free.InTheWay as e:
+            done = s._in_the_way(str(e))
             if rescue: done, got = None, -1
         except Exception as e: import traceback; traceback.print_exc(); done = f'Something went wrong: {e}'
         with s.lock:
@@ -298,7 +307,7 @@ class Guide:
             if until(): return True
             if d < near: break
             if now > end: raise Failed('It could not get there in time')
-            if path is None or now - planned > 3 or anew != s.anew or s.map.blocked(path):
+            if path is None or now - planned > 3 or anew != s.anew or now - planned > .5 and s.map.blocked(path):           # a new way may be blocked too, if it stands too close to something. Then it takes some steps before it plans again
                 anew = s.anew; new = yield from s._think(s.map.path, at, x, y, max(.35, near)); planned = s.clock()
                 if not new:
                     tries += 1
@@ -312,7 +321,12 @@ class Guide:
                 tries += 1; stuck = 0
                 if tries > 4: raise Failed('Something is in the way')
                 seen = s.m.obstacle_distance; s.map.bump(at, (seen if seen == seen else .1) + places.LENS[0]); yield from s._back(.13); path = None; continue
-            hole = s.map.unseen(path, at) if want[0] > 0 else None
+            hole = s._hole(path, at) if want[0] > 0 else None
+            if hole and s.map.down[s.map.cell(*hole)]:             # a slope or an edge: look at it from here
+                if not (yield from s._make_sure(hole)):
+                    tries += 1; s.map.shut(hole, s.pose)
+                    if tries > 6: raise Failed('It cannot see whether the ground goes on there')
+                path = None; continue
             if hole:                        # never onto floor it has not seen
                 unsure = unsure or now; yield 0., 0., 0.
                 if now - unsure > 1.2: unsure = 0.; tries += 1; s.map.bump((*hole, at[2]), 0.); path = None
@@ -324,13 +338,24 @@ class Guide:
         yield 0., 0., 0.
         return True
 
+    def _hole(s, path, at):
+        """the first place ahead where it never saw floor. While it takes itself for held, its place on the map stays. In case that is wrong, only the floor it sees now counts, then and until the map is put right"""
+        return s.map.unseen(path, at) or (ahead(at, .3, 0.) if (s.held or math.hypot(*s.doubt) > .02) and np.median(s.map.clear[35:55]) < .33 else None)
+
+    def _make_sure(s, hole):
+        """faces a place where the ground goes down out of sight. True if it is floor after all"""
+        i, x, y = s.map.cell(*hole), *behind(s.pose, *hole); was, s.doing = s.doing, 'Looking whether the ground goes on'; yield from s._turn(math.atan2(y, x)); end = s.clock() + 1.2
+        while s.map.down[i] and s.map.sure[i] <= .5 and s.clock() < end: yield 0., 0., 0.
+        s.doing = was; return not s.map.down[i]
+
     def _go_to(s, x, y): yield from s._go(x, y); return 'Arrived'
     def _near(s, x, y, d=.5): yield from s._go(x, y, near=max(.3, d), face=(x, y)); return 'There'
     def _face(s, degrees): yield from s._turn(wrap(math.radians(degrees) - s.pose[2])); return 'Turned'
 
     def _back(s, d):
+        """only over floor that it has seen"""
         at = s.track.pose; end = s.clock() + 4
-        while math.hypot(s.track.x - at[0], s.track.y - at[1]) < d and s.clock() < end: yield -.06, 0., 0.
+        while math.hypot(s.track.x - at[0], s.track.y - at[1]) < d and s.clock() < end and s.open(math.pi, .04) >= .04: yield -.06, 0., 0.
         yield 0., 0., 0.
 
     def _turn(s, angle, until=lambda: False):
@@ -350,7 +375,9 @@ class Guide:
     def _move(s, forward=0., turn=0.):
         """m and degrees, turned first"""
         if turn: yield from s._turn(math.radians(turn))
-        if forward < 0: yield from s._back(min(.3, -forward))               # it cannot see behind itself
+        if forward < 0:
+            if s.open(math.pi, .04) < .04: raise Failed('It has not seen the floor behind it, and does not back up there. Turn it round first')
+            yield from s._back(min(.3, -forward))               # it cannot see behind itself
         elif forward: at = s.pose; yield from s._go(*ahead(at, forward, 0.), near=.08)
         return 'Done'
 

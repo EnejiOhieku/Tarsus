@@ -107,6 +107,18 @@ def test_does_not_back_up_over_unseen_floor(monkeypatch):
     """held from the very start: nothing behind it was ever seen"""
     r = Robot(monkeypatch, lambda how, a, at: a is not None); g = r.g; g.start('free'); assert r.run(60, lambda: not g.job) and 'stuck' in g.result and not any(f < 0 for f, *_ in r.did)
 
+def test_steps_aside_only_where_there_is_floor_also_if_it_was_not_held(monkeypatch):
+    """it takes itself for held and puts itself back on the map. If that is wrong, an edge is nearer than the map says"""
+    r = Robot(monkeypatch, bumpy=False); g = r.g; g.map.sure[:] = -2; i, j = g.map.cell(0., .32); g.map.sure[:, j:] = 0; assert g.open(math.pi / 2, .1) >= .1
+    g.want = None; r.hand = (0., .1, 0.); monkeypatch.setattr(g.watcher, 'look', lambda now, match: setattr(g.watcher, 'looked', now) or 'stuck'); r.run(1.); assert abs(g.pose[1]) < .03 and g.doubt[1] > .06 and r.at[1] > .08
+    assert g.map.open(g.pose, math.pi / 2, .1) >= .1 and g.open(math.pi / 2, .1) < .06; assert g.open(-math.pi / 2, .1) >= .1
+
+def test_walks_away_from_something_it_stands_too_close_to(monkeypatch):
+    """every way out counts as blocked at first. Once it planned again and again and never took a step"""
+    r = Robot(monkeypatch, bumpy=False); g, plans = r.g, []; monkeypatch.setattr(g, '_think', lambda f, *a: (plans.append(1), len(plans) < 60 or pytest.fail('it only plans'), (yield from r.think(f, *a)))[2])
+    for x in np.arange(-.2, .21, .05): g.map.sure[g.map.cell(x, .06)] = g.map.sure[g.map.cell(x, -.06)] = 3.5
+    assert g.map.blocked(g.map.path(g.pose, 1., 0.)); g.start('go', 1., 0.); r.run(25, lambda: not g.job); assert g.ok and abs(r.at[0] - 1) < .15 and len(plans) < 30, (g.result, r.at, len(plans))
+
 def test_sideways_onto_unseen_floor_becomes_ahead(monkeypatch):
     r = Robot(monkeypatch); g = r.g; r.hand = (0., .08, 0.); r.run(.4); r.hand = (0., 0., 0.); assert g.toward[1] > 0; g.start('free'); assert r.run(20, lambda: not g.job) and g.ok and r.at[0] > .3 and all(l == 0 for _, l, *_ in r.did)
 
@@ -122,12 +134,30 @@ def test_an_edge_still_counts(monkeypatch):
     """the floor ends half a metre ahead"""
     r = Robot(monkeypatch, bumpy=False); r.depth = lambda: r.g.depth(100, 100, look(r.at, [], hole=.55)); r.run(1); g = r.g; g.start('free'); r.run(40, lambda: not g.job); assert r.at[0] < .40, r.at
 
+def test_an_edge_in_front_does_not_end_the_task(monkeypatch):
+    """it takes itself for stuck in front of an edge. No step forward can prove the opposite there, but it can go another way"""
+    r = Robot(monkeypatch, bumpy=False); r.depth = lambda: r.g.depth(100, 100, look(r.at, [], hole=.55)); r.run(1); g = r.g; g.start('go', 1.5, 0.); r.run(.6); g.get_free(); assert g.rescue and r.run(40, lambda: not g.rescue)
+    assert g.job and not g.map.avoid.any() and titles(g) == ['Was stuck, something in the way'] and 'floor' in g.notes.items[-1]['details'] and r.at[0] < .40
+
+def test_taken_for_held_it_trusts_only_what_it_sees_now(monkeypatch):
+    """in a smooth pipe nothing shows that it gets on, so its place on the map stays. If it does get on, the floor it remembers is behind it"""
+    g = Robot(monkeypatch, bumpy=False).g; path = [(.05 * i, 0.) for i in range(30)]; g.map.sure[:] = -2; g.map.clear[:] = .25; assert g._hole(path, (0., 0., 0.)) is None
+    g.held = 0., 0.; assert g._hole(path, (0., 0., 0.)) == pytest.approx((.3, 0.)); g.map.clear[:] = .8; assert g._hole(path, (0., 0., 0.)) is None
+    g.held = None; g.doubt = .16, 0.; assert g._hole(path, (0., 0., 0.)) is None; g.map.clear[:] = .25; assert g._hole(path, (0., 0., 0.))           # and as long as the map may still be wrong by that
+
+def test_backs_up_only_over_floor_it_has_seen(monkeypatch):
+    """also when something stands in its way, and also if it was not held when it seemed to be"""
+    r = Robot(monkeypatch, bumpy=False); g = r.g; g.map.sure[:] = -2; i, _ = g.map.cell(-.32, 0.); g.map.sure[:i] = 0; g.map.trod[:] = False
+    for doubt, far in (((0., 0.), (.09, .15)), ((-.10, 0.), (-.01, .02))):
+        g.doubt = doubt; at = r.at[0]; g.job = g._back(.3); g.task = 'go'; r.run(5, lambda: not g.job); assert far[0] < at - r.at[0] < far[1], (doubt, r.at)
+    g.start('move', -.2, 0.); r.run(5, lambda: not g.job); assert not g.ok and 'behind' in g.result
+
 def test_the_same_place_again_goes_on_with_the_next_way(monkeypatch):
     r = Robot(monkeypatch); g = r.g; g.start('go', 2., 0.); r.run(2); g.get_free(); r.run(20, lambda: not g.rescue); assert g.freed[2] == 1; g.freed = (*g.pose[:2], 1, g.clock()); g.get_free(); first = len(r.did); r.run(1.5); assert any(f < 0 for f, *_ in r.did[first:])           # this time it backs up first
 
 def test_a_late_picture_gets_the_tilt_and_the_place_of_its_own_moment(monkeypatch):
     """it rocks and turns while it is stuck: 2 degrees too much are 2 cm at half a metre"""
-    r = Robot(monkeypatch, bumpy=False); g = r.g; seen = []; monkeypatch.setattr(g, '_ground', lambda cloud, late=0.: seen.append(cloud[:, 2].mean())); lean = lambda a: N(w=math.cos(a / 2), x=0., y=math.sin(a / 2), z=0.)
+    r = Robot(monkeypatch, bumpy=False); g = r.g; seen = []; monkeypatch.setattr(g, '_ground', lambda cloud, late=0., *lean: seen.append(cloud[:, 2].mean())); lean = lambda a: N(w=math.cos(a / 2), x=0., y=math.sin(a / 2), z=0.)
     flat = look([0., 0., 0.], [])
     for k in range(10): r.now += .02; g.imu(N(angular_velocity=N(z=0.), orientation=lean(0. if k < 5 else .05)))
     g.depth(100, 100, flat, .11); g.depth(100, 100, flat); assert abs(seen[0]) < .004 and abs(seen[1]) > .01

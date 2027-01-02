@@ -32,12 +32,12 @@ class Clock:
 
 
 class Rays(Eyes):
-    """the depth sensor on a height field, without drawing it: many times faster. 50 x 50 rays for its 100 x 100 pixels. It does not see the robot's own legs"""
-    def __init__(s, env): super().__init__(env.r); s.e = env; u, v = np.meshgrid(np.linspace(-1, 1, 50) * math.tan(math.radians(35)), np.linspace(-1, 1, 50) * math.tan(math.radians(30))); s.rays = np.stack([u.ravel(), np.ones(2500), -v.ravel()], 1).astype(np.float32); s.t = np.geomspace(.09, 2.28, 56).astype(np.float32); s.i, s.j = np.rint(np.linspace(0, 49, 100)).astype(int), np.rint(np.linspace(0, 49, 121)).astype(int)
+    """the depth sensor on a height field, without drawing it: many times faster. 50 x 50 rays for its 100 x 100 pixels, or 50 x 100 with rows=100. It does not see the robot's own legs"""
+    def __init__(s, env, rows=50): super().__init__(env.r); s.e = env; u, v = np.meshgrid(np.linspace(-1, 1, 50) * math.tan(math.radians(35)), np.linspace(-1, 1, rows) * math.tan(math.radians(30))); s.rays = np.stack([u.ravel(), np.ones(50 * rows), -v.ravel()], 1).astype(np.float32); s.t = np.geomspace(.09, 2.28, 56).astype(np.float32); s.i, s.j = np.rint(np.linspace(0, rows - 1, 100)).astype(int), np.rint(np.linspace(0, 49, 121)).astype(int)
     def _look(s, *_):
         b = s.e.r.d.body('base_link'); R = b.xmat.reshape(3, 3); eye = (b.xpos + R @ [0, places.LENS[0], places.LENS[2]]).astype(np.float32); d = s.rays @ R.T.astype(np.float32); X, Y, Z = (eye[k] + d[:, k:k + 1] * s.t for k in range(3))
         i, j = (((X - terrain.X[0]) / terrain.CELL + .5).astype(np.int32).clip(0, terrain.NX - 1), ((Y - terrain.Y[0]) / terrain.CELL + .5).astype(np.int32).clip(0, terrain.NY - 1)); gap = Z - s.h[j, i]; hit = (gap < 0).any(1) & (gap[:, 0] > 0); k = np.argmax(gap[hit] < 0, 1); n = np.arange(len(k)); g0, g1 = gap[hit][n, k - 1], gap[hit][n, k]
-        z = np.full(2500, np.nan); z[hit] = s.t[k - 1] + (s.t[k] - s.t[k - 1]) * g0 / (g0 - g1); z[s.e.g.random(2500) < s.e.lost] = np.nan; return z.reshape(50, 50)[s.i][:, s.j]
+        z = np.full(len(s.rays), np.nan); z[hit] = s.t[k - 1] + (s.t[k] - s.t[k - 1]) * g0 / (g0 - g1); z[s.e.g.random(len(z)) < s.e.lost] = np.nan; return z.reshape(-1, 50)[s.i][:, s.j]
 
 
 class Quick(guide.Guide):
@@ -101,10 +101,15 @@ def judge(rows):
     return began, looks, times
 
 
+def anew(r, seed):
+    """nothing left over from the run before"""
+    r.seen_ms = r.posture_ms = None; r.rng, r.rng2 = np.random.default_rng(seed), np.random.default_rng(seed + 1); r.charge, r.volts = 1., math.nan; r.acc_sum[:] = r.gyr_sum[:] = 0; r.a010, r.link = ffi.new('struct tc_a010 *'), ffi.new('struct tc_link_decoder *'); r.a010.buf = r._buf
+
+
 _env = {}
 def trial(job):
     """straight ahead, GOAL metres. A * after the kind: the obstacle stop sees nothing, to know what the legs can do. A ~: it stops for anything near, as it did at first"""
-    who, kind, level, seed, recover = job; e = _env.get('env') or _env.setdefault('env', Env(0, True)); e.reset(kind.rstrip('*~'), level, (guide.SPEED, 0, 0), 14, seed); r = e.r; r.seen_ms = r.posture_ms = None; r.vision.obstacle.ground = not kind.endswith('~'); r.rng, r.rng2 = np.random.default_rng(seed), np.random.default_rng(seed + 1); r.charge, r.volts = 1., math.nan; r.acc_sum[:] = r.gyr_sum[:] = 0; r.a010, r.link = ffi.new('struct tc_a010 *'), ffi.new('struct tc_link_decoder *'); r.a010.buf = r._buf          # nothing left over from the run before
+    who, kind, level, seed, recover = job; e = _env.get('env') or _env.setdefault('env', Env(0, True)); e.reset(kind.rstrip('*~'), level, (guide.SPEED, 0, 0), 14, seed); r = e.r; anew(r, seed); r.vision.obstacle.ground = not kind.endswith('~')
     eyes = _env.get('eyes') or _env.setdefault('eyes', Rays(e)); eyes.h = e.h.astype(np.float32); s = Robot(r, eyes, brain.Policy(POLICY) if who == 'network' else None, recover, e.late, kind.endswith('*')); y0 = r.position()[1]; fell = False; gave = ''; held = 0
     while s.clock.now < 1000 + LONGEST and held < 300:
         if s.n == 10: s.g.start('ahead', guide.SPEED)
