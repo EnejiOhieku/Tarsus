@@ -12,6 +12,7 @@ Loop timing under Wi-Fi load, memory use at run time, and every pin are still to
 - Reports commanded joint angles, IMU, foot loads, battery and status.
 - Beeps: once a second when the battery is low, four quick ones a second when the vision MCU reports gas. `gas.buzzer` turns the gas one off.
 - Offers every setting as a ROS 2 parameter, and saves it.
+- Does not walk forward when the vision MCU sees something in the way, or is silent. For that it tells the vision MCU its tilt and height. [How the stop decides](../tarsus_vision_firmware/README.md#obstacle-stop).
 - Stops and sits by itself when commands stop, the battery is low or the connection drops. No message can command a single joint.
 
 Interface, modes and safety limits: [software design](../../docs/superpowers/specs/2026-12-24-software-design.md).

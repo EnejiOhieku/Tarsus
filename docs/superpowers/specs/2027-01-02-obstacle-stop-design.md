@@ -59,6 +59,13 @@ The tilt is the newest one, so up to about 0.1 s younger than the picture. The t
 - Both firmwares build, and the native tests pass.
 - **Left for the robot:** the real sensor's noise, its blind zone, and what pixels 0 and 255 mean. Until then this has only been simulated.
 
+## Changed while building
+
+- **The vision MCU also says "clear".** Before, a stop ended when the sensor saw the floor or a wall farther away. The new rule reports neither, so the robot would have stayed blocked until it backed away. Now it counts as clear when nothing is in the way and every strip shows ground between 20 and 50 cm.
+- **Every stop lasts at least half a second**, until the way has been clear that long. On ramps of 18 to 22°, at the limit, the robot otherwise twitched forward between two pictures.
+- **Ground out of sight may have gone on rising**, for up to 10 cm. Without that the rule lost a ramp it saw from far away.
+- **It looks 1.6 m ahead.** On a ramp of 12° it follows the ground for 1.3 m. If `safety.obstacle_stop` is set higher than that, it may stop too early there.
+
 ## What is known from the trial
 
 A throwaway version in Python, simulated, 20 pieces of ground each:

@@ -170,6 +170,8 @@ def test_it_walks_on_once_the_way_is_clear():
     r.i.obstacle_clear = False; r.tick(.04, (.08,)); r.i.obstacle_clear = True; r.tick(.4, (.08,)); assert r.speed == 0                  # it must be clear all that time
     r.tick(1, (.08,)); assert r.speed == pytest.approx(.08) and not r.r.forward_blocked
     r.i.obstacle_seen, r.i.obstacle_clear = True, False; r.tick(1.5, (.08,)); assert r.speed == 0
+    for far in (.5, .2) * 5: r.i.obstacle = far; r.tick(.3, (.08,)); assert r.speed < .01            # seen now near, now far: it waits
+    r.i.obstacle = .5; r.tick(1.5, (.08,)); assert r.speed == pytest.approx(.08)
 
 
 def test_body_height_in_every_mode():

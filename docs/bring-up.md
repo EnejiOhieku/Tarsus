@@ -61,6 +61,7 @@ Stop at any step that fails. No board has been through this list yet, so treat t
 - [ ] Check which way the camera cable's contacts face, then capture a frame.
 - [ ] Check the depth sensor's plug size and wire order **before** connecting it, then read a frame.
 - [ ] Send data both ways between the MCUs and pulse `VISION_SYNC`.
+- [ ] Obstacle stop, before the robot walks: `status` on the vision console says *follows the ground*. Put the robot on its stand at walking height and look at `status` on the main console. Nothing ahead: *way clear*. A wall, a box of 5 cm and a thin post, each 25 cm ahead: *at* that distance. A ramp of 10°: nothing. Repeat in sunlight and with a dark and a shiny thing. Note what the sensor does closer than 20 cm.
 - [ ] Camera light: connect the LED to `J_LIGHT1`, drive GPIO42 high and measure the LED current. Expect about 0.18 A. It is off while the vision MCU is in reset.
 
 ## 7. Sensors

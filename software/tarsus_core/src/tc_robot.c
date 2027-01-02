@@ -257,15 +257,12 @@ static void watch_obstacle(struct tc_robot *r, const struct tc_inputs *in, float
 {
     const float stop = r->cfg.obstacle_stop;
     if (in->vision_ok) r->faults &= ~(uint32_t)TC_FAULT_VISION; else r->faults |= TC_FAULT_VISION;
-    r->clear_time = in->vision_ok && in->obstacle_clear && !in->obstacle_seen ? r->clear_time + dt : 0;
-    if (in->vision_ok && in->obstacle_seen) {
-        if (in->obstacle < stop) { r->obstacle_latched = true; r->backed = 0; }
-        else if (in->obstacle > stop + OBSTACLE_CLEAR) r->obstacle_latched = false;
-    } else if (r->obstacle_latched) {
-        /* It may be closer than the sensor can see. Driving back proves there is room, and so does seeing the ground. */
-        r->backed -= r->gait.v[1] * dt;
-        if (r->backed > BACK_AWAY || r->clear_time >= CLEAR_TIME) r->obstacle_latched = false;
-    }
+    const bool seen = in->vision_ok && in->obstacle_seen, away = seen ? in->obstacle > stop + OBSTACLE_CLEAR : in->vision_ok && in->obstacle_clear;
+    r->clear_time = away ? r->clear_time + dt : 0;
+    if (seen && in->obstacle < stop) { r->obstacle_latched = true; r->backed = 0; }
+    /* Nothing seen: it may be closer than the sensor can see. Driving back proves there is room. */
+    else if (!seen && r->obstacle_latched) r->backed -= r->gait.v[1] * dt;
+    if (r->clear_time >= CLEAR_TIME || r->backed > BACK_AWAY) r->obstacle_latched = false;
     r->forward_blocked = r->obstacle_latched || (!in->vision_ok && r->cfg.require_vision);
 }
 

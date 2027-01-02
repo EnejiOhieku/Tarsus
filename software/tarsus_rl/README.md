@@ -35,7 +35,7 @@ It is trained with PPO against the firmware's own C code (`../tarsus_core`) in M
 - *Usual gait* is what the robot does by itself. *Best fixed settings* are the best of 81 tries, the same for all ground, with the same heading hold as the network.
 - Most of the gain over the usual gait comes from better settings and from holding the heading. What the network adds is a steadier speed, with a little less shaking and servo load.
 - Pipes across the way are the weak spot: 79 % of the way, against 96 to 110 % on all other ground. Its steps are at most 35 mm high, and some pipes are higher. [Getting free](#getting-stuck) takes care of them.
-- On the robot the **obstacle stop** comes first. It looks at how near something is, not at how high. In the simulation it held the robot before slopes of 6° and more about half the time, and before most steps. [More on that](#getting-stuck).
+- On the robot the **obstacle stop** comes first. It lets the robot walk up slopes of about 15° and over steps of 4 cm. [Measured here](#the-obstacle-stop).
 - Earlier versions of this page called slopes the weak spot. That was a fault of the test ground: a steep bank of 4 to 8 cm stood around the start. It is now a kind of its own, `bank`, and `slope` begins gently.
 - The real ground, servos and depth sensor will differ. Try it first on low obstacles, with a hand near the power switch.
 
@@ -45,7 +45,7 @@ It is trained with PPO against the firmware's own C code (`../tarsus_core`) in M
 
 The app therefore [notices when it is stuck, and gets free with high steps](../tarsus_lair/README.md#when-it-gets-stuck). `stuck.py` measures that, with the app's own code against the simulated robot, on the same pieces of ground with and without.
 
-**Simulated**, 30 pieces of each kind of ground, not used while building this. The depth pictures arrive 0.1 s late, as over a network. The goal is 1.3 m ahead, and it has 75 s at most:
+**Simulated**, 30 pieces of each kind of ground, not used while building this, and with [the obstacle stop of that time](#the-obstacle-stop), which held the robot before many slopes and steps. The depth pictures arrive 0.1 s late, as over a network. The goal is 1.3 m ahead, and it has 75 s at most:
 
 | | Really stuck, without | At the goal, without | At the goal, with | Held by the obstacle stop, with | Time to the goal, without and with |
 |:---|---:|---:|---:|---:|---:|
@@ -95,9 +95,38 @@ The app therefore [notices when it is stuck, and gets free with high steps](../t
 
 No sign is good enough alone. The best ones are blind most of the time, and the one that notices everything is wrong a third of the time. The tilt never helped. The moments count from the first one, so part of the *unknown* is the time it needs to be sure.
 
+### The obstacle stop
+
+Until January 2027 the stop halted the robot for anything nearer than 30 cm in a fixed part of the depth picture, and rising ground is that too. Now it [follows the ground ahead](../tarsus_vision_firmware/README.md#obstacle-stop). A `~` after a kind of ground brings the old one back:
+
+```bash
+python3 stuck.py --fields 20 --kinds slope slope~ steps steps~
+```
+
+**Simulated**, 20 new pieces of each kind, the same for both, with getting free switched on:
+
+| | At the goal, old and new stop | Held by it, old and new |
+|:---|---:|---:|
+| **Usual gait:** slope | 40, 85 % | 55, 5 % |
+| steps | 30, 70 % | 70, 0 % |
+| hills | 85, 95 % | 15, 0 % |
+| pipes | 90, 100 % | 10, 0 % |
+| tube | 95, 100 % | 5, 0 % |
+| ditches | 70, 100 % | 30, 0 % |
+| rough | 95, 100 % | 5, 0 % |
+| **Network:** slope | 65, 90 % | 35, 10 % |
+| steps | 55, 95 % | 45, 0 % |
+| hills | 90, 100 % | 10, 0 % |
+| pipes, tube, ditches, rough | 100, 100 % | 0, 0 % |
+
+- It never fell, in 1120 runs. The slopes that still held it were all of about 15°, the steepest here.
+- The usual gait now gets stuck on steps more often, 60 % of the runs instead of 10 %: it walks up to edges that used to stop it. Most of the time it then gets free.
+- **Single things**, at the usual height and with the body raised: walls, thin posts, a shoe, bars from 60 to 200 mm and edges and pipes from 45 mm all stop it 27 to 30 cm away. With the body raised the old stop missed edges, pipes and bars of 45 to 70 mm.
+- Ramps of 18 to 20° are at the limit: it walks up in short pieces, or stops at their foot. From 22° it stays at the foot.
+
 **What is missing:**
 
-- **The obstacle stop holds the robot before slopes and most steps.** It stops for anything nearer than 30 cm in the middle of the depth picture, and rising ground is that too. In the simulation slopes of 4° were free, and from 6° it held the robot half of the time and more. No way of walking helps there. The obstacle stop would have to look at height and tilt as well. It is a safety function, so it was left as it is.
+- **It gives up on some steps and steep slopes, because its map takes rising ground for an obstacle.** Before it pushes on, it wants to have seen floor ahead, and floor is only what lies less than 4 cm above the floor under it. That was the reason in 9 of the 10 runs that ended without getting free or being held. The obstacle stop follows the ground since January 2027, the map does not yet.
 - It does not go down steps when it cannot see the floor behind the edge.
 - A network trained for getting free is not needed for this ground: the fixed moves manage more than 80 %.
 - The real floor is slippery or soft in ways that are not simulated, and the real depth sensor sees less. The limits in `free.py` will need another look on the real robot.
