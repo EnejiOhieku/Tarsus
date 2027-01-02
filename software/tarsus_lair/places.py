@@ -62,19 +62,26 @@ def above(p, roll=0., pitch=0.):
     the ground goes down too much at once: 0 nothing, 1 it may be a slope whose beginning is out of sight, 2 it is an edge, 3 too little was
     seen to tell. roll, pitch: how the robot stands"""
     if not len(p): return np.zeros(0), np.zeros(0, int)
-    z = p[:, 2]; r = np.hypot(p[:, 0], p[:, 1]); k = ((np.arctan2(p[:, 1], p[:, 0]) + SPAN) / (2 * SPAN) * SECTORS).astype(int).clip(0, SECTORS - 1); i = (r / PIECE).astype(int).clip(0, PIECES - 1); n = k * PIECES + i; count = np.bincount(n, minlength=SECTORS * PIECES)
-    begin = np.cumsum(count) - count; order = z[np.lexsort((z, n))]; low, lowest, highest = (np.where(count > 2, order[(begin + c).clip(0, len(z) - 1)], np.nan).reshape(SECTORS, PIECES) for c in (count // 4, 1, count - 2))           # the ground in each piece: a quarter of its points lie lower
-    a = (np.arange(SECTORS) + .5) / SECTORS * 2 * SPAN - SPAN; lean = np.stack([np.cos(a), np.sin(a), 0 * a], 1) @ leaned(roll, pitch).T; lean = lean[:, 2] / np.hypot(lean[:, 0], lean[:, 1]); up, off = np.maximum(lean, 0.), np.minimum(lean, 0.); climbs = up.copy()
-    g, last, onto, rose = np.zeros((4, SECTORS)); end = np.full(SECTORS, np.inf); what = np.zeros(SECTORS, int); least, most = np.zeros((2, SECTORS, PIECES)); past = np.zeros((SECTORS, PIECES), int)
-    for j in range(PIECES):                     # g: the ground where it was last seen, at a distance of last. It begins under the robot and goes on as the robot stands. onto: how much of that it rose, at rose, on something that may be lower again behind, like a pipe
-        x = (j + .5) * PIECE; new = low[:, j]; first = last == 0; gap = x - last; level = g + np.where(first, x * off, 0.); under = level - onto; far = np.where(first, x > FIRST, gap > GAP + ROWS * (last - LENS[0]) ** 2)
-        top = g + np.where(first, x * np.maximum(up, RISE if x < NEAR else 0.), np.where(what > 0, RISE * gap, RISE * np.minimum(gap, HIDDEN) + climbs * np.maximum(gap - HIDDEN, 0.))); down = g - RISE * gap; here = np.clip(new, down, top)
-        ok = np.isfinite(new) & (what == 0); gone = ok & ((new - level < np.where(onto > .01, DROP, DOWN)) | far & ((new - under < .03 * gap - .047) | (lowest[:, j] - under < -.02) & (highest[:, j] - lowest[:, j] > .015)))          # behind a gap: too low for a step, or the far wall of a ditch
-        ok &= ~gone; end[gone] = last[gone] + PIECE / 2; what[gone] = np.where(new - level < -RISE * gap - .02, 2, 1)[gone]
-        part = np.minimum(gap / .15, 1.); climbs = np.where(ok & ~first, np.clip((1 - part) * climbs + part * (here - g) / gap, 0., RISE), climbs)          # how the ground rose lately: it may go on like that where only few points show it
-        lift = np.where(first, np.maximum(here - x * up, 0.), np.where(new > top, onto + here - g, np.where(x - rose > .12, 0., np.maximum(onto + np.minimum(here - g, 0.), 0.)))); rose = np.where(ok & (onto == 0) & (lift > 0), x, rose); onto = np.where(ok, lift, onto)
-        g, last = np.where(ok, here, g), np.where(ok, x, last); least[:, j], most[:, j] = np.where(ok, here, down), np.where(ok, here, top); past[:, j] = np.where(far & ~ok, 3, 0)
-    return z - np.clip(z, least[k, i], most[k, i]), np.where(r > end[k], what[k], past[k, i])
+    z = p[:, 2]; r = np.hypot(p[:, 0], p[:, 1]); k = ((np.arctan2(p[:, 1], p[:, 0]) + SPAN) / (2 * SPAN) * SECTORS).astype(int).clip(0, SECTORS - 1); i = (r / PIECE).astype(int).clip(0, PIECES - 1); n = k * PIECES + i; count = np.bincount(n, minlength=SECTORS * PIECES); used = np.flatnonzero(count)
+    begin = (np.cumsum(count) - count)[used]; count = count[used]; order = z[np.lexsort((z, n))]; low, lowest, highest = (order[(begin + c).clip(0, len(z) - 1)].tolist() for c in (count // 4, 1, count - 2))           # the ground in each piece: a quarter of its points lie lower
+    a = (np.arange(SECTORS) + .5) / SECTORS * 2 * SPAN - SPAN; lean = np.stack([np.cos(a), np.sin(a), 0 * a], 1) @ leaned(roll, pitch).T; lean = (lean[:, 2] / np.hypot(lean[:, 0], lean[:, 1])).tolist()
+    least, most = np.zeros((2, SECTORS * PIECES)); past = np.zeros(SECTORS * PIECES, int); end = np.full(SECTORS, np.inf); what = np.zeros(SECTORS, int); sector = -1
+    for m, (at, enough) in enumerate(zip(used.tolist(), (count > 2).tolist())):            # plain numbers: with so few at a time numpy takes seven times as long, and a phone has to keep up
+        if at // PIECES != sector:              # g: the ground where it was last seen, at a distance of last. It begins under the robot and goes on as the robot stands. onto: how much of that it rose, at rose, on something that may be lower again behind, like a pipe
+            sector = at // PIECES; g = last = onto = rose = 0.; up, off = max(lean[sector], 0.), min(lean[sector], 0.); climbs = up; over = 0          # climbs: how the ground rose lately. It may go on like that where only few points show it
+        x = (at % PIECES + .5) * PIECE; new = low[m]; first = last == 0; gap = x - last; down = g - RISE * gap; far = x > FIRST if first else gap > GAP + ROWS * (last - LENS[0]) ** 2
+        top = g + (x * max(up, RISE if x < NEAR else 0.) if first else RISE * gap if over else RISE * min(gap, HIDDEN) + climbs * max(gap - HIDDEN, 0.))
+        if enough and not over:
+            level = g + x * off if first else g; under = level - onto; here = min(max(new, down), top)
+            if new - level < (DROP if onto > .01 else DOWN) or far and (new - under < .03 * gap - .047 or lowest[m] - under < -.02 and highest[m] - lowest[m] > .015):          # behind a gap: too low for a step, or the far wall of a ditch
+                over = what[sector] = 2 if new - level < -RISE * gap - .02 else 1; end[sector] = last + PIECE / 2
+            else:
+                if not first: part = min(gap / .15, 1.); climbs = min(max((1 - part) * climbs + part * (here - g) / gap, 0.), RISE)
+                lift = max(here - x * up, 0.) if first else onto + here - g if new > top else 0. if x - rose > .12 else max(onto + min(here - g, 0.), 0.)
+                if onto == 0 and lift > 0: rose = x
+                g, last, onto = here, x, lift; least[at] = most[at] = here; continue
+        least[at], most[at] = down, top; past[at] = 3 if far else 0
+    return z - np.clip(z, least[n], most[n]), np.where(r > end[k], what[k], past[n])
 
 
 class Track:
