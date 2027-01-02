@@ -151,7 +151,18 @@ python3 ways.py
 - Another 120 pieces with edges, ditches and banks, 30 of each of the last four kinds, with the new map alone: it never fell or went over an edge, and came no nearer than 17 cm.
 - **Getting free** works at least as well: in `stuck.py` with slopes, steps, hills, ditches and pipes, 20 of each, 98 of 100 runs reached the goal with the old map and all 100 with the new one.
 - On three of the steps it stopped 50 to 60 cm short and said it had arrived: its feet slip there, and nothing on the robot measures that.
-@@NETWORK@@
+- **With AI walking**, 12 other pieces of each kind (`--network`), it is the same picture:
+
+| Ahead, with the network | At the goal, old and new map | Fell or went over the edge, old and new | Nearest to the edge, old and new |
+|:---|---:|---:|---:|
+| ramps: up, down, over | 0, 12 of 12 each | 0, 0 | |
+| steps | 0, 11 of 12 | 0, 0 | |
+| hills | 11, 12 of 12 | 0, 0 | |
+| level floor, a wall with a way around | 12, 12 of 12 each | 0, 0 | |
+| an edge | cannot be reached | 1, 0 of 12 | 0, 17 cm |
+| a ditch | cannot be reached | 1, 0 of 12 | 1, 18 cm |
+| a bank with drops beside it | 10, 12 of 12 | 0, 0 | 20, 18 cm |
+| up a ramp, and an edge at its end | cannot be reached | 1, 0 of 12 | 5, 19 cm |
 
 **What is missing:**
 
