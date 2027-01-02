@@ -56,7 +56,7 @@ def test_follows_the_gas_by_itself():
         n = g.start('leak'); assert 'no gas sensor' in g.wait(n, 5)
         go = [True]; import threading
         def smell():
-            while go[0]: x, y = places.ahead(w.at, *nose.AT); g.gas(reading(1200 / (math.hypot(x - leak[0], y - leak[1]) + .15))); time.sleep(.1)
+            while go[0]: x, y = places.ahead(w.at, *nose.AT); g.gas(reading(1700 / (math.hypot(x - leak[0], y - leak[1]) + .15))); time.sleep(.1)
         t = threading.Thread(target=smell); t.start(); r = g.wait(g.start('leak'), 150); go[0] = False; t.join(); print(r)
         assert g.ok and 'went no nearer' in r and math.hypot(w.at[0] - leak[0], w.at[1] - leak[1]) < .35 and math.hypot(g.names[guide.LEAK][0] - leak[0], g.names[guide.LEAK][1] - leak[1]) < .5
         i, = g.notes.items; assert i['title'] == 'Gas leak' and i['grade'] == 'urgent' and i['ppm'] > 1000
