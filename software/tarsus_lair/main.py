@@ -428,7 +428,9 @@ class LairApp(MDApp):
     def on_start(s): platform == 'android' and Clock.schedule_once(s.look_back, 1); s.fill_screen(); Clock.schedule_once(s.fill_screen, 2)          # the second time the camera's place is known
     def on_resume(s): s.trouble.beat(); s.sense(); s.fill_screen(); Clock.schedule_once(s.fill_screen, 1)
     def fit(s, *_): s.small = Window.height < dp(480)
-    def file(s): return pathlib.Path(s.user_data_dir) / 'lair.json'
+    def file(s):
+        if platform == 'linux': os.makedirs(os.environ.get('XDG_CONFIG_HOME') or os.path.expanduser('~/.config'), exist_ok=True)        # Kivy makes only its own folder inside. A new user has none
+        return pathlib.Path(s.user_data_dir) / 'lair.json'
 
     # work that waits for the network stays off the screen's thread
     def background(s, work, then=None):

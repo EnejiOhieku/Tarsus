@@ -89,7 +89,7 @@ class Eyes:
 
 class SimRobot:
     def __init__(s, kind='flat', slope=0.0, seed=0, change=None, dark=None, leaks=None, cold=False):
-        """leaks: [(place, ppm at 1 m, wind)], None: the world's own. cold: the gas sensor has just been switched on"""
+        s.kind = kind; """leaks: [(place, ppm at 1 m, wind)], None: the world's own. cold: the gas sensor has just been switched on"""
         s.m, s.lock, s.rng, s.rng2 = world(kind, slope, change, seed, dark), threading.RLock(), np.random.default_rng(seed), np.random.default_rng(seed + 1)
         s.d = mujoco.MjData(s.m); s.slope = math.radians(slope)
         # the two microcontrollers' settings, and their parameter tables

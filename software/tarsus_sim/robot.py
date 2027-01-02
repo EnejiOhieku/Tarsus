@@ -129,7 +129,7 @@ def run(sim, net, seconds=None, view=False):
     window = None
     if view:
         import mujoco.viewer
-        window = mujoco.viewer.launch_passive(sim.m, sim.d, show_left_ui=False, show_right_ui=False); window.cam.type = mujoco.mjtCamera.mjCAMERA_TRACKING; window.cam.trackbodyid = sim.m.body('base_link').id; window.cam.lookat[:], window.cam.distance, window.cam.azimuth, window.cam.elevation = [0, .3, .04], 1.2, 215, -28
+        window = mujoco.viewer.launch_passive(sim.m, sim.d, show_left_ui=False, show_right_ui=False); window.cam.type = mujoco.mjtCamera.mjCAMERA_TRACKING; window.cam.trackbodyid = sim.m.body('base_link').id; window.cam.lookat[:], window.cam.distance, window.cam.azimuth, window.cam.elevation = [0, .3, .04], *((1.5, 65, -25) if sim.kind == 'pipeline' else (1.2, 215, -28))
         window.set_texts((mujoco.mjtFontScale.mjFONTSCALE_150, mujoco.mjtGridPos.mjGRID_BOTTOMRIGHT, 'Tab\nShift+Tab', 'left panel\njoint panel'))
     start = time.monotonic(); base = sim.step_n; lost = 0.; told = start
     while not net.stop.is_set() and (seconds is None or time.monotonic() - start < seconds) and (window is None or window.is_running()):
@@ -171,13 +171,14 @@ def main():
     if a.view: framed()
     if a.leak and len(a.leak) not in (2, 3): p.error('--leak takes two or three numbers')
     leaks = [((*a.leak, .1)[:3], 1100., (0., 0.))] if a.leak else None; more = dict(dark=a.dark, leaks=leaks, cold=a.cold)
-    sim = rough(a.world, a.level, a.seed, **more) if a.world in ROUGH else SimRobot(a.world, a.slope, seed=a.seed, change=worlds.person if a.person else None, **more); sim.volts_forced = a.volts; router = a.router; net = None
+    sim = rough(a.world, a.level, a.seed, **more) if a.world in ROUGH else SimRobot(a.world, a.slope, seed=a.seed, change=worlds.person if a.person else None, **more); sim.volts_forced = a.volts; router = a.router; net, told = None, ''
     while net is None:
         try: net = Networked(sim, router or '127.0.0.1:7447', a.domain)
         except Exception as e:
             found = None if a.router else find_router()
             if found: router = found
-            else: print('no Zenoh router yet:', str(e).splitlines()[0][:100], flush=True); time.sleep(1)
+            else:
+                why = str(e).splitlines()[0][:60]; why == told or print(f'no Zenoh router yet, I keep looking. Start the app or ROS ({why})', flush=True); told = why; time.sleep(1)
     print('the simulated robot is on the network as /tarsus and /tarsus_vision', flush=True); net.start(not a.no_video)
     if a.world in IDEAS: print(f'\nThings to ask the assistant for in this place ({a.world}):', *IDEAS[a.world], sep='\n  ', flush=True)
     else: print('\nThings to ask the assistant for:', *IDEAS[ANYWHERE], sep='\n  ', flush=True)

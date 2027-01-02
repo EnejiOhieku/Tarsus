@@ -54,6 +54,8 @@ python3 software/tarsus_sim/robot.py --world pipeline --view         # terminal 
 - You hear the robot's buzzer, servos and steps. `--no-sound` turns them off.
 - Other places: `parlour`, `pipe`, `construction`, `warehouse`, `garden`. [All options](../software/tarsus_sim/README.md#the-simulated-robot).
 
+![The simulated robot in the gas station](images/simulator.jpg)
+
 To end, close the app and press `Ctrl` `C` in terminal 2.
 
 ## 3. Stand up and walk

@@ -107,7 +107,7 @@ python3 main.py
 
 | Part | Checked | Not checked |
 |:---|:---|:---|
-| Simulation | Both check scripts, and the simulated robot with ROS 2 and the app, MuJoCo 4.2.0 | The `--view` window of `robot.py` |
+| Simulation | Both check scripts, and the simulated robot with ROS 2 and the app, MuJoCo 4.2.0 | A computer with a screen and sound: the window was only opened on a virtual one |
 | Main firmware | Builds with Zephyr 4.4.2; tested with ROS 2 Lyrical as a Linux program | Flashing, and everything on the board |
 | ROS 2 | Workspace builds on ROS 2 Lyrical; launch files, depth, teleop, RViz and mapping work with the simulated robot | Mapping with real sensors; Jazzy and Humble |
 | Vision firmware | Builds with ESP-IDF 5.5.7; network half tested with ROS 2 as a Linux program | Fetching `esp32-camera` from Espressif's registry (its GitHub copy was used), flashing, and everything on the board |
