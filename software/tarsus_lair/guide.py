@@ -3,12 +3,13 @@ on this phone or computer. No user interface and no network here: the app and th
 sends, and pass on the speeds it wants.
 
     g = Guide(); g.start('find', 'ball'); ...; g.want            -> (forward, left, turn) or None when it is not driving
+                                               g.how             -> None, or BodyCommand fields: walk like this, not as usual
 
-It only ever asks for walking speeds. Standing up, the obstacle stop and every limit stay with the robot.
+It only ever asks for walking speeds and ways of walking. Standing up, the obstacle stop and every limit stay with the robot.
 """
 import collections, math, threading, time
 import numpy as np
-import nose, places, report, sight
+import free, nose, places, report, sight
 from places import ahead, behind, wrap
 
 SPEED, SPIN = .10, .7               # m/s, rad/s
@@ -25,33 +26,39 @@ CLEAR = .7                          # how sure the recognition must be for the r
 SNIFFS = 16                         # places where it measures the gas before it says where that comes from
 LEAK = 'gas leak'                   # the name that place gets on the map
 WAITS = '. Waiting for the robot'
-TASKS = {'go': 'go to a place', 'near': 'go near a place', 'face': 'turn to a direction', 'move': 'walk or turn a little', 'explore': 'look at everything it can reach', 'find': 'find a thing and walk up to it', 'follow': 'follow a person', 'home': 'come back to the start', 'around': 'turn around once and look', 'leak': 'follow the gas to where it comes from', 'sniff': 'measure the gas', 'inspect': 'inspect this place'}
+TASKS = {'go': 'go to a place', 'near': 'go near a place', 'face': 'turn to a direction', 'move': 'walk or turn a little', 'explore': 'look at everything it can reach', 'find': 'find a thing and walk up to it', 'follow': 'follow a person', 'home': 'come back to the start', 'around': 'turn around once and look', 'leak': 'follow the gas to where it comes from', 'sniff': 'measure the gas', 'inspect': 'inspect this place', 'free': 'get free'}
 
 
 class Failed(Exception): pass
 
 
 class Guide:
-    def __init__(s, detector=None):
+    def __init__(s, detector=None, threads=True):
         s.lock = threading.RLock(); s.closed = threading.Event(); s.make = detector or sight.Detector; s.eyes = None; s.blind = ''; s.unit = 9.; s.speed = SPEED
         s.heard = dict.fromkeys(('status', 'imu', 'depth'), -9.); s.m = None; s.up = False; s.jpeg = None; s.now_seen = []; s.seen_n = 0; s.took = 0.; s.cloud = None; s.watch = False; s.newer = threading.Event()
-        s.want = None; s.doing = s.result = ''; s.path = []; s.job = None; s.job_n = 0; s.ok = False; s.paused = 0.; s.poses = collections.deque(maxlen=120); s.forget(); s.threads = [threading.Thread(target=f, daemon=True) for f in (s._drive, s._look)]; [t.start() for t in s.threads]
+        s.want = None; s.doing = s.result = ''; s.path = []; s.job = None; s.job_n = 0; s.ok = False; s.paused = 0.; s.poses = collections.deque(maxlen=120); s.since = s.last = 0.
+        s.watcher = free.Watch(); s.recover = True; s.rescue = s.how = None; s.task = s.stuck = ''; s.anew = 0; s.careful = 0.          # recover: it gets itself free while it walks by itself. stuck: a person steers, and this is why it does not get on
+        s.forget(); s.threads = [threading.Thread(target=f, daemon=True) for f in (s._drive, s._look) if threads]; [t.start() for t in s.threads]
 
     def forget(s):
         """a new map, starting here"""
         s.cancel('The map was cleared')
-        with s.lock: s.track, s.map, s.things, s.names, s.air, s.notes = places.Track(), places.Map(), [], {}, nose.Air(), report.Notes()
+        with s.lock: s.track, s.map, s.things, s.names, s.air, s.notes = places.Track(), places.Map(), [], {}, nose.Air(), report.Notes(); s.watcher.clear(); s.placed = collections.deque(maxlen=40); s.toward, s.stuck, s.held, s.freed = (SPEED, 0., 0.), '', None, None
 
     # what the robot sends. Any thread may call these
     def status(s, m, up):
         with s.lock:
-            s.heard['status'] = time.monotonic(); s.m = m; s.up = up; s.track.v = (m.vx, m.vy, m.wz); s.notes.walked(s.pose, getattr(m, 'battery_voltage', math.nan))
+            s.heard['status'] = time.monotonic(); s.m = m; s.up = up; s.track.v = (m.vx, m.vy, m.wz); s.watcher.status(s.track.v, m.roll, m.pitch); s.notes.walked(s.pose, getattr(m, 'battery_voltage', math.nan))
+            if not s.rescue and s.task != 'free' and (math.hypot(m.vx, m.vy) > .02 or abs(m.wz) > .2): s.toward = s.track.v
+            if not up or m.emote: s.watcher.clear(); s.stuck = ''
             if not up or m.stop_reason not in ('', LOST): s.cancel(m.stop_reason or 'The robot is not standing')
+    def feet(s, load):
+        with s.lock: s.watcher.feet(load)
     def imu(s, m):
         with s.lock:
             now = s.heard['imu'] = time.monotonic()
             if now - s.heard['status'] > SILENCE: s.track.v = (0., 0., 0.)
-            q = getattr(m, 'orientation', None); s.track.gyro(now, m.angular_velocity.z, q and math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z))); s.poses.append((now, s.track.pose))
+            q = getattr(m, 'orientation', None); s.track.gyro(now, m.angular_velocity.z, q and math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z))); s.poses.append((now, s.track.pose)); s.watcher.gyro(now, m.angular_velocity.z - s.track.bias); s._notice(now)
     def _was(s, late):
         """where it was when it took a picture that comes late seconds after its time"""
         t = time.monotonic() - late; return next((p for at, p in reversed(s.poses) if at <= t), s.track.pose) if late > .02 else s.track.pose
@@ -59,9 +66,11 @@ class Guide:
         with s.lock:
             m = s.m; s.heard['depth'] = time.monotonic()
             if not m or not s.up or m.emote or len(raw) != rows * cols: return             # sitting, its legs are in front of the lens
-            s.cloud = places.points(rows, cols, raw, s.unit, m.roll, m.pitch, m.height)
-            if abs(m.wz) > BLUR: s.map.glance(s.cloud)
-            else: s.map.see(s.cloud, s._was(late))
+            s._ground(places.points(rows, cols, raw, s.unit, m.roll, m.pitch, m.height), late)
+    def _ground(s, cloud, late=0.):
+        now = time.monotonic(); s.cloud = cloud; s.watcher.cloud(now - late, cloud)
+        if abs(s.m.wz) > BLUR: s.map.glance(cloud)
+        else: s.map.see(cloud, s._was(late)); s.placed.append((now, s.pose, s.track.pose, s.map.knew))
     def gas(s, m):
         with s.lock: s.air.reading(m, s.pose)
     def picture(s, jpeg, late=0.):
@@ -131,13 +140,51 @@ class Guide:
         with s.lock: return s.notes.add(title, details, grade, at or s.pose[:2], s.air.ppm, jpeg)
     def newest(s): return s.jpeg[0] if s.jpeg and s.fresh('status') else None
 
+    # stuck?
+    def _match(s, now):
+        """'still', 'nearer' or '': has it moved on the map as far as its legs walked?"""
+        p = [q for q in s.placed if now - q[0] < 2.1]
+        if len(p) < 6 or sum(q[3] for q in p) < .7 * len(p): return ''
+        (_, a, b, _), (_, c, d, _) = p[0], p[-1]; x, y = behind(b, *d[:2]); u, v = behind(a, *c[:2]); told = math.hypot(x, y)
+        if told < .08: return ''
+        share = (u * x + v * y) / told ** 2; return 'still' if share < .35 else 'nearer' if share > .7 else ''
+
+    def _notice(s, now):
+        """with every gyro message"""
+        w = s.watcher; state = w.look(now, s._match(now))
+        if w.looked != now: return
+        if state != 'stuck': s.held = None
+        else:                                   # it has not come as far as its legs walked: the map must not believe that
+            s.held = s.held or next((p[1][:2] for p in s.placed if now - p[0] < free.SPAN + .5), s.pose[:2]); x, y, a = s.track.pose; f = wrap(s.pose[2] - a); c, q = math.cos(f), math.sin(f); s.map.fix = s.held[0] - c * x + q * y, s.held[1] - q * x - c * y, f
+        if s.job: return
+        if state == 'moving': s.stuck = ''
+        elif state == 'stuck' and not s.stuck: s.stuck = w.why; s.note('Stuck while steered by hand', w.why.capitalize() + '.', 'watch', s.newest())
+
+    def _begin_rescue(s):
+        """the task waits meanwhile"""
+        at, why, f = s.pose, s.watcher.why, s.freed; first = f[2] if f and math.hypot(at[0] - f[0], at[1] - f[1]) < .30 and s.clock() - f[3] < 30 else 0          # the same place again: go on with the next way
+        s.rescue = free.free(s, s.want, first, why); s.trouble = at, why, s.clock(), s.doing; s.doing = 'Stuck. Getting free'
+
+    def _got_free(s, n):
+        at, why, began, doing = s.trouble; took = s.clock() - began; s.freed = *at[:2], n, s.clock(); s.careful = s.clock() + free.CAREFUL; s.anew += 1; s.stuck = ''; s.watcher.clear()
+        s.note('Was stuck, got free', f'{why.capitalize()}. Free after {took:.0f} s, with try {n} of {free.TRIES}.', 'info', s.newest(), at[:2]); return doing, took
+
+    def _gave_up(s, why):
+        at, first, began, _ = s.trouble; f, l, _ = s.want_then; a = math.atan2(l, f) if math.hypot(f, l) > .02 else 0.; at = s.pose[:2] + (at[2] + a,)
+        with s.lock: s.map.shun(at, .22); s.stuck = ''
+        s.freed = None; text = f'It is stuck at x {at[0]:.1f}, y {at[1]:.1f}: {why}. {free.TRIES} ways did not get it free. The place is marked on the map, and it will plan its ways around it'; s.note('Stuck', text + '.', 'urgent', s.newest(), at[:2]); return text
+
+    def _free(s):
+        """a person, the assistant or a program asked for it: at once, whatever the signs say"""
+        s.trouble = s.pose, s.stuck or s.watcher.why or 'asked to get free', s.clock(), s.doing; s.stuck = ''; s.want_then = s.toward; n = yield from free.free(s, s.toward, 0, s.trouble[1]); _, took = s._got_free(n); return f'It is free again after {took:.0f} s, with try {n} of {free.TRIES}'
+
     # tasks
     def start(s, task, *a):
         """begins one of TASKS and ends the one before. Returns its number, for wait()"""
         with s.lock:
             s.cancel('Something else was asked'); s.job_n += 1; s.result = ''; s.ok = False; why = s.cannot()
             if why: s.result = why; s.doing = ''; return s.job_n
-            s.job = getattr(s, '_go_to' if task == 'go' else '_' + task)(*a); s.doing = TASKS[task].capitalize(); return s.job_n
+            s.task = task; s.job = getattr(s, '_go_to' if task == 'go' else '_' + task)(*a); s.doing = TASKS[task].capitalize(); return s.job_n
 
     def cannot(s):
         """why it cannot drive now, or ''"""
@@ -157,7 +204,7 @@ class Guide:
     def cancel(s, why='Stopped', ok=False):
         with s.lock:
             if getattr(s, 'job', None): s.result = why; s.ok = ok
-            s.job = None; s.want = None; s.doing = ''; s.path = []
+            s.job = s.rescue = s.want = s.how = None; s.doing = s.task = ''; s.path = []; s.careful = 0.
 
     def wait(s, n, timeout=600, stop=lambda: False):
         end = time.monotonic() + timeout
@@ -172,31 +219,40 @@ class Guide:
         return time.monotonic() - s.paused
 
     def _drive(s):
-        since = last = 0.
-        while not s.closed.wait(.1):
-            with s.lock: job, n = s.job, s.job_n
-            if not job: since = 0.; continue
-            why, now = s.cannot(), time.monotonic()
-            if why and why == s.missing():              # a gap in the radio link: stand still, and go on when it is over
-                since = since or now; s.paused += now - last if last > since else 0.; last = now
-                if now - since < PATIENCE:
-                    with s.lock:
-                        if s.job is job and since != now: s.want = (0., 0., 0.); s.doing = s.doing if s.doing.endswith(WAITS) else s.doing + WAITS
-                    continue
-            if why: s.cancel(why); since = 0.; continue
-            if since:
-                since = 0.
+        while not s.closed.wait(.1): s._step()
+
+    def _step(s):
+        """ten times a second"""
+        with s.lock: job, n = s.job, s.job_n
+        if not job: s.since = 0.; return
+        why, now = s.cannot(), time.monotonic()
+        if why and why == s.missing():              # a gap in the radio link: stand still, and go on when it is over
+            s.since = s.since or now; s.paused += now - s.last if s.last > s.since else 0.; s.last = now
+            if now - s.since < PATIENCE:
                 with s.lock:
-                    if s.job is job: s.doing = s.doing.removesuffix(WAITS)
-            done, ok = None, False
-            try: want = next(job)                   # without the lock: planning takes a moment, and the senses must go on
-            except StopIteration as e: done = e.value or 'Done'; ok = True
-            except Failed as e: done = str(e)
-            except Exception as e: import traceback; traceback.print_exc(); done = f'Something went wrong: {e}'
+                    if s.job is job and s.since != now: s.want, s.how = (0., 0., 0.), None; s.doing = s.doing if s.doing.endswith(WAITS) else s.doing + WAITS
+                return
+        if why: s.cancel(why); s.since = 0.; return
+        if s.since:
+            s.since = 0.
             with s.lock:
-                if s.job_n != n or s.job is not job: continue
-                if done: s.cancel(done, ok)
-                else: s.want = want
+                if s.job is job: s.doing = s.doing.removesuffix(WAITS)
+        with s.lock:
+            if s.recover and not s.rescue and s.job is job and s.task != 'free' and s.watcher.state == 'stuck' and s.want and any(s.want): s.want_then = s.want; s._begin_rescue()
+            rescue = s.rescue
+        done, ok, got = None, False, 0
+        try: want = next(rescue or job)             # without the lock: planning takes a moment, and the senses must go on
+        except StopIteration as e:
+            if rescue: got = e.value
+            else: done = e.value or 'Done'; ok = True
+        except Failed as e: done = str(e)
+        except free.Stuck as e: done = s._gave_up(str(e))
+        except Exception as e: import traceback; traceback.print_exc(); done = f'Something went wrong: {e}'
+        with s.lock:
+            if s.job_n != n or s.job is not job: return
+            if done: s.cancel(done, ok)
+            elif got: s.rescue = None; s.doing, took = s._got_free(got); s.paused += took; s.careful -= took; s.freed = (*s.freed[:3], s.clock())
+            else: s.want, s.how = want[:3], want[3] if len(want) > 3 else free.RIPPLE if s.clock() < s.careful and any(want) else None
 
     def _think(s, f, *a):
         """runs slow planning beside the driving. What it wanted before goes on until the answer is there"""
@@ -207,14 +263,14 @@ class Guide:
 
     def _go(s, x, y, near=.12, face=None, until=lambda: False, seconds=None):
         """walks to x, y on the map. near: how close is close enough. seconds: normally enough for a detour of twice the way"""
-        path, planned, stuck, unsure, tries, end = None, 0., 0., 0., 0, s.clock() + (seconds or 40 + 30 * math.hypot(x - s.pose[0], y - s.pose[1]))
+        path, planned, stuck, unsure, tries, anew, end = None, 0., 0., 0., 0, s.anew, s.clock() + (seconds or 40 + 30 * math.hypot(x - s.pose[0], y - s.pose[1]))
         while True:
             now, at = s.clock(), s.pose; d = math.hypot(x - at[0], y - at[1])
             if until(): return True
             if d < near: break
             if now > end: raise Failed('It could not get there in time')
-            if path is None or now - planned > 3 or s.map.blocked(path):
-                new = yield from s._think(s.map.path, at, x, y, max(.35, near)); planned = s.clock()
+            if path is None or now - planned > 3 or anew != s.anew or s.map.blocked(path):
+                anew = s.anew; new = yield from s._think(s.map.path, at, x, y, max(.35, near)); planned = s.clock()
                 if not new:
                     tries += 1
                     if tries > 4: raise Failed('There is no way there that the robot can see')

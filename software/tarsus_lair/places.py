@@ -66,6 +66,32 @@ class Track:
     def pose(s): return s.x, s.y, s.yaw
 
 
+def relief(a, b, moved, turned, shares=np.arange(0, 1.3, .125)):
+    """how badly the ground in cloud b fits the ground in the earlier cloud a if the robot has come this share of moved, seen from a. Metres, or NaN with too little in both"""
+    n, c = 64, .02; i, j = np.floor(a[:, 0] / c).astype(int), np.floor(a[:, 1] / c).astype(int) + n // 2; ok = (i >= 0) & (i < n) & (j >= 0) & (j < n); k = i[ok] * n + j[ok]; m = np.bincount(k, minlength=n * n); z = np.full(n * n, np.nan); f = m > 0; z[f] = np.bincount(k, a[ok, 2], minlength=n * n)[f] / m[f]
+    b = b[(b[:, 0] < 1.1) & (abs(b[:, 1]) < .7)]; x, y = ahead((0., 0., turned), b[:, 0], b[:, 1]); i, j = (np.floor((v[None] + shares[:, None] * d) / c).astype(int) + o for v, d, o in ((x, moved[0], 0), (y, moved[1], n // 2))); ok = (i >= 0) & (i < n) & (j >= 0) & (j < n)
+    d = np.where(ok, z[np.where(ok, i * n + j, 0)], np.nan) - b[:, 2]; out = np.full(len(shares), np.nan)
+    for k, r in enumerate(d):
+        r = r[np.isfinite(r)]
+        if len(r) >= 60: out[k] = np.minimum(abs(r - np.median(r)), .03).mean()
+    return out
+
+
+def rise(p):
+    """the edge of the first thing that rises from the floor ahead, also if it is low: how far away, and how far to turn to face it straight on. None if there is no clear line"""
+    q = p[(p[:, 0] > .10) & (p[:, 0] < .65) & (abs(p[:, 1]) < .24)]
+    if len(q) < 80: return None
+    n, c = 24, .02; i, j = (q[:, 0] / c).astype(int), np.floor(q[:, 1] / c).astype(int) + n // 2; k = i * n + j; m = np.bincount(k, minlength=40 * n); z = np.where(m > 0, np.bincount(k, q[:, 2], minlength=40 * n) / np.maximum(m, 1), np.nan).reshape(40, n); up = z[3:] - z[:-3] > .018; at = []
+    for j in np.flatnonzero(up.any(0)): at.append(((up[:, j].argmax() + 2.5) * c, (j - n // 2 + .5) * c))
+    if len(at) < 7: return None
+    x, y = np.array(at).T; a, b = 0., float(np.median(x))
+    for _ in range(3):
+        ok = abs(x - a * y - b) < .03
+        if ok.sum() < 7 or np.ptp(y[ok]) < .14: return None
+        a, b = np.polyfit(y[ok], x[ok], 1)
+    return float(b), -math.atan(a)
+
+
 def spread(a, r):
     """a grown by r cells in every direction"""
     out = a.copy(); n = a.shape[0]
@@ -76,7 +102,7 @@ def spread(a, r):
 
 
 class Map:
-    def __init__(s): s.sure, s.marks = np.zeros((2, SIDE, SIDE), np.float32); s.fix = (0., 0., 0.); s.sweeps = 0; s.ranges = np.full(RAYS, np.nan); s.clear = np.zeros(RAYS)          # sure[x, y]: above 0 is an obstacle, below 0 floor; marks: everything that stands out, also what it walks under, to know the place again; fix takes Track's pose onto the map
+    def __init__(s): s.sure, s.marks = np.zeros((2, SIDE, SIDE), np.float32); s.fix = (0., 0., 0.); s.sweeps = 0; s.ranges = np.full(RAYS, np.nan); s.clear = np.zeros(RAYS); s.avoid, s.trod = np.zeros((2, SIDE, SIDE), bool); s.knew = False          # sure[x, y]: above 0 is an obstacle, below 0 floor; marks: everything that stands out, also what it walks under, to know the place again; fix takes Track's pose onto the map; avoid: where it got stuck, for good; trod: where it has been; knew: the last picture was recognised
     wall = property(lambda s: s.sure > .5)
     floor = property(lambda s: s.sure < -.3)
     @staticmethod
@@ -105,10 +131,11 @@ class Map:
         near, clear = s.ranges, s.clear = s.rays(p); angle = np.linspace(-HALF, HALF, RAYS); at = s.pose(track); hit = np.isfinite(near); seen = s.outstanding(p)
         inner = seen[(np.hypot(*seen.T) < INNER[0]) & (abs(np.arctan2(seen[:, 1], seen[:, 0])) < INNER[1])]
         if len(inner) > 15 and s.sweeps > 10: at = s._match(inner[::max(1, len(inner) // 150)], at, track)
+        else: s.knew = False
         s.sweeps += 1; change = np.zeros_like(s.sure); d = np.arange(.12, FAR, CELL * .8)[:, None]; a = at[2] + angle; i, j = (np.floor((c + d * f) / CELL).astype(int) + SIDE // 2 for c, f in ((at[0], np.cos(a)), (at[1], np.sin(a))))
         ok = (d < clear) & (i >= 0) & (i < SIDE) & (j >= 0) & (j < SIDE); change[i[ok], j[ok]] = MISS
         i, j = (np.floor((c + near[hit] * f) / CELL).astype(int) + SIDE // 2 for c, f in ((at[0], np.cos(a[hit])), (at[1], np.sin(a[hit])))); ok = (i >= 0) & (i < SIDE) & (j >= 0) & (j < SIDE); change[i[ok], j[ok]] = HIT
-        s.sure = np.clip(s.sure + change, -MOST, MOST); s.stand(at)
+        s.sure = np.clip(s.sure + change, -MOST, MOST); s.sure[s.avoid] = MOST; s.stand(at)
         i, j = (np.floor(c / CELL).astype(int) + SIDE // 2 for c in ahead(at, *seen.T)); ok = (i >= 0) & (i < SIDE) & (j >= 0) & (j < SIDE); i, j = np.unique(np.stack([i[ok], j[ok]]), axis=1)
         x, y = behind(at, *((g - SIDE // 2 + .5) * CELL for g in np.ogrid[:SIDE, :SIDE])); s.marks[(x > .15) & (abs(y) < .6 * x) & (x < .9 * FAR)] *= .96; s.marks[i, j] = np.minimum(s.marks[i, j] + HIT, MOST); return at
 
@@ -120,20 +147,36 @@ class Map:
     def stand(s, at):
         """where the robot is there is floor"""
         i, j = s.cell(*at[:2]); r = 3
-        if r <= i < SIDE - r and r <= j < SIDE - r: q = s.sure[i - r:i + r + 1, j - r:j + r + 1]; q[q == 0] = -1
+        if r <= i < SIDE - r and r <= j < SIDE - r: q = s.sure[i - r:i + r + 1, j - r:j + r + 1]; q[q == 0] = -1; s.trod[i - r:i + r + 1, j - r:j + r + 1] = True
 
     def _match(s, seen, at, track):
         """tries small shifts and turns, and keeps the one where what it sees lies best on what it knows. That also shows when the feet slip or the robot is held up"""
         r, a = np.hypot(*seen.T), np.arctan2(seen[:, 1], seen[:, 0]); w = np.clip(s.marks, 0, 2); w = (w + .6 * (np.roll(w, 1, 0) + np.roll(w, -1, 0) + np.roll(w, 1, 1) + np.roll(w, -1, 1))) / 3.4
         t = np.arange(-4, 5) * .012; m = np.arange(-4, 5) * .02; T, X, Y = np.meshgrid(t, m, m, indexing='ij'); T, X, Y = T.ravel(), X.ravel(), Y.ravel(); b = at[2] + T[:, None] + a
         x, y = ((c + D[:, None] + r * f(b)) / CELL + SIDE // 2 - .5 for c, D, f in ((at[0], X, np.cos), (at[1], Y, np.sin))); i, j = np.floor(x).astype(int), np.floor(y).astype(int); fx, fy = x - i, y - j; i, j = np.clip(i, 0, SIDE - 2), np.clip(j, 0, SIDE - 2)
-        v = (w[i, j] * (1 - fx) * (1 - fy) + w[i + 1, j] * fx * (1 - fy) + w[i, j + 1] * (1 - fx) * fy + w[i + 1, j + 1] * fx * fy).mean(1); v = v - MOVED * (np.hypot(X, Y) / .06 + abs(T) / .05); best = int(v.argmax())
-        if v[best] < .25: return at                 # nothing it knows
+        v = (w[i, j] * (1 - fx) * (1 - fy) + w[i + 1, j] * fx * (1 - fy) + w[i, j + 1] * (1 - fx) * fy + w[i + 1, j + 1] * fx * fy).mean(1); v = v - MOVED * (np.hypot(X, Y) / .06 + abs(T) / .05); best = int(v.argmax()); s.knew = bool(v[best] >= .25)
+        if not s.knew: return at                 # nothing it knows
         k = .5; new = at[0] + k * X[best], at[1] + k * Y[best], wrap(at[2] + k * T[best]); f = wrap(new[2] - track[2]); c, q = math.cos(f), math.sin(f); s.fix = new[0] - c * track[0] + q * track[1], new[1] - q * track[0] - c * track[1], f; return new
 
     def bump(s, at, d):
         """the robot itself refused to walk on: remember what is there"""
         for y in (-.05, 0, .05): i, j = s.cell(*ahead(at, d, y)); 0 <= i < SIDE and 0 <= j < SIDE and s.sure.__setitem__((i, j), MOST)
+
+    def shun(s, at, d, half=.20):
+        """it got stuck d ahead, on something too low to count as an obstacle: never plan a way over it again"""
+        for y in np.arange(-half, half + .01, CELL / 2):
+            i, j = s.cell(*ahead(at, d, y))
+            if 0 <= i < SIDE and 0 <= j < SIDE: s.avoid[i, j] = True; s.sure[i, j] = MOST
+
+    def open(s, at, angle, most):
+        """how far the robot can go in this direction, seen from it, without its feet leaving the floor it has seen or stood on: up to most, in metres"""
+        d = 0.
+        while d < most - .01:
+            for y in (-.12, -.06, 0., .06, .12):
+                i, j = s.cell(*ahead((at[0], at[1], at[2] + angle), BODY + d + CELL, y))
+                if not (0 <= i < SIDE and 0 <= j < SIDE) or not s.trod[i, j] and not s.sure[i, j] < 0: return d
+            d += CELL
+        return min(d, most)
 
     def costs(s, at, unknown=3.):
         """what each cell costs to cross; inf is not possible"""

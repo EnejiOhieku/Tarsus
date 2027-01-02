@@ -58,6 +58,7 @@ class Pilot:
     def _feet(s, m):
         s.feet = m.load
         if s.auto: s.auto.feet(m.load)
+        if s.guide: s.guide.feet(m.load)
     def _imu(s, m): q = m.orientation; s.imu = m; s.imu_seen = s.heard = time.monotonic(); s.auto and s.auto.imu(m); s.guide and s.guide.imu(m); s.heading = math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z))
 
     def angles(s):
@@ -106,8 +107,10 @@ class Pilot:
             m = s.status            # what it said last, even if that is a while ago: it may hear us although we do not hear it. It takes nothing from who is not in control
             if not m or m.owner != APP or MODES[min(m.mode, 6)] not in ('standing', 'walking') or time.monotonic() - s.heard > HOLD: s.chose = None; continue
             with s.lock: w = SimpleNamespace(**vars(s.want))
-            go = s.guide and s.guide.want
+            go, how = (s.guide.want, s.guide.how) if s.guide else (None, None)
             if go: w.forward, w.left, w.turn = (max(-l, min(l, v)) for v, l in zip(go, (s.limits['forward'], s.limits['sideways'], s.limits['turn'])))
+            if go and how:                  # getting free: its own way of walking, also with the network switched on
+                s.chose = None; s._body(encode('BodyCommand', **dict(dict(vx=w.forward, vy=w.left, wz=w.turn, roll=0., pitch=0., step_height=NAN, period=NAN, duty=NAN, phase=[NAN] * 6), **how))); continue
             if s.auto and s.smart and not s.status.emote:
                 try: s.chose = s.auto.decide((w.forward, w.left, w.turn))
                 except Exception as e: print('network:', e); s.chose = None
