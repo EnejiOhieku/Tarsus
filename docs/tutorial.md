@@ -101,6 +101,8 @@ In `--world parlour`, try **Find > ball**.
 
 **AI walking** is a trained network that chooses how to walk. On gravel, and inside a pipe, the feet slip much less with it, so the map stays right.
 
+If a foot gets caught on the way, the line under the map says *Stuck. Getting free*: it lifts its feet higher, backs up and tries again, and then goes on with its task.
+
 ## 6. Find a gas leak
 
 The gas station has a leak, and so has `--world pipe`.
@@ -157,6 +159,14 @@ python3 software/tarsus_sim/robot.py --world rubble --view      # or hills, ston
 ```
 
 Stand up and drive ahead with **AI walking** off, then again with it on. With it the robot changes its height, step and gait for what it sees ahead. `--level 0.5` is easier, `--seed 2` gives another piece of ground. [How it was trained](../software/tarsus_rl/README.md).
+
+**Get stuck, and get free:**
+
+1. `python3 software/tarsus_sim/robot.py --world pipes --level 0.6 --seed 4 --view`, stand up, **AI walking** off.
+2. Hold the left stick, or `W`. After about 20 cm its feet catch on a pipe. It walks on the spot, and some seconds later the picture says **I am stuck**, and why.
+3. Let go and press **Free it**. It stands level, raises its body, lifts its feet high and climbs over. A stick, a key or **Stop** ends that at once.
+
+While you steer it only tells you. When it walks by itself it does this on its own. [What it looks for, and what it tries](../software/tarsus_lair/README.md#when-it-gets-stuck).
 
 ## 10. Use a phone
 
@@ -224,7 +234,8 @@ Expect it to walk worse than in the simulation: real feet slip, servos are weake
 | `this computer is too slow` | Leave out `--view`. If that is not enough, add `--no-video` |
 | The app says **No robot** | Is `robot.py` running, and without `no Zenoh router yet`? If the app runs on another device, see [step 10](#10-use-a-phone) |
 | **Stand up** is refused, or the robot sits down | The app says why in the line under the title. After a fault, press **Clear fault** |
-| It stands and does not walk | Something is ahead, or you pressed **Stop**: press **Continue** |
+| It stands and does not walk | Something is ahead, or you pressed **Stop**: press **Continue**. A slope of more than about 6° looks like an obstacle to it too |
+| It walks and does not get on | Press **Free it** on the picture |
 | **Follow > The gas to the leak** is not in the list | The gas sensor does not answer |
 | *The gas sensor is still warming up* | Wait 1 to 4 minutes. The simulated one does this only with `--cold` |
 | *It did not find where it comes from* | Walk a metre or two to another spot and start again |

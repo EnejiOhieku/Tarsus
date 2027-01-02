@@ -101,7 +101,7 @@ def judge(rows):
 _env = {}
 def trial(job):
     """straight ahead, GOAL metres. A * after the kind: the obstacle stop sees nothing, to know what the legs can do"""
-    who, kind, level, seed, recover = job; e = _env.get('env') or _env.setdefault('env', Env(0, True)); e.reset(kind.rstrip('*'), level, (guide.SPEED, 0, 0), 14, seed); r = e.r; r.seen_ms = None
+    who, kind, level, seed, recover = job; e = _env.get('env') or _env.setdefault('env', Env(0, True)); e.reset(kind.rstrip('*'), level, (guide.SPEED, 0, 0), 14, seed); r = e.r; r.seen_ms = None; r.rng, r.rng2 = np.random.default_rng(seed), np.random.default_rng(seed + 1); r.charge, r.volts = 1., math.nan; r.acc_sum[:] = r.gyr_sum[:] = 0; r.a010, r.link = ffi.new('struct tc_a010 *'), ffi.new('struct tc_link_decoder *'); r.a010.buf = r._buf          # nothing left over from the run before
     eyes = _env.get('eyes') or _env.setdefault('eyes', Rays(e)); eyes.h = e.h.astype(np.float32); s = Robot(r, eyes, brain.Policy(POLICY) if who == 'network' else None, recover, e.late, kind.endswith('*')); y0 = r.position()[1]; fell = False; gave = ''; held = 0
     while s.clock.now < 1000 + LONGEST and held < 300:
         if s.n == 10: s.g.start('ahead', guide.SPEED)

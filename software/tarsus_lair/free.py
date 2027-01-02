@@ -137,10 +137,10 @@ def _push(g, angle, spin, way):
             gone, enough, want = math.hypot(g.track.x - x, g.track.y - y), ENOUGH[0], (PACE * math.cos(angle), PACE * math.sin(angle), max(-.3, min(.3, -off)))
             if abs(angle) < .8:
                 held = held or t if g.m.forward_blocked else 0.
-                if held and t - held > .8: return 'there is something too high to step over'
+                if held and t - held > .8: return 'the obstacle stop sees something too high ahead'
                 if g.map.unseen([ahead(g.pose, d * math.cos(angle), d * math.sin(angle)) for d in (.2, .25, .3, .35)], g.pose): return 'it cannot see the floor ahead'
             elif g.map.open(g.pose, angle, .06) < .05: return 'it has not seen the floor on that side'
         if g.watcher.state == 'stuck' and t > 2.6: return g.watcher.why
         if gone >= enough and not g.watcher.again: return ''
-        if t > 9: return 'it hardly moves'
+        if t > 9: return '' if gone > .5 * enough and not g.watcher.again else 'it hardly moves'          # on a steep slope its legs allow less speed
         yield (*want, way)
