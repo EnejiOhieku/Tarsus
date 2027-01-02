@@ -134,7 +134,22 @@ python3 ways.py
 
 **Simulated**, 12 new pieces of each kind, the same for both maps:
 
-@@TABLE@@
+| Ahead, with the usual gait | At the goal, old and new map | Fell, old and new | Nearest to the edge, old and new |
+|:---|---:|---:|---:|
+| ramp up, 8 to 14° | 0, 12 of 12 | 0, 0 | |
+| ramp down, 8 to 14° | 0, 12 of 12 | 0, 0 | |
+| ramp up and down again | 0, 12 of 12 | 0, 0 | |
+| steps of 16 to 28 mm, up or down | 0, 9 of 12 | 0, 0 | |
+| hills, level floor, a wall with a way around | 12, 12 of 12 each | 0, 0 | |
+| an edge, 6 to 30 cm deep | cannot be reached | 6, 0 of 12 | 1, 22 cm |
+| a ditch 12 to 28 cm wide, 6 to 25 cm deep | cannot be reached | 4, 0 of 12 | 1, 22 cm |
+| a bank 70 cm wide with drops beside it | 12, 12 of 12 | 0, 0 | 16, 17 cm |
+| up a ramp, and an edge at its end | cannot be reached | 0, 0 of 12 | 88, 23 cm |
+
+- *Nearest* is the distance from the middle of the robot. Its feet reach 15 cm ahead and 13 cm to the side.
+- **The old map was not safe at edges.** It drew floor across ditches, and looked only at the middle of its way, so it walked along an edge with its feet over it. Before this trial that was not known.
+- On three of the steps it stopped 50 to 60 cm short and said it had arrived: its feet slip there, and nothing on the robot measures that.
+@@NETWORK@@
 
 **What is missing:**
 

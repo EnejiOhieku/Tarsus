@@ -39,6 +39,16 @@ def test_low_steps_are_floor_and_high_ones_are_not():
     near, _ = Map.rays(view(stairs(.06))); assert abs(np.nanmedian(near[mid]) - .4) < .05
 
 
+def test_the_shadow_behind_a_pipe_is_no_ditch():
+    """a pipe across the way hides the floor behind it"""
+    rough = np.random.default_rng(1).uniform(-.006, .006, (200, 200)); bumps = lambda x, y: rough[(np.asarray(x) / .04).astype(int) % 200, (np.asarray(y) / .04).astype(int) % 200]
+    for r in (.012, .019):
+        pipe = lambda x, y: np.where(abs(x - .5) < r, r + np.sqrt(np.maximum(0, r * r - (x - .5) ** 2)), 0.)
+        for f in (pipe, both(pipe, bumps)):
+            for x in (0., .1, .2, .28, .31, .34):
+                for height in (H, .095): h, past = places.above(view(f, (x, 0., 0.), height=height)); assert not ((past == 1) | (past == 2)).any(), (r, x, height)
+
+
 @pytest.mark.parametrize('deep', [.06, .08, .12, .30])
 def test_nothing_behind_an_edge_is_ever_floor(deep):
     for far in np.arange(.22, 1.2, .07):
