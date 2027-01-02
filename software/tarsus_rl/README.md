@@ -45,52 +45,53 @@ It is trained with PPO against the firmware's own C code (`../tarsus_core`) in M
 
 The app therefore [notices when it is stuck, and gets free with high steps](../tarsus_lair/README.md#when-it-gets-stuck). `stuck.py` measures that, with the app's own code against the simulated robot, on the same pieces of ground with and without.
 
-**Simulated**, 30 pieces of each kind of ground, not used while building this. The goal is 1.3 m ahead, and it has 75 s at most:
+**Simulated**, 30 pieces of each kind of ground, not used while building this. The depth pictures arrive 0.1 s late, as over a network. The goal is 1.3 m ahead, and it has 75 s at most:
 
 | | Really stuck, without | At the goal, without | At the goal, with | Held by the obstacle stop, with | Time to the goal, without and with |
 |:---|---:|---:|---:|---:|---:|
-| **Usual gait:** pipes | 93 % | 10 % | 100 % | 0 % | 70 s, 20 s |
-| slope | 0 % | 47 % | 47 % | 53 % | 13 s, 13 s |
-| ditches | 17 % | 80 % | 90 % | 10 % | 21 s, 16 s |
-| steps | 27 % | 40 % | 53 % | 43 % | 30 s, 21 s |
-| tube | 77 % | 30 % | 97 % | 3 % | 54 s, 19 s |
-| flat, hills, rough | 22 % | 92 % | 94 % | 6 % | 20 s, 16 s |
-| **Network:** pipes | 37 % | 90 % | 100 % | 0 % | 25 s, 15 s |
-| slope | 0 % | 60 % | 60 % | 40 % | 11 s, 11 s |
+| **Usual gait:** pipes | 97 % | 7 % | 97 % | 3 % | 72 s, 20 s |
+| slope | 3 % | 40 % | 33 % | 60 % | 13 s, 13 s |
+| ditches | 23 % | 80 % | 87 % | 10 % | 20 s, 16 s |
+| steps | 10 % | 37 % | 43 % | 57 % | 23 s, 22 s |
+| tube | 77 % | 43 % | 100 % | 0 % | 52 s, 19 s |
+| flat, hills, rough | 21 % | 88 % | 92 % | 8 % | 21 s, 16 s |
+| **Network:** pipes | 27 % | 87 % | 100 % | 0 % | 24 s, 16 s |
+| slope | 0 % | 53 % | 53 % | 47 % | 11 s, 11 s |
 | ditches | 0 % | 100 % | 100 % | 0 % | 13 s, 13 s |
-| steps | 3 % | 90 % | 90 % | 7 % | 14 s, 14 s |
+| steps | 0 % | 77 % | 77 % | 23 % | 14 s, 15 s |
 | tube | 0 % | 100 % | 100 % | 0 % | 14 s, 14 s |
-| flat, hills, rough | 2 % | 97 % | 99 % | 1 % | 14 s, 13 s |
+| flat, hills, rough | 4 % | 97 % | 97 % | 3 % | 13 s, 13 s |
 
-- It tried to get free 204 times, also with the obstacle stop switched off, and managed 198 times (97 %), in 5 s each. Before that it needs about 3 s to notice. In nearly all cases the first way was enough.
-- It never fell, in 1560 runs. 7 alarms were false: it was getting on at more than 60 % of its speed. None of them on flat ground.
-- All 6 failures were on steps that go down: it does not walk on where it cannot see the floor.
+- It tried to get free 215 times, also with the obstacle stop switched off, and managed 209 times (97 %), in 5 s each. Before that it needs about 3 s to notice. In nearly all cases the first way was enough.
+- It never fell, in 1560 runs. 17 alarms were false: it was getting on at more than 60 % of its speed. Most of them were inside a tube, none on flat ground.
+- Most failures were on steps that go down: it does not walk on where it cannot see the floor. On the steepest slopes, about 15°, it gave up in 3 of 60 runs in which it would have got on slowly.
+- **Steered by a person**, with the app only watching: really stuck 83 times on pipes, noticed 82 times, half of them within 3.2 s and 90 % within 7.6 s. In 8 of 67 other runs it said so although the robot was only slow.
 
 **In the gas station** (simulated), an inspection with the usual gait, 8 rounds each, ended after 8 minutes:
 
 | | Without | With |
 |:---|---:|---:|
-| Really stuck | 52 times, 1239 s together | 11 times, 36 s together, and 39 times 5 s to get free |
-| Came home in time | 1 of 8 | 6 of 8 |
-| Floor it saw | 28.8 m² | 31.4 m² |
-| Map off by | 0.45 m | 0.17 m |
-| False alarms | | 4 |
+| Really stuck | 48 times, 1610 s together | 12 times, 40 s together, and 46 times 5 s to get free |
+| Came home in time | 0 of 8 | 7 of 8 |
+| Floor it saw | 28.0 m² | 33.3 m² |
+| Map off by | 0.45 m | 0.13 m |
+| False alarms | | 3 |
 | Fell | 0 | 0 |
 
 **The signs**, in moments when the robot was really stuck, and in moments when it was getting on:
 
 | | Noticed when stuck | False |
 |:---|---:|---:|
-| Told to turn, and no turn | 19 % | 0.1 % |
-| Jerks from side to side | 99.6 % | 31 % |
-| A foot hangs in the air | 33 % | 1.6 % |
-| Swings aside | 60 % | 3.4 % |
+| Told to turn, and no turn | 23 % | 0.2 % |
+| Jerks from side to side | 99.8 % | 32 % |
+| A foot hangs in the air | 31 % | 2.5 % |
+| Swings aside | 67 % | 4.4 % |
 | Tilts more and more | 0 % | 0.3 % |
-| The ground ahead does not come nearer | 56 % | 0.1 % |
-| Its place on the map stays | 39 % | 2.6 % |
-| The same, and feet or tilt agree | 19 % | 0.4 % |
-| **All together: stuck** | **90 %** | **1.8 %** |
-| All together: unknown | 9 % | 16 % |
+| The ground ahead does not come nearer | 61 % | 0.2 % |
+| Its place on the map stays | 30 % | 3.1 % |
+| The same, and feet or tilt agree | 12 % | 1.1 % |
+| **All together: stuck** | **92 %** | **2.4 %** |
+| All together: unknown | 7 % | 17 % |
 
 No sign is good enough alone. The best ones are blind most of the time, and the one that notices everything is wrong a third of the time. The tilt never helped. The moments count from the first one, so part of the *unknown* is the time it needs to be sure.
 
@@ -118,7 +119,7 @@ python3 train.py --minutes 90                                    # to runs/walk/
 python3 evaluate.py --policy runs/walk/policy.npz                # the table above, on ground of its own. --seed for other ground
 python3 evaluate.py --find-fixed                                 # searches the best fixed settings again: fixed.json, where training starts
 python3 video.py --policy runs/walk/policy.npz                   # usual gait and network side by side
-python3 stuck.py                                                 # getting stuck and free, about 12 minutes. --station 8: in the gas station
+python3 stuck.py                                                 # getting stuck and free, about 15 minutes. --station 8: in the gas station. --hand: a person steers
 cp runs/walk/policy.npz ../tarsus_ros/src/tarsus_walk/scripts/   # use it over ROS
 cp runs/walk/policy.npz ../tarsus_lair/                          # and in the app. Or load the file in the app itself
 ```
