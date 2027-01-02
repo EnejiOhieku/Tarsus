@@ -34,6 +34,7 @@ CAREFUL = 8.                        # s it keeps the high steps after that
 
 
 class Stuck(Exception): pass
+class InTheWay(Exception): """the obstacle stop holds it: another way is needed, not higher steps"""
 
 
 class Watch:
@@ -88,7 +89,7 @@ class Watch:
 
 # The moves. Generators of (forward, left, turn, how to walk), run by guide.py. Speeds and ways of walking only, never single joints
 def free(g, toward, first=0, why=''):
-    """stands level, then tries up to TRIES ways to get on in the direction of toward (forward, left, turn), from number first on. Returns how many it took, or raises Stuck(why)"""
+    """stands level, then tries up to TRIES ways to get on in the direction of toward (forward, left, turn), from number first on. Returns how many it took, or raises Stuck(why) or InTheWay"""
     f, l, t = toward; angle = math.atan2(l, f) if math.hypot(f, l) > .02 else None; spin = math.copysign(TURN, t or 1); end = g.clock() + .6
     if angle is not None and abs(angle) > .8 and g.map.open(g.pose, angle, .06) < .05: angle = 0.; g.want_then = (PACE, 0., 0.)         # to the side or back, onto floor it never saw: no. Then ahead
     while g.clock() < end: yield 0., 0., 0., LEVEL
@@ -137,7 +138,7 @@ def _push(g, angle, spin, way):
             gone, enough, want = math.hypot(g.track.x - x, g.track.y - y), ENOUGH[0], (PACE * math.cos(angle), PACE * math.sin(angle), max(-.3, min(.3, -off)))
             if abs(angle) < .8:
                 held = held or t if g.m.forward_blocked else 0.
-                if held and t - held > .8: return 'the obstacle stop sees something too high ahead'
+                if held and t - held > .8: yield from _walk(g, math.pi, BACK); raise InTheWay
                 if g.map.unseen([ahead(g.pose, d * math.cos(angle), d * math.sin(angle)) for d in (.2, .25, .3, .35)], g.pose): return 'it cannot see the floor ahead'
             elif g.map.open(g.pose, angle, .06) < .05: return 'it has not seen the floor on that side'
         if g.watcher.state == 'stuck' and t > 2.6: return g.watcher.why

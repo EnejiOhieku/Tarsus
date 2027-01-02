@@ -3,7 +3,7 @@
 
     python3 film.py                                            guide.mp4: finds the ball in the parlour and comes back
     python3 film.py --world flat --person --do follow --seconds 60
-    python3 film.py --world pipeline --do inspect --seconds 900 --fast 12            a whole inspection. Where it gets stuck, the film goes slower
+    python3 film.py --world pipeline --do 'inspect 3' --seconds 900 --fast 12            a whole inspection. Where it gets stuck, the film goes slower
 
 The app's own code drives (../tarsus_lair/guide.py), live over the network, as with the real robot. Needs onnxruntime, pillow and ffmpeg.
 """
@@ -43,7 +43,7 @@ def record(sim, tasks, most, fast=1):
             if n is not None and not hold: hold = now + 1.5; title = g.result; print(f'{now - start:.0f} s: {title}', flush=True)
             if now >= hold:
                 if not plan: break
-                t = plan.pop(0).split(); print('asked:', *t, flush=True); n = g.start(t[0], *(float(v) if v.lstrip('-').replace('.', '', 1).isdigit() else v for v in ([sight.known(' '.join(t[1:])) or ' '.join(t[1:])] if t[0] == 'find' else t[1:]))); hold = 0.; title = 'Asked to: ' + ' '.join(t)
+                t = plan.pop(0).split(); print('asked:', *t, flush=True); n = g.start(t[0], *(float(v) if v.lstrip('-').replace('.', '', 1).isdigit() else v for v in ([sight.known(' '.join(t[1:])) or ' '.join(t[1:])] if t[0] == 'find' else t[1:]))); hold = 0.; title = 'Asked to: ' + ('inspect this place' if t[0] == 'inspect' else ' '.join(t))
         with sim.lock: q, mocap = sim.d.qpos.copy(), (sim.d.mocap_pos.copy(), sim.d.mocap_quat.copy())
         look = look + .06 * (q[:3] - look)          # the camera follows softly
         if g.rescue or g.task == 'free' or g.watcher.again > 1: trouble = now

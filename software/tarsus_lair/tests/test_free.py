@@ -104,7 +104,12 @@ def test_sideways_onto_unseen_floor_becomes_ahead(monkeypatch):
     r = Robot(monkeypatch); g = r.g; r.hand = (0., .08, 0.); r.run(.4); r.hand = (0., 0., 0.); assert g.toward[1] > 0; g.start('free'); assert r.run(20, lambda: not g.job) and g.ok and r.at[0] > .3 and all(l == 0 for _, l, *_ in r.did)
 
 def test_the_obstacle_stop_still_counts(monkeypatch):
-    r = Robot(monkeypatch); r.blocked = True; g = r.g; g.start('free'); assert r.run(30, lambda: not g.job) and 'too high' in g.result and g.map.avoid.any()
+    r = Robot(monkeypatch); r.blocked = True; g = r.g; g.start('free'); assert r.run(30, lambda: not g.job) and 'too high' in g.result and not g.ok and g.map.wall.any()
+
+def test_something_in_the_way_is_gone_around(monkeypatch):
+    """it gets caught at 0.5 m, and then the obstacle stop sees something: the task goes on, another way"""
+    r = Robot(monkeypatch, lambda how, a, at: .5 < at[0] < .6 and abs(at[1]) < .15 and a is not None and math.cos(a) > 0); g = r.g; g.start('go', 1.3, 0.); assert r.run(30, lambda: g.rescue)
+    r.blocked = True; r.run(20, lambda: not g.rescue); r.blocked = False; assert g.job and g.map.wall.any() and not g.map.avoid.any() and titles(g) == ['Was stuck, something in the way']; assert r.run(60, lambda: not g.job) and g.result == 'Arrived', g.result
 
 def test_an_edge_still_counts(monkeypatch):
     """the floor ends half a metre ahead"""

@@ -182,6 +182,12 @@ class Guide:
         with s.lock: s.map.shun(at, .22); s.stuck = ''
         s.freed = None; text = f'It is stuck at x {at[0]:.1f}, y {at[1]:.1f}: {why}. {free.TRIES} ways did not get it free. The place is marked on the map, and it will plan its ways around it'; s.note('Stuck', text + '.', 'urgent', s.newest(), at[:2]); return text
 
+    def _in_the_way(s):
+        """while it tried to get free, the obstacle stop saw something ahead. Returns what a task of its own says; any other task looks for a way around"""
+        seen = s.m.obstacle_distance; at, why, began, doing = s.trouble
+        with s.lock: s.map.bump(s.pose, (seen if seen == seen else .3) + places.LENS[0]); s.anew += 1; s.stuck = ''; s.watcher.clear(); s.freed = *s.pose[:2], s.freed[2] + 1 if s.freed else 1, s.clock()
+        s.note('Was stuck, something in the way', f'{why.capitalize()}. Then the obstacle stop saw something ahead, and it looked for another way.', 'info', s.newest(), at[:2]); return 'It stopped: there is something ahead that is too high to step over. Steer another way'
+
     def _free(s):
         """a person, the assistant or a program asked for it: at once, whatever the signs say"""
         s.trouble = s.pose, s.stuck or s.watcher.why or 'asked to get free', s.clock(), s.doing; s.stuck = ''; s.want_then = s.toward; n = yield from free.free(s, s.toward, 0, s.trouble[1]); _, took = s._got_free(n); return f'It is free again after {took:.0f} s, with try {n} of {free.TRIES}'
@@ -255,10 +261,14 @@ class Guide:
             else: done = e.value or 'Done'; ok = True
         except Failed as e: done = str(e)
         except free.Stuck as e: done = s._gave_up(str(e))
+        except free.InTheWay:
+            done = s._in_the_way()
+            if rescue: done, got = None, -1
         except Exception as e: import traceback; traceback.print_exc(); done = f'Something went wrong: {e}'
         with s.lock:
             if s.job_n != n or s.job is not job: return
             if done: s.cancel(done, ok)
+            elif got < 0: s.rescue = None; s.doing = s.trouble[3]; took = s.clock() - s.trouble[2]; s.paused += took; s.freed = (*s.freed[:3], s.clock())
             elif got: s.rescue = None; s.doing, took = s._got_free(got); s.paused += took; s.careful -= took; s.freed = (*s.freed[:3], s.clock())
             else: s.want, s.how = want[:3], want[3] if len(want) > 3 else free.RIPPLE if s.clock() < s.careful and any(want) else None
 

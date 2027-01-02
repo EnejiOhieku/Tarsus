@@ -112,8 +112,8 @@ def trial(job):
 
 
 def station(job):
-    """the app's own inspection round in the gas station, with the usual gait and no camera"""
-    seed, recover, minutes = job; r = SimRobot('pipeline', seed=seed); r.stand_up(); s = Robot(r, Eyes(r), None, recover); fell = False
+    """the app's own inspection round in the gas station or another of the simulator's places, with the usual gait and no camera"""
+    seed, recover, minutes, *world = job; r = SimRobot(*(world or ['pipeline']), seed=seed); r.stand_up(); s = Robot(r, Eyes(r), None, recover); fell = False
     while s.clock.now < 1000 + 60 * minutes + 400:
         if s.n == 10: s.g.start('inspect', float(minutes))
         s.tick(); fell = r.mode not in ('standing', 'walking') or r.tilt() > 35
@@ -139,9 +139,9 @@ def table(R, rows):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); p.add_argument('--fields', type=int, default=30, help='pieces of each kind'); p.add_argument('--kinds', nargs='+', default=[*HARD, *(k + '*' for k in HARD), *NORMAL], help='as in terrain.py. With a * the obstacle stop is off'); p.add_argument('--who', nargs='+', default=['network', 'usual'], choices=('network', 'usual')); p.add_argument('--seed', type=int, default=950_000)
-    p.add_argument('--station', type=int, help='so many rounds in the gas station instead'); p.add_argument('--minutes', type=float, default=3, help='of looking around in each of them'); p.add_argument('--save', help='a file for everything'); o = p.parse_args(); kinds = [*HARD, 'bank', *NORMAL]
+    p.add_argument('--station', type=int, help='so many rounds in the gas station instead'); p.add_argument('--world', default='pipeline', help='another place than the gas station for --station: parlour, warehouse, ...'); p.add_argument('--minutes', type=float, default=3, help='of looking around in each of them'); p.add_argument('--save', help='a file for everything'); o = p.parse_args(); kinds = [*HARD, 'bank', *NORMAL]
     with mp.get_context('spawn').Pool() as pool:
-        if o.station: R = pool.map(station, [(o.seed + n, rec, o.minutes) for n in range(o.station) for rec in (False, True)], 1)
+        if o.station: R = pool.map(station, [(o.seed + n, rec, o.minutes, o.world) for n in range(o.station) for rec in (False, True)], 1)
         else: R = pool.map(trial, [(w, k, (.6, .9, 1.1)[n % 3], o.seed + 1000 * (kinds.index(k.rstrip('*')) if k.rstrip('*') in kinds else 50) + n, rec) for w in o.who for k in o.kinds for n in range(o.fields) for rec in (False, True)], 2)
     if o.save: pickle.dump(R, open(o.save, 'wb'))
     print('Everything here is simulated.\n')
