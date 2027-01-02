@@ -1,6 +1,6 @@
 # Obstacle stop that looks at height
 
-**Status:** approved 2 January 2027. Adds to [the software design](2026-12-24-software-design.md), which it changes only where it says so.
+**Status:** approved and built 2 January 2027, in software only: it has never run with the real sensor. Results: [`tarsus_rl`](../../../software/tarsus_rl/README.md#the-obstacle-stop). Adds to [the software design](2026-12-24-software-design.md), which it changes only where it says so.
 
 ## Why
 

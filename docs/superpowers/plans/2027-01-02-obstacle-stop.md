@@ -35,8 +35,8 @@
 
 **Produces:** `struct tc_posture { bool known; float rx, ry, height; }`; `struct tc_obstacle_config { int32_t top, bottom, left, right, min_pixels; bool ground; float step, slope; }` as `tc_vision_config.obstacle`; `bool tc_obstacle_find(const struct tc_obstacle_config *c, const struct tc_a010_frame *f, int unit_mm, const struct tc_posture *p, uint16_t *mm)`
 
-- [ ] Tests first, with pictures drawn by ray casting: floor and ramps to 15° give nothing within 0.6 m; a 50 mm edge, 50 mm pipe, post, wall and bars at 60 to 180 mm are found within 2 cm, at 66 and 95 mm body height; a bar at 250 mm is not; a 30° ramp is; posture unknown, absurd or `ground` off gives exactly the old rule; the cases of the spec for wrong tilt, noise, unseen floor, blind zone and binning; random pictures under the sanitizer. They fail: no such function.
-- [ ] Implement. Tests and the existing core tests pass. Commit.
+- [x] Tests first, with pictures drawn by ray casting: floor and ramps to 15° give nothing within 0.6 m; a 50 mm edge, 50 mm pipe, post, wall and bars at 60 to 180 mm are found within 2 cm, at 66 and 95 mm body height; a bar at 250 mm is not; a 30° ramp is; posture unknown, absurd or `ground` off gives exactly the old rule; the cases of the spec for wrong tilt, noise, unseen floor, blind zone and binning; random pictures under the sanitizer. They fail: no such function.
+- [x] Implement. Tests and the existing core tests pass. Commit.
 
 ### Task 2: Posture over the link, body height, settings
 
@@ -44,27 +44,27 @@
 
 **Produces:** `TC_LINK_POSTURE = 5` with `u.posture.{rx, ry, height}` (floats; 0.1 mrad and 0.1 mm on the wire), `TC_LINK_VERSION 3`; `float tc_robot_height(const struct tc_robot *r)`; parameters `obstacle.ground`, `obstacle.step`, `obstacle.slope`
 
-- [ ] Tests first: round trip with negative angles, a wrong length is refused; height is 37.5 mm seated, the gait's height standing, and moves between them without a jump while rising and sitting; step and slope cannot be set looser than their defaults.
-- [ ] Implement, tests pass, commit.
+- [x] Tests first: round trip with negative angles, a wrong length is refused; height is 37.5 mm seated, the gait's height standing, and moves between them without a jump while rising and sitting; step and slope cannot be set looser than their defaults.
+- [x] Implement, tests pass, commit.
 
 ### Task 3: Simulator
 
 **Files:** modify `software/tarsus_sim/core.py`, `software/tarsus_sim/test_core_walk.py`
 
-- [ ] Tests first: up a 12° ramp without being held; stops for a wall, post, bar and 50 mm edge, body normal and raised; without tilt it behaves as before; sits and stands up on a 10° ramp and walks on.
-- [ ] `_tick` sends the posture over the simulated link, `depth()` uses it with its age. Commit.
+- [x] Tests first: up a 12° ramp without being held; stops for a wall, post, bar and 50 mm edge, body normal and raised; without tilt it behaves as before; sits and stands up on a 10° ramp and walks on.
+- [x] `_tick` sends the posture over the simulated link, `depth()` uses it with its age. Commit.
 
 ### Task 4: Firmwares
 
 **Files:** modify `software/tarsus_firmware/src/{robot.c,robot.h,vision_link.c,console.c}`, `software/tarsus_vision_firmware/main/{link.c,depth.c,vision.h}` and what shows the link's state
 
-- [ ] Main: posture at 50 Hz from the link thread while the tilt is known. Vision: newest posture with its time, used if younger than 300 ms; more stack for the depth task.
-- [ ] Builds: native + tests, ESP32-S3 for the main MCU, vision host build + tests. Say which build could not be run. Commit.
+- [x] Main: posture at 50 Hz from the link thread while the tilt is known. Vision: newest posture with its time, used if younger than 300 ms; more stack for the depth task.
+- [x] Builds: native + tests, ESP32-S3 for the main MCU, vision host build + tests. Say which build could not be run. Commit.
 
 ### Task 5: Measure
 
-- [ ] Single obstacles and wrong inputs with the final C code; `stuck.py` with `obstacle.ground` off and on, same new seeds, both gaits. No stop that the old rule made and the new one misses, except what the spec names.
+- [x] Single obstacles and wrong inputs with the final C code; `stuck.py` with `obstacle.ground` off and on, same new seeds, both gaits. No stop that the old rule made and the new one misses, except what the spec names.
 
 ### Task 6: Guides
 
-- [ ] READMEs of core, both firmwares, sim, lair and rl, `docs/tutorial.md`, `docs/architecture.md`, and "Changed while building" of the software design. Full tests. Push. Ask before merging.
+- [x] READMEs of core, both firmwares, sim, lair and rl, `docs/tutorial.md`, `docs/architecture.md`, and "Changed while building" of the software design. Full tests. Push. Ask before merging.
