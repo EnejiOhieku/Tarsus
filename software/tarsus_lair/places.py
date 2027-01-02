@@ -84,7 +84,7 @@ def rise(p):
     n, c = 24, .02; i, j = (q[:, 0] / c).astype(int), np.floor(q[:, 1] / c).astype(int) + n // 2; k = i * n + j; m = np.bincount(k, minlength=40 * n); z = np.where(m > 0, np.bincount(k, q[:, 2], minlength=40 * n) / np.maximum(m, 1), np.nan).reshape(40, n); up = z[3:] - z[:-3] > .018; at = []
     for j in np.flatnonzero(up.any(0)): at.append(((up[:, j].argmax() + 2.5) * c, (j - n // 2 + .5) * c))
     if len(at) < 7: return None
-    x, y = np.array(at).T; a, b = 0., float(np.median(x))
+    x, y = np.array(at).T; a, b = max(((k, float(np.median(x - k * y))) for k in np.arange(-1, 1.01, .1)), key=lambda l: (abs(x - l[0] * y - l[1]) < .03).sum())
     for _ in range(3):
         ok = abs(x - a * y - b) < .03
         if ok.sum() < 7 or np.ptp(y[ok]) < .14: return None
@@ -229,7 +229,7 @@ class Map:
         """the first point of the path just ahead whose floor was never seen, or None. From there on it could be stairs or glass"""
         for x, y in path:
             a, b = behind(at, x, y)
-            if .15 < math.hypot(a, b) < .36 and a > 0 and s.sure[s.cell(x, y)] == 0: return x, y
+            if .15 < math.hypot(a, b) < .36 and a > 0 and (max(abs(x), abs(y)) > CELL * (SIDE // 2 - 1) or s.sure[s.cell(x, y)] == 0): return x, y
 
     def edges(s, at, skip=()):
         """where known floor ends in the unknown, nearest and largest first: (cost, x, y, path)"""

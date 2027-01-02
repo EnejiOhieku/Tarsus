@@ -43,7 +43,7 @@ class Guide:
     def forget(s):
         """a new map, starting here"""
         s.cancel('The map was cleared')
-        with s.lock: s.track, s.map, s.things, s.names, s.air, s.notes = places.Track(), places.Map(), [], {}, nose.Air(), report.Notes(); s.watcher.clear(); s.placed = collections.deque(maxlen=40); s.toward, s.stuck, s.held, s.freed = (SPEED, 0., 0.), '', None, None
+        with s.lock: s.track, s.map, s.things, s.names, s.air, s.notes = places.Track(), places.Map(), [], {}, nose.Air(), report.Notes(); s.watcher.clear(); s.placed = collections.deque(maxlen=100); s.toward, s.stuck, s.held, s.freed, s.calm = (SPEED, 0., 0.), '', None, None, 0
 
     # what the robot sends. Any thread may call these
     def status(s, m, up):
@@ -155,15 +155,23 @@ class Guide:
         if w.looked != now: return
         if state != 'stuck': s.held = None
         else:                                   # it has not come as far as its legs walked: the map must not believe that
-            s.held = s.held or next((p[1][:2] for p in s.placed if now - p[0] < free.SPAN + .5), s.pose[:2]); x, y, a = s.track.pose; f = wrap(s.pose[2] - a); c, q = math.cos(f), math.sin(f); s.map.fix = s.held[0] - c * x + q * y, s.held[1] - q * x - c * y, f
+            s.held = s.held or next((p[1][:2] for p in s.placed if now - p[0] < free.SPAN + 1.), s.pose[:2]); x, y, a = s.track.pose; f = wrap(s.pose[2] - a); c, q = math.cos(f), math.sin(f); s.map.fix = s.held[0] - c * x + q * y, s.held[1] - q * x - c * y, f
         if s.job: return
-        if state == 'moving': s.stuck = ''
+        s.calm = s.calm + 1 if state == 'moving' and any(s.track.v) else 0 if state == 'stuck' else s.calm
+        if s.calm > 4: s.stuck = ''             # not as soon as the stick is let go
         elif state == 'stuck' and not s.stuck: s.stuck = w.why; s.note('Stuck while steered by hand', w.why.capitalize() + '.', 'watch', s.newest())
 
-    def _begin_rescue(s):
+    def get_free(s):
+        """a person's button: at once, whatever the signs say. Inside the task that is running, which then goes on, or as one of its own. Returns its number"""
+        with s.lock:
+            if not s.job or s.task == 'free' or s.cannot(): return s.start('free')
+            if not s.rescue: s._begin_rescue(s.watcher.why or 'asked to get free')
+            return s.job_n
+
+    def _begin_rescue(s, why):
         """the task waits meanwhile"""
-        at, why, f = s.pose, s.watcher.why, s.freed; first = f[2] if f and math.hypot(at[0] - f[0], at[1] - f[1]) < .30 and s.clock() - f[3] < 30 else 0          # the same place again: go on with the next way
-        s.rescue = free.free(s, s.want, first, why); s.trouble = at, why, s.clock(), s.doing; s.doing = 'Stuck. Getting free'
+        s.want_then = s.want if s.want and any(s.want) else s.toward; at, f = s.pose, s.freed; first = f[2] if f and math.hypot(at[0] - f[0], at[1] - f[1]) < .30 and s.clock() - f[3] < 30 else 0          # the same place again: go on with the next way
+        s.rescue = free.free(s, s.want_then, first, why); s.trouble = at, why, s.clock(), s.doing; s.doing = 'Stuck. Getting free'
 
     def _got_free(s, n):
         at, why, began, doing = s.trouble; took = s.clock() - began; s.freed = *at[:2], n, s.clock(); s.careful = s.clock() + free.CAREFUL; s.anew += 1; s.stuck = ''; s.watcher.clear()
@@ -238,7 +246,7 @@ class Guide:
             with s.lock:
                 if s.job is job: s.doing = s.doing.removesuffix(WAITS)
         with s.lock:
-            if s.recover and not s.rescue and s.job is job and s.task != 'free' and s.watcher.state == 'stuck' and s.want and any(s.want): s.want_then = s.want; s._begin_rescue()
+            if s.recover and not s.rescue and s.job is job and s.task != 'free' and s.watcher.state == 'stuck' and s.want and any(s.want): s._begin_rescue(s.watcher.why)
             rescue = s.rescue
         done, ok, got = None, False, 0
         try: want = next(rescue or job)             # without the lock: planning takes a moment, and the senses must go on

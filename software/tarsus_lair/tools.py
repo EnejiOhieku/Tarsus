@@ -73,6 +73,8 @@ def follow_person(a, seconds=60.): return a.run('follow', 'person', max(5., min(
 def find_leak(a): return a.run('leak')
 @tool('The robot\'s own inspection round: it visits everything it can reach, takes a photo every metre for the report, follows gas to its leak and comes back. Takes 5 to 15 minutes. Good as the first step of an inspection: afterwards go to what deserves a closer look, write findings with note, and call finish_report.', minutes_=('number', 'most minutes for looking around, 1 to 20, normally 5'))
 def inspection_round(a, minutes=5.): return f"{a.run('inspect', max(1., min(20., minutes)))}\n{a.guide.scene()}"
+@tool('Get free when the robot is stuck: it stands level, backs up, lifts its feet higher, and tries straight on and to the side. It does this by itself when it notices, so use this only if it seems stuck all the same. If it does not work, the place is marked on the map and you should go another way.')
+def get_free(a): return a.run('free')
 @tool('Walk back to where the robot started.')
 def come_back(a): return a.run('home')
 
@@ -207,6 +209,7 @@ class Hands:
     def face(s, heading): "turn to a direction of the map, 0 is the start's forward"; s._do('face', _n(heading)); return True
     def face_point(s, x, y): "turn to a place"; at = s._g.pose; s._do('face', math.degrees(math.atan2(_n(y) - at[1], _n(x) - at[0]))); return True
     def home(s): "back to the start"; s._do('home'); return True
+    def get_free(s): "when it is stuck. It does this by itself when it notices"; return s._do('free')
     def explore(s): "see everything reachable, takes minutes"; return s._do('explore')
     def look_around(s): "turn once"; s._do('around'); return s.things()
     def find(s, thing): "search a thing and walk up to it"; return s._do('find', str(thing) if thing in s._g.names else sight.known(str(thing)) or str(thing))

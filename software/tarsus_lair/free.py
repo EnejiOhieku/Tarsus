@@ -11,11 +11,13 @@ import places
 from places import ahead, behind, wrap
 
 SPAN, EVERY = 2., .4                # s: how much it looks back on, and how often
-JERKS = .25, .30                    # rad/s, standard deviation of the gyro's yaw. A robot that gets on turns more evenly than the first. The second counts with a lifted foot, without the depth sensor
+JERKS = .25, .30, .40               # rad/s, standard deviation of the gyro's yaw. A robot that gets on turns more evenly than the first. The second counts with a lifted foot, the third when it also swings aside: then without the depth sensor
+PROOF = 5                           # a look back gives 2 points if senses of different kinds agree, 1 if only the gyro says so. At so many in a row it is stuck: after 3 looks, or 5
 LIFTED = .22                        # share of the time that a foot carries weight. In every gait here it should be at least half
 ASIDE = .20                         # rad off the course it was told, in SPAN
 TIPPING = math.radians(6)           # more tilt than SPAN ago
 NO_TURN = .3                        # share of the turn it was told
+UNDERFOOT = .05                     # m: only ground lower than this is compared. Walls and big pipes look different from every place
 FAINT = .1, .001                    # how much better, and by how many metres, the ground must fit to say whether it came nearer
 FEET = 'right front', 'right middle', 'right rear', 'left front', 'left middle', 'left rear'
 
@@ -26,7 +28,7 @@ LEVEL = dict(gait=2, height=.095)
 PACE, TURN = .10, .5                # m/s, rad/s
 TRIES = 3
 LEANS = math.radians(10)            # from here the tripod gait may tip it over
-BACK, ASIDE_BY = .13, (.20, .10)    # m
+BACK, ASIDE_BY = .13, .20           # m
 ENOUGH = .35, .9                    # m or rad it was told to go without a sign of being stuck: then it is free
 CAREFUL = 8.                        # s it keeps the high steps after that
 
@@ -51,13 +53,13 @@ class Watch:
     def cloud(s, t, p):
         """the depth points under the robot, level, with their height"""
         if s.clouds and t - s.clouds[-1][0] < .18: return
-        s.clouds.append((t, p, s.at))
+        s.clouds.append((t, p[p[:, 2] < UNDERFOOT], s.at))
         while s.clouds[0][0] < t - 2.1: s.clouds.popleft()
 
     def ground(s):
         """'still', 'nearer' or '': does the ground ahead come nearer as it should? Compares depth pictures 1.6 s apart"""
         if not s.clouds: return ''
-        fits = []
+        fits = []          # its clouds are cut already
         for t, p, at in list(s.clouds)[-3:]:
             old = min(s.clouds, key=lambda c: abs(t - c[0] - 1.6))
             if abs(t - old[0] - 1.6) > .3 or min(len(p), len(old[1])) < 60: continue
@@ -77,11 +79,11 @@ class Watch:
         if told < .06 and abs(turn) < .5: s.state, s.why, s.signs, s.again = '', '', {}, 0; return s.state
         carries = (a[:, 6:12] > .05).mean(0); foot = int(carries.argmin()); jerk = float(a[:, 4].std()); k = max(1, round(.4 / dt)); tips = a[-k:, 5].mean() - a[:k, 5].mean(); ground = s.ground() if told >= .06 else ''
         g = s.signs = dict(no_turn=abs(turn) > .5 and yaw / turn < NO_TURN, jerks=jerk > JERKS[0], lifted=float(carries[foot]) < LIFTED, aside=abs(yaw - turn) > ASIDE, tips=bool(tips > TIPPING), ground=ground, match=match or '', jerk=jerk, carries=float(carries[foot]), told=told)
-        felt = g['jerks'] or g['lifted'] or g['aside'] or g['tips']; seen = 'still' in (ground, match) and ground != 'nearer'
-        stuck = g['no_turn'] or seen and felt or jerk > JERKS[1] and g['lifted'] and ground != 'nearer'
-        if not stuck: s.again = 0; s.state, s.why = ('moving' if ground == 'nearer' or not felt and told >= .06 or abs(turn) > .5 and told < .06 else 'unknown'), ''; return s.state
-        s.again += 1; s.why = ', and '.join(w for w in ('it was told to turn and the gyro shows none' if g['no_turn'] else '', 'its legs walk but the ground ahead does not come nearer' if seen else '', f'the {FEET[foot]} foot hangs in the air' if g['lifted'] else '', 'it swings aside' if g['aside'] and not g['no_turn'] else '', 'it tilts more and more' if g['tips'] else '', 'it jerks from side to side' if g['jerks'] and not g['lifted'] and not g['aside'] else '') if w)
-        s.state = 'stuck' if s.again > 1 else 'unknown'; return s.state
+        felt = g['jerks'] or g['lifted'] or g['aside'] or g['tips']; seen = ground == 'still' or match == 'still' and ground != 'nearer' and (g['lifted'] or g['tips'])
+        points = 2 if g['no_turn'] or told >= .06 and (seen and felt or jerk > JERKS[1] and g['lifted'] and ground != 'nearer') else 1 if told >= .06 and jerk > JERKS[2] and g['aside'] and ground != 'nearer' else 0          # turning on the spot, the gyro alone knows. The map saying it moves is no proof: along a pipe or a wall it always fits
+        if not points: s.again = 0; s.state, s.why = ('moving' if ground == 'nearer' or not felt and told >= .06 or abs(turn) > .5 and told < .06 else 'unknown'), ''; return s.state
+        s.again += points; s.why = ', and '.join(w for w in ('it was told to turn and the gyro shows none' if g['no_turn'] else '', 'its legs walk but the ground ahead does not come nearer' if seen else '', f'the {FEET[foot]} foot hangs in the air' if g['lifted'] else '', 'it swings aside' if g['aside'] and not g['no_turn'] else '', 'it tilts more and more' if g['tips'] else '', 'it jerks from side to side' if g['jerks'] and not g['lifted'] and not g['aside'] else '') if w)
+        s.state = 'stuck' if s.again >= PROOF else 'unknown'; return s.state
 
 
 # The moves. Generators of (forward, left, turn, how to walk), run by guide.py. Speeds and ways of walking only, never single joints
@@ -92,7 +94,7 @@ def free(g, toward, first=0, why=''):
     for n in range(first, TRIES):
         if n: yield from _walk(g, math.pi + (angle or 0.), BACK)
         if n == 1 and angle is not None and abs(angle) < .6: yield from _straight_on(g); angle = 0.
-        if n == 2: side = _side(g, angle or 0.); yield from _walk(g, (angle or 0.) + side * math.pi / 2, ASIDE_BY[0])
+        if n == 2: yield from _walk(g, *_aside(g, angle or 0.))
         why = yield from _push(g, angle, spin, TRIPOD if n == 1 and math.hypot(g.m.roll, g.m.pitch) < LEANS else RIPPLE)
         if not why: return n + 1
     raise Stuck(why or 'every way was tried')
@@ -115,11 +117,13 @@ def _straight_on(g):
         for w in g._turn(a): yield (*w, RIPPLE)
 
 
-def _side(g, angle):
-    """1 left or -1 right: where there is room, and the lower obstacle"""
-    def good(side):
-        p = g.cloud; z = p[(p[:, 0] > .12) & (p[:, 0] < .5) & (side * p[:, 1] > .05) & (side * p[:, 1] < .40), 2] if p is not None else []; return g.map.open(g.pose, angle + side * math.pi / 2, ASIDE_BY[0]) - 2 * (float(np.quantile(z, .9)) if len(z) > 20 else .05)
-    return 1 if good(1) >= good(-1) else -1
+def _aside(g, angle):
+    """which way, and how far, to come out 10 to 20 cm further left or right: where it has seen the floor, and the obstacle is lower. It hardly ever sees the floor right beside it, so mostly ahead and to the side"""
+    best = -9., angle, 0.
+    for side in (1, -1):
+        p = g.cloud; z = p[(p[:, 0] > .12) & (p[:, 0] < .5) & (side * p[:, 1] > .05) & (side * p[:, 1] < .40), 2] if p is not None else []; high = float(np.quantile(z, .9)) if len(z) > 20 else .05
+        for a in (90, 60, 45): a = math.radians(a); d = g.map.open(g.pose, angle + side * a, ASIDE_BY / math.sin(a)); best = max(best, (d * math.sin(a) - 2 * high, angle + side * a, d))
+    return best[1:]
 
 
 def _push(g, angle, spin, way):

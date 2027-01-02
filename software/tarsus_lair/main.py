@@ -304,6 +304,7 @@ class LairApp(MDApp):
     section = StringProperty('Drive'); filming = StringProperty(); saving = BooleanProperty(False); ai_adding = BooleanProperty(False)
     yaw, pitch, roll = NumericProperty(0), NumericProperty(0), NumericProperty(0)      # degrees
     smart = BooleanProperty(False); net_about, net_from, net_note, net_doing = StringProperty(), StringProperty(), StringProperty(), StringProperty(); net_busy = BooleanProperty(False); net_url = StringProperty()        # the walking network
+    stuck = StringProperty()           # why it does not get on while a person steers
     guiding = StringProperty(); guide_note = StringProperty(); chat = StringProperty(); thinking = BooleanProperty(False); has_key = BooleanProperty(False); ai_note = StringProperty(); ai_model, ai_address = StringProperty(), StringProperty(); ai_models = ListProperty(); ai_provider = StringProperty(); ai_providers = ListProperty(); ai_own = BooleanProperty(False); ai_keyed = BooleanProperty(False); ai_pictures = BooleanProperty(True)        # going by itself, and the assistant
     at_limit = BooleanProperty(False)       # the robot leans less than asked
     can_tilt = BooleanProperty(platform == 'android'); tilting = BooleanProperty(False)       # the phone's own motion sensor; steering with it
@@ -605,7 +606,7 @@ class LairApp(MDApp):
 
     # going by itself: guide.py does it, and the assistant can ask for it in words
     def see_guide(s, p):
-        g = s.guide; g.watch = (s.page == 'guide' or s.thinking) and s.connected; s.guiding = g.doing
+        g = s.guide; g.watch = (s.page == 'guide' or s.thinking) and s.connected; s.guiding = g.doing; s.stuck = g.stuck if s.steering else ''
         s.guide_note = g.doing or g.result or ('Tap the picture or the map to send it there.' if s.steering else 'The robot must be standing, and under your control. Use the orange button on the Drive page.')
         if g.blind: s.guide_note += ' Recognising things does not work on this device.'
         i = s.view.ids
@@ -621,6 +622,10 @@ class LairApp(MDApp):
         return True
     def guide_to(s, task, *a): s.may_guide() and s.guide.start(task, *a)
     def go_to(s, x, y): s.guide_to('go', x, y)
+    def free_it(s):
+        """the button: at once, also while it walks by itself. That task then goes on"""
+        if not s.steering: s.say('The robot must be standing first'); return
+        s.keys.clear(); g = s.guide; n = g.get_free(); s.say('Getting free' if g.job else g.result); s.background(lambda: g.wait(n, 120) if g.task == 'free' else '', lambda r: isinstance(r, str) and r and s.say(r))
     def go_there(s, u, v):
         if not s.may_guide(): return
         at = s.guide.floor_at(u, v)

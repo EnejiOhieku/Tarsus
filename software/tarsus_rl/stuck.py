@@ -75,7 +75,7 @@ class Robot:
         s.late.append(s.fields); f = s.late[0] or s.fields
         if f: c = ffi.new('struct tc_command *', C.tc_command_velocity(-f['vy'], f['vx'], f['wz'])); c.height, c.ry, c.rx = f.get('height', math.nan), f.get('roll', math.nan), -f.get('pitch', math.nan); c.gait, c.step_height, c.period, c.duty = f.get('gait', 0), f.get('step_height', math.nan), f.get('period', math.nan), f.get('duty', math.nan); r.command(c)
         (r.twenty if hasattr(r, 'twenty') else lambda: [r.step() for _ in range(20)])(); s.n += 1; s.clock.now += .02; s.sense(); p = r.position(); v = r.robot.gait.v; w = g.watcher
-        s.rows.append((s.clock.now, p[1], -p[0], r.heading(), v[1], -v[0], v[2], bool(g.rescue) or g.task == 'free', w.state, tuple(w.signs.get(k) for k in ('no_turn', 'jerks', 'lifted', 'aside', 'tips', 'ground', 'match')), bool(r.robot.forward_blocked)))
+        s.rows.append((s.clock.now, p[1], -p[0], r.heading(), v[1], -v[0], v[2], bool(g.rescue) or g.task == 'free', w.state, dict(w.signs), bool(r.robot.forward_blocked)))
 
 
 def judge(rows):
@@ -121,10 +121,10 @@ def station(job):
     rescues, looks, times = judge(s.rows); x, y = r.position()[:2]; return dict(job=('usual', 'station', 0, seed, recover), seconds=s.clock.now - 1000, fell=bool(fell), result=s.g.result, stuck=times, rescues=rescues, looks=looks, home=float(np.hypot(x, y)), floor=float(s.g.map.floor.sum() * places.CELL ** 2), notes=[(n['title'], n['details'], n['x'], n['y']) for n in s.g.notes.items], off=float(np.hypot(s.g.pose[0] - y, s.g.pose[1] + x)))
 
 
-SIGNS = (('told to turn, no turn', lambda g: g[0]), ('jerks', lambda g: g[1]), ('a foot in the air', lambda g: g[2]), ('swings aside', lambda g: g[3]), ('tilts more and more', lambda g: g[4]), ('ground does not come nearer', lambda g: g[5] == 'still'), ('map: it does not move', lambda g: g[6] == 'still'), ('map, and feet or tilt agree', lambda g: g[6] == 'still' and (g[2] or g[4])))
+SIGNS = (('told to turn, no turn', lambda g: g['no_turn']), ('jerks', lambda g: g['jerks']), ('a foot in the air', lambda g: g['lifted']), ('swings aside', lambda g: g['aside']), ('tilts more and more', lambda g: g['tips']), ('ground does not come nearer', lambda g: g['ground'] == 'still'), ('map: it does not move', lambda g: g['match'] == 'still'), ('map, and feet or tilt agree', lambda g: g['match'] == 'still' and (g['lifted'] or g['tips'])))
 def signs(R):
     """each sign alone, and all together, in the runs without getting free"""
-    L = [l for r in R if not r['job'][4] for l in r['looks'] if l[4][1] is not None]; bad, good = [l for l in L if l[1] < STILL], [l for l in L if l[1] > GOES]; pc = lambda f, a: f'{100 * np.mean([bool(f(l)) for l in a]):5.1f} %' if a else '   -  '
+    L = [l for r in R if not r['job'][4] for l in r['looks'] if l[4]]; bad, good = [l for l in L if l[1] < STILL], [l for l in L if l[1] > GOES]; pc = lambda f, a: f'{100 * np.mean([bool(f(l)) for l in a]):5.1f} %' if a else '   -  '
     print(f'\nsigns, in {len(bad)} moments when it was really stuck and {len(good)} when it got on       noticed   false'); [print(f'  {n:30} {pc(lambda l: f(l[4]), bad)} {pc(lambda l: f(l[4]), good)}') for n, f in SIGNS]
     for n, w in (('all together: stuck', 'stuck'), ('all together: unknown', 'unknown'), ('all together: moving', 'moving')): print(f'  {n:30} {pc(lambda l: l[3] == w, bad)} {pc(lambda l: l[3] == w, good)}')
 

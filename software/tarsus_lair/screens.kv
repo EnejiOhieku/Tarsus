@@ -138,6 +138,39 @@
     fill: SHELL
     padding: dp(36), 0, dp(6), 0
 
+<Help@BoxLayout>:          # "Free it", over the picture, and why when it is stuck
+    size_hint: .6, None
+    height: dp(44)
+    spacing: dp(6)
+    pos_hint: {'x': .015, 'top': .98}
+    opacity: 1 if app.steering else 0
+    Shot:
+        icon: 'lifebuoy'
+        text: 'Free it'
+        width: dp(104)
+        disabled: not app.steering
+        fill: AMBER if app.stuck else SHELL
+        ink: DEEP if app.stuck else STEEL
+        on_release: app.free_it()
+    Label:
+        text: f'I am stuck: {app.stuck}' if app.stuck else ''
+        opacity: 1 if self.text else 0
+        color: AMBER
+        font_size: '13sp'
+        padding: dp(10), 0
+        text_size: self.size
+        halign: 'left'
+        valign: 'middle'
+        shorten: True
+        shorten_from: 'right'
+        canvas.before:
+            Color:
+                rgba: *DEEP[:3], .85
+            RoundedRectangle:
+                pos: self.pos
+                size: self.size
+                radius: [dp(8)]
+
 <Main@Press>:
     fill: AMBER
     ink: DEEP
@@ -361,6 +394,7 @@
             pos_hint: {'right': 1, 'top': 1}
         Old:
         Shots:
+        Help:
     BoxLayout:
         orientation: 'vertical'
         size_hint_x: None
@@ -440,6 +474,7 @@
                 pos_hint: {'x': 0, 'y': 0}
             Old:
             Shots:
+            Help:
         Chart:
             id: chart
     Text:
