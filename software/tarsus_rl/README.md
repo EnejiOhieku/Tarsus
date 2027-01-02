@@ -60,7 +60,16 @@ cp runs/walk/policy.npz ../tarsus_lair/                          # and in the ap
 
 The shipped network took 90 minutes on four processor cores: 1.7 million decisions, about four days of walking.
 
-A longer training with a larger network began on 1 January 2027. Its state is saved in `checkpoint/` every hour: the newest in `last.pt`, the best so far in `policy.npz`, and every lesson in `log.csv`. To go on from there on another computer:
+**A longer training is saved in `checkpoint/`, and is not in use.** Ten hours in January 2027 with a larger network, 4.8 million decisions. Against the shipped network, on the same ground (simulated):
+
+| | Shipped | `checkpoint/policy.npz` |
+|:---|---:|---:|
+| 270 runs on all nine kinds: distance, share of what was asked | 95 % | 99 % |
+| The same runs: fell | 1 | 6 |
+| 240 more runs on slope and pipes: under half the way | 24 % | 21 % |
+| The same runs: fell | 0 | 8 |
+
+It gets a little further but falls more often, so the robot keeps the shipped one. To go on training from there (the newest state is in `last.pt`, every lesson in `log.csv`):
 
 ```bash
 mkdir -p runs && cp -r checkpoint runs/long
