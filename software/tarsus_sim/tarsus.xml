@@ -2,7 +2,7 @@
 <mujoco model="tarsus">
   <compiler angle="radian" meshdir="../tarsus_ros/src/tarsus_description/meshes/visual"/>
 
-  <option timestep="0.001" impratio="10" integrator="implicitfast" cone="elliptic"/>
+  <option timestep="0.001" impratio="10" integrator="implicitfast" cone="elliptic" noslip_iterations="1"/>
 
   <size nkey="1"/>
 

@@ -25,6 +25,13 @@ def test_what_the_tasks_name_can_be_seen():
     assert hit(.7) == -1 and .6 < hit(-.05) < .75 and .6 < hit(1.7) < .75           # there is no wire between y .46 and .94
 
 
+@pytest.mark.parametrize('x,y,a', [(.2, 1.4, -.1), (.3, 1.71, .3)])
+def test_rests_still_on_gravel(x, y, a):
+    """if the feet creep, the robot takes its own slow turn for the gyro's error, and then counts every later turn wrongly"""
+    s = SimRobot('pipeline'); s.d.qpos[:2] = x, y; s.d.qpos[3], s.d.qpos[6] = np.cos(a / 2), np.sin(a / 2); s.stand_up(); s.drive(1.3, .08, 0, .5); s.drive(2); h = s.heading(); s.run(8, s.clear)
+    assert abs(s.heading() - h) < np.radians(.03) and abs(s.att.bias[2] - s.gyro_bias[2]) < .0003
+
+
 def test_seed_changes_the_place():
     a, b, c = (SimRobot('garden', seed=k).m for k in (1, 2, 1)); assert not np.array_equal(a.hfield_data, b.hfield_data) and np.array_equal(a.hfield_data, c.hfield_data)
 

@@ -35,6 +35,7 @@ def build():
     o = s.option
     o.timestep, o.integrator, o.cone = 0.001, mujoco.mjtIntegrator.mjINT_IMPLICITFAST, mujoco.mjtCone.mjCONE_ELLIPTIC
     o.impratio = 10     # less foot creep
+    o.noslip_iterations = 1     # none at all: on uneven ground a resting robot turned 1.7 degrees a minute, and took that for its gyro's error
 
     for g in s.geoms:
         if g.type == mujoco.mjtGeom.mjGEOM_MESH: g.contype = g.conaffinity = 0; g.group = 2; g.mass = 0
