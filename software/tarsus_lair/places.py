@@ -16,6 +16,8 @@ LOW, HIGH = .04, .18                # m above the floor: lower is stepped over, 
 DROP = -.05                         # m: floor this much lower is a hole or stairs
 EASY = .22                          # m beside the lowest line of a pipe: so far up its side it may walk
 FAR = 2.0                           # m, what is seen farther away is not used
+INNER = .85 * FAR, math.radians(30) # m and to each side: only what is seen inside this tells where the robot is. At the border of its view things come in and floor seems to rise, and that border goes along with it
+REST = .03                          # rad/s: a robot that stands still turns less than this. The gyro's own error is smaller
 MOVED = .10                         # how much better a shifted position must fit before it is believed
 BODY, ROOM = .17, .32               # m from the middle: nothing may be closer; closer than this costs extra
 HIT, MISS, MOST = .9, -.35, 3.5     # how fast a cell turns into wall or floor, and how sure it can get
@@ -56,11 +58,9 @@ class Track:
         """heading is the robot's own sum of its gyro. It is better than one made here from messages that come late or not at all"""
         dt = t - s.last if s.last is not None else 0; s.last = t; turned = wrap(heading - s.told) if None not in (heading, s.told) else None; s.told = heading
         if not 0 < dt < .5: return              # lost messages: no guess
-        if s.v == (0, 0, 0):
-            s.still += dt
-            if s.still > 1 and abs(z) < .1: s.bias += (z - s.bias) * min(1, dt / 3)
-            return
-        s.still = 0.; w = (z if turned is None else turned / dt) - s.bias; m = s.yaw + w * dt / 2; vx, vy, _ = s.v
+        s.still = s.still + dt if s.v == (0, 0, 0) and abs(z - s.bias) < REST else 0.           # a turn begins before the robot reports a speed, and ends after
+        if s.still > 1: s.bias += (z - s.bias) * min(1, dt / 3); return
+        w = (z if turned is None else turned / dt) - s.bias; m = s.yaw + w * dt / 2; vx, vy, _ = s.v
         s.x += (vx * math.cos(m) - vy * math.sin(m)) * dt; s.y += (vx * math.sin(m) + vy * math.cos(m)) * dt; s.yaw = wrap(s.yaw + w * dt)
     @property
     def pose(s): return s.x, s.y, s.yaw
@@ -103,7 +103,8 @@ class Map:
     def see(s, p, track):
         """one depth picture, taken at Track's pose"""
         near, clear = s.ranges, s.clear = s.rays(p); angle = np.linspace(-HALF, HALF, RAYS); at = s.pose(track); hit = np.isfinite(near); seen = s.outstanding(p)
-        if len(seen) > 15 and s.sweeps > 10: at = s._match(seen[::max(1, len(seen) // 150)], at, track)
+        inner = seen[(np.hypot(*seen.T) < INNER[0]) & (abs(np.arctan2(seen[:, 1], seen[:, 0])) < INNER[1])]
+        if len(inner) > 15 and s.sweeps > 10: at = s._match(inner[::max(1, len(inner) // 150)], at, track)
         s.sweeps += 1; change = np.zeros_like(s.sure); d = np.arange(.12, FAR, CELL * .8)[:, None]; a = at[2] + angle; i, j = (np.floor((c + d * f) / CELL).astype(int) + SIDE // 2 for c, f in ((at[0], np.cos(a)), (at[1], np.sin(a))))
         ok = (d < clear) & (i >= 0) & (i < SIDE) & (j >= 0) & (j < SIDE); change[i[ok], j[ok]] = MISS
         i, j = (np.floor((c + near[hit] * f) / CELL).astype(int) + SIDE // 2 for c, f in ((at[0], np.cos(a[hit])), (at[1], np.sin(a[hit])))); ok = (i >= 0) & (i < SIDE) & (j >= 0) & (j < SIDE); change[i[ok], j[ok]] = HIT

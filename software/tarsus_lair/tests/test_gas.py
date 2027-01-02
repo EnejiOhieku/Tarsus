@@ -95,7 +95,7 @@ def filled():
     g.map.sure[115:150, 110:130] = -2; g.map.sure[150, 110:130] = 3; return g
 
 def test_report(tmp_path):
-    g = filled(); a = N(guide=g); assert 'Number 1' in tools.TOOLS['note'][0](a, 'Crack <b>in</b> the wall', 'About 30 cm & rusty', 'watch', 1., .2); g.note('Photo', grade='photo', jpeg=JPEG); g.note('Hole', grade='urgent', at=(.5, -.3)); assert 'grade must be' in tools.TOOLS['note'][0](a, 'x', grade='bad')
+    g = filled(); a = N(unreported=False, guide=g); assert 'Number 1' in tools.TOOLS['note'][0](a, 'Crack <b>in</b> the wall', 'About 30 cm & rusty', 'watch', 1., .2); g.note('Photo', grade='photo', jpeg=JPEG); g.note('Hole', grade='urgent', at=(.5, -.3)); assert 'grade must be' in tools.TOOLS['note'][0](a, 'x', grade='bad')
     t = g.notes.page('Pipe P7 & more', '', g); assert 'Crack &lt;b&gt;in&lt;/b&gt; the wall' in t and '30 cm &amp; rusty' in t and '<b>in</b>' not in t and '<title>Pipe P7 &amp; more</title>' in t and '2 findings: 1 to act on now and 1 to keep an eye on.' in t
     assert t.index('>Hole<') < t.index('Crack &lt;'), 'the most urgent comes first'; assert 'simulated' not in t and 'src="http' not in t and 'url(http' not in t and t.count('data:image/jpeg') == 1 and '7.6 to 7.2 V' in t and 'Alarm at 1000 ppm' in t and 'about 2000 ppm' in t and 'does not show that a place is safe' in t
     m = re.search(r'data:image/png;base64,([^"]+)', t)[1]; import base64; b = base64.b64decode(m); w, h = struct.unpack('>II', b[16:24]); assert b[:4] == b'\x89PNG' and len(zlib.decompress(b[41:41 + struct.unpack('>I', b[33:37])[0]])) == h * (1 + 3 * w)
