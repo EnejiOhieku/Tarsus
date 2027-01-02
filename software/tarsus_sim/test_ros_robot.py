@@ -23,7 +23,7 @@ def w(tmp_path_factory):
     for t, c in (('/joint_states', JointState), ('/foot_loads', FootLoads), ('/battery', BatteryState), (VIDEO, CompressedImage), (DEPTH, Image), ('/gas', Gas), ('/camera/light', Float32)): x.d.listen(c, t)
     x.gyro = []; x.d.listen(Imu, '/imu', lambda m: x.gyro.append(m.angular_velocity.z))
     try: x.d.spin(until=lambda: x.d.st and VIDEO in x.d.last and DEPTH in x.d.last and x.d.st.vision_ok, timeout=30); yield x
-    finally: print(log.read_text()); x.p.terminate(); x.p.wait(); x.d.close(); x.router.stop()
+    finally: print(log.read_text()); x.p.terminate(); x.p.wait(); x.router.stop(); x.d.close()
 
 
 def test_looks_like_the_robot(w):
