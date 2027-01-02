@@ -134,6 +134,16 @@ def test_an_edge_still_counts(monkeypatch):
     """the floor ends half a metre ahead"""
     r = Robot(monkeypatch, bumpy=False); r.depth = lambda: r.g.depth(100, 100, look(r.at, [], hole=.55)); r.run(1); g = r.g; g.start('free'); r.run(40, lambda: not g.job); assert r.at[0] < .40, r.at
 
+def test_an_edge_in_front_does_not_end_the_task(monkeypatch):
+    """it takes itself for stuck in front of an edge. No step forward can prove the opposite there, but it can go another way"""
+    r = Robot(monkeypatch, bumpy=False); r.depth = lambda: r.g.depth(100, 100, look(r.at, [], hole=.55)); r.run(1); g = r.g; g.start('go', 1.5, 0.); r.run(.6); g.get_free(); assert g.rescue and r.run(40, lambda: not g.rescue)
+    assert g.job and not g.map.avoid.any() and titles(g) == ['Was stuck, something in the way'] and 'floor' in g.notes.items[-1]['details'] and r.at[0] < .40
+
+def test_taken_for_held_it_trusts_only_what_it_sees_now(monkeypatch):
+    """in a smooth pipe nothing shows that it gets on, so its place on the map stays. If it does get on, the floor it remembers is behind it"""
+    g = Robot(monkeypatch, bumpy=False).g; path = [(.05 * i, 0.) for i in range(30)]; g.map.sure[:] = -2; g.map.clear[:] = .25; assert g._hole(path, (0., 0., 0.)) is None
+    g.held = 0., 0.; assert g._hole(path, (0., 0., 0.)) == pytest.approx((.3, 0.)); g.map.clear[:] = .8; assert g._hole(path, (0., 0., 0.)) is None
+
 def test_the_same_place_again_goes_on_with_the_next_way(monkeypatch):
     r = Robot(monkeypatch); g = r.g; g.start('go', 2., 0.); r.run(2); g.get_free(); r.run(20, lambda: not g.rescue); assert g.freed[2] == 1; g.freed = (*g.pose[:2], 1, g.clock()); g.get_free(); first = len(r.did); r.run(1.5); assert any(f < 0 for f, *_ in r.did[first:])           # this time it backs up first
 

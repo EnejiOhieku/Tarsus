@@ -199,11 +199,14 @@ class Guide:
         with s.lock: s.map.shun(at, .22); s.stuck = ''
         s.freed = None; text = f'It is stuck at x {at[0]:.1f}, y {at[1]:.1f}: {why}. {free.TRIES} ways did not get it free. The place is marked on the map, and it will plan its ways around it'; s.note('Stuck', text + '.', 'urgent', s.newest(), at[:2]); return text
 
-    def _in_the_way(s):
-        """while it tried to get free, the obstacle stop saw something ahead. Returns what a task of its own says; any other task looks for a way around"""
+    def _in_the_way(s, unseen=''):
+        """while it tried to get free, the obstacle stop saw something ahead, or it could not see the floor there. Returns what a task of its own says; any other task looks for a way around"""
         seen = s.m.obstacle_distance; at, why, began, doing = s.trouble
-        with s.lock: s.map.bump(s.pose, (seen if seen == seen else .3) + places.LENS[0]); s.anew += 1; s.stuck = ''; s.watcher.clear(); s.freed = *s.pose[:2], s.freed[2] + 1 if s.freed else 1, s.clock()
-        s.note('Was stuck, something in the way', f'{why.capitalize()}. Then the obstacle stop saw something ahead, and it looked for another way.', 'info', s.newest(), at[:2]); return 'It stopped: there is something ahead that is too high to step over. Steer another way'
+        with s.lock:
+            if unseen: s.map.shut(ahead(s.pose, .3, 0.), s.pose)
+            else: s.map.bump(s.pose, (seen if seen == seen else .3) + places.LENS[0])
+            s.anew += 1; s.stuck = ''; s.watcher.clear(); s.freed = *s.pose[:2], s.freed[2] + 1 if s.freed else 1, s.clock()
+        s.note('Was stuck, something in the way', f'{why.capitalize()}. Then ' + (unseen.replace('cannot', 'could not') or 'the obstacle stop saw something ahead') + ', and it looked for another way.', 'info', s.newest(), at[:2]); return f'It stopped: {unseen}. Steer another way' if unseen else 'It stopped: there is something ahead that is too high to step over. Steer another way'
 
     def _free(s):
         """a person, the assistant or a program asked for it: at once, whatever the signs say"""
@@ -278,8 +281,8 @@ class Guide:
             else: done = e.value or 'Done'; ok = True
         except Failed as e: done = str(e)
         except free.Stuck as e: done = s._gave_up(str(e))
-        except free.InTheWay:
-            done = s._in_the_way()
+        except free.InTheWay as e:
+            done = s._in_the_way(str(e))
             if rescue: done, got = None, -1
         except Exception as e: import traceback; traceback.print_exc(); done = f'Something went wrong: {e}'
         with s.lock:
@@ -318,7 +321,7 @@ class Guide:
                 tries += 1; stuck = 0
                 if tries > 4: raise Failed('Something is in the way')
                 seen = s.m.obstacle_distance; s.map.bump(at, (seen if seen == seen else .1) + places.LENS[0]); yield from s._back(.13); path = None; continue
-            hole = s.map.unseen(path, at) if want[0] > 0 else None
+            hole = s._hole(path, at) if want[0] > 0 else None
             if hole and s.map.down[s.map.cell(*hole)]:             # a slope or an edge: look at it from here
                 if not (yield from s._make_sure(hole)):
                     tries += 1; s.map.shut(hole, s.pose)
@@ -334,6 +337,10 @@ class Guide:
         if face: yield from s._turn(wrap(math.atan2(face[1] - s.pose[1], face[0] - s.pose[0]) - s.pose[2]))
         yield 0., 0., 0.
         return True
+
+    def _hole(s, path, at):
+        """the first place ahead where it never saw floor. While it takes itself for held, its place on the map stays. In case it does get on, only the floor it sees now counts then"""
+        return s.map.unseen(path, at) or (ahead(at, .3, 0.) if s.held and np.median(s.map.clear[35:55]) < .33 else None)
 
     def _make_sure(s, hole):
         """faces a place where the ground goes down out of sight. True if it is floor after all"""

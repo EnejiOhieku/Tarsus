@@ -35,7 +35,8 @@ CAREFUL = 8.                        # s it keeps the high steps after that
 
 
 class Stuck(Exception): pass
-class InTheWay(Exception): """the obstacle stop holds it: another way is needed, not higher steps"""
+UNSEEN = 'it cannot see the floor ahead'
+class InTheWay(Exception): """the obstacle stop holds it, or it cannot see the floor ahead: another way is needed, not higher steps"""
 
 
 class Watch:
@@ -101,6 +102,7 @@ def free(g, toward, first=0, why=''):
         if n == 2: yield from _walk(g, *_aside(g, angle or 0.))
         why = yield from _push(g, angle, spin, TRIPOD if n == 1 and math.hypot(g.m.roll, g.m.pitch) < LEANS else RIPPLE)
         if not why: return n + 1
+    if why == UNSEEN: raise InTheWay(why)
     raise Stuck(why or 'every way was tried')
 
 
@@ -141,7 +143,7 @@ def _push(g, angle, spin, way):
             if abs(angle) < .8:
                 held = held or t if g.m.forward_blocked else 0.
                 if held and t - held > .8: yield from _walk(g, math.pi, BACK); raise InTheWay
-                if g.map.unseen([ahead(g.pose, d * math.cos(angle), d * math.sin(angle)) for d in (.2, .25, .3, .35)], g.pose): return 'it cannot see the floor ahead'
+                if g.map.unseen([ahead(g.pose, d * math.cos(angle), d * math.sin(angle)) for d in (.2, .25, .3, .35)], g.pose): return UNSEEN
             elif g.open(angle, .06) < .05: return 'it has not seen the floor on that side'
         if g.watcher.state == 'stuck' and t > 2.6: return g.watcher.why
         if gone >= enough and not g.watcher.again: return ''
