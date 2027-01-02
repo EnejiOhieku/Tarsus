@@ -81,7 +81,7 @@ The phone or computer sees, maps, plans and steers, without internet or ROS. The
 
 **Stop**, a stick or key, or leaving the app ends all of it.
 
-- **Position** comes from the commanded speed and the gyro, corrected by matching depth with the map. In two simulated walks of a minute it was at most 9 cm off, in a simulated inspection of 9 minutes on gravel about 30 cm. Real feet slip, so expect worse.
+- **Position** comes from the commanded speed and the gyro, corrected by matching depth with the map. In two simulated walks of a minute it was at most 9 cm off, in a simulated inspection of 9 minutes on gravel at most 24 cm. With the plain gait (**AI walking** off) its feet got caught on a cable once, and the map was 80 cm off. Real feet slip, so expect worse.
 - **It does not walk onto floor it has not seen**, and treats a drop as a wall. Real depth sensors miss dark, shiny and glass surfaces, so do not let it roam near stairs.
 - **It sees only forward, and up to 2 m.** Something that comes from the side or behind is not noticed.
 - **In a pipe** it counts the lower part of the rounded sides as floor. Switch on AI walking there: with the usual gait its feet slip, and the map with them.

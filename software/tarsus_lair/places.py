@@ -55,12 +55,12 @@ class Track:
     """x, y, yaw from the speeds the robot reports and the gyro. Its drift is learned while the robot stands still"""
     def __init__(s): s.x = s.y = s.yaw = s.bias = s.still = 0.; s.v = (0., 0., 0.); s.last = s.told = None
     def gyro(s, t, z, heading=None):
-        """heading is the robot's own sum of its gyro. It is better than one made here from messages that come late or not at all"""
+        """heading is the robot's own sum of its gyro, whose error it has already taken out. It is better than one made here from messages that come late or not at all"""
         dt = t - s.last if s.last is not None else 0; s.last = t; turned = wrap(heading - s.told) if None not in (heading, s.told) else None; s.told = heading
         if not 0 < dt < .5: return              # lost messages: no guess
         s.still = s.still + dt if s.v == (0, 0, 0) and abs(z - s.bias) < REST else 0.           # a turn begins before the robot reports a speed, and ends after
         if s.still > 1: s.bias += (z - s.bias) * min(1, dt / 3); return
-        w = (z if turned is None else turned / dt) - s.bias; m = s.yaw + w * dt / 2; vx, vy, _ = s.v
+        w = z - s.bias if turned is None else turned / dt; m = s.yaw + w * dt / 2; vx, vy, _ = s.v
         s.x += (vx * math.cos(m) - vy * math.sin(m)) * dt; s.y += (vx * math.sin(m) + vy * math.cos(m)) * dt; s.yaw = wrap(s.yaw + w * dt)
     @property
     def pose(s): return s.x, s.y, s.yaw
